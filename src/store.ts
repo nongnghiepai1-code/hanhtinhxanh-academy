@@ -1,0 +1,164 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { Crop, Question, BADGES, ITEMS, REWARDS, TOPICS } from './data';
+import { levelOf, stageOf, today, dayDiff, weekKey } from './game';
+
+export interface Plot { crop: Crop | null; gp: number; thirst: boolean; harvests: number; careDate: string; careToday: number }
+export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipMin: number; shipFee: number }
+export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; roleBest: number; harvests: number; matches: number; doctors: number; cares: number; practice: number }
+interface S {
+  onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
+  xp: number; weekXp: number; week: string; coins: number; streak: number; longest: number; freeze: number; lastQuiz: string; lastSeen: string;
+  water: number; fert: number; sun: number; plots: Plot[]; items: string[]; badges: string[];
+  mastery: Record<string, number>; wrong: string[]; stats: Stats;
+  daily: { date: string; quiz: boolean; module: boolean; care: number; claimed: string[] };
+  arcade: { date: string; coins: number; plays: number };
+  path: number; custom: Question[]; hidden: string[]; rewardReq: { id: string; reward: string; cost: number; status: 'pending' | 'approved' | 'rejected'; date: string }[];
+  pricing: PricingRules; settings: { timer: boolean; hideRank: boolean; reduceMotion: boolean };
+  toasts: { id: number; msg: string }[];
+  // actions
+  onboard: (name: string, team: string, crop: Crop) => void;
+  rollover: () => void;
+  toast: (msg: string) => void;
+  award: (a: { xp?: number; coins?: number; water?: number; fert?: number; sun?: number }, why?: string) => void;
+  answer: (q: Question, ok: boolean) => void;
+  finishQuiz: (correct: number, total: number, practice: boolean) => { counted: boolean };
+  markModule: () => void;
+  bump: (k: keyof Stats, n?: number) => void;
+  care: (i: number, kind: 'water' | 'fert' | 'sun') => void;
+  plant: (i: number, c: Crop) => void;
+  harvest: (i: number) => void;
+  rescue: (i: number) => void;
+  buy: (id: string) => void;
+  redeem: (id: string) => void;
+  decide: (id: string, ok: boolean) => void;
+  claim: (id: string, coins: number) => void;
+  arcadeEnd: (score: number) => void;
+  addQuestion: (q: Question) => void;
+  setStatus: (id: string, st: 'draft' | 'published') => void;
+  setRole: (r: S['role']) => void;
+  setPricing: (p: PricingRules) => void;
+  setSetting: (k: keyof S['settings'], v: boolean) => void;
+  advancePath: (d: number) => void;
+  reset: () => void;
+  checkBadges: () => void;
+}
+const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
+const initial = () => ({
+  onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
+  water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
+  mastery: {} as Record<string, number>, wrong: [] as string[],
+  stats: { quizzes: 0, quotes: 0, tabooPerfect: 0, roleBest: 0, harvests: 0, matches: 0, doctors: 0, cares: 0, practice: 0 },
+  daily: { date: today(), quiz: false, module: false, care: 0, claimed: [] as string[] },
+  arcade: { date: today(), coins: 0, plays: 0 }, path: 0, custom: [] as Question[], hidden: [] as string[], rewardReq: [] as S['rewardReq'],
+  pricing: { tiers: [{ min: 1000000, pct: 3 }, { min: 2000000, pct: 5 }], freeShipMin: 1500000, shipFee: 30000 },
+  settings: { timer: true, hideRank: false, reduceMotion: false }, toasts: [] as { id: number; msg: string }[],
+});
+export const plotsUnlocked = (level: number) => (level >= 7 ? 6 : level >= 5 ? 5 : level >= 3 ? 4 : level >= 2 ? 3 : 2);
+let tid = 1;
+export const useStore = create<S>()(persist((set, get) => ({
+  ...initial(),
+  toast: (msg) => { const id = tid++; set((s) => ({ toasts: [...s.toasts, { id, msg }] })); setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 2600); },
+  onboard: (name, team, crop) => set((s) => { const plots = [...s.plots]; plots[0] = { ...emptyPlot(), crop }; return { onboarded: true, name: name || 'Bạn', team, plots }; }),
+  rollover: () => set((s) => {
+    const t = today(); let { streak, freeze, plots, daily, week, weekXp, arcade } = s;
+    if (daily.date !== t) daily = { date: t, quiz: false, module: false, care: 0, claimed: [] };
+    if (arcade.date !== t) arcade = { date: t, coins: 0, plays: 0 };
+    if (week !== weekKey()) { week = weekKey(); weekXp = 0; }
+    if (s.lastQuiz) {
+      const gap = dayDiff(s.lastQuiz, t);
+      if (gap >= 2 && s.lastSeen !== t) {
+        const missed = gap - 1;
+        if (freeze >= missed) freeze -= missed; else { freeze = 0; streak = 0; }
+        plots = plots.map((p) => (p.crop && !p.thirst ? { ...p, thirst: true } : p));
+      }
+    }
+    return { streak, freeze, plots, daily, week, weekXp, arcade, lastSeen: t };
+  }),
+  award: (a, why) => {
+    const before = levelOf(get().xp).level;
+    set((s) => ({ xp: s.xp + (a.xp || 0), weekXp: s.weekXp + (a.xp || 0), coins: s.coins + (a.coins || 0), water: Math.min(30, s.water + (a.water || 0)), fert: Math.min(15, s.fert + (a.fert || 0)), sun: Math.min(10, s.sun + (a.sun || 0)) }));
+    const after = levelOf(get().xp).level;
+    if (after > before) get().toast(`🎉 Lên cấp ${after}! Vườn có thêm ô đất mới.`);
+    if (why) get().toast(why);
+    get().checkBadges();
+  },
+  answer: (q, ok) => set((s) => {
+    const m = s.mastery[q.topic] ?? 50; const nm = Math.round(m + 0.3 * ((ok ? 100 : 0) - m));
+    const wrong = ok ? s.wrong.filter((w) => w !== q.id) : Array.from(new Set([...s.wrong, q.id]));
+    return { mastery: { ...s.mastery, [q.topic]: nm }, wrong };
+  }),
+  finishQuiz: (correct, total, practice) => {
+    const s = get(); const t = today(); const counted = !practice && s.lastQuiz !== t;
+    if (counted) {
+      const streak = s.streak + 1;
+      let freeze = s.freeze; let bonus = 0;
+      if ([7, 21, 50, 100].includes(streak) && freeze < 2) freeze++;
+      if ([7, 14, 30].includes(streak)) bonus = streak === 7 ? 30 : streak === 14 ? 60 : 150;
+      set((st) => ({ streak, longest: Math.max(st.longest, streak), freeze, lastQuiz: t, daily: { ...st.daily, quiz: true }, plots: st.plots.map((p) => ({ ...p, thirst: false })) }));
+      get().award({ xp: Math.min(30, streak) + (correct === total ? 20 : 0), coins: 5 + bonus, sun: 1, water: 1 });
+    } else get().bump('practice');
+    if (correct === total) get().award({ fert: 1 });
+    get().bump('quizzes'); get().checkBadges();
+    return { counted };
+  },
+  markModule: () => set((s) => ({ daily: { ...s.daily, module: true } })),
+  bump: (k, n = 1) => set((s) => ({ stats: { ...s.stats, [k]: s.stats[k] + n } })),
+  care: (i, kind) => {
+    const s = get(); const p = s.plots[i]; if (!p?.crop) return;
+    if (p.thirst) return get().toast('Cây đang khát. Làm bài ôn để cứu cây trước nhé.');
+    const t = today(); const used = p.careDate === t ? p.careToday : 0;
+    if (used >= 100) return get().toast('Ô này đã nhận đủ chăm sóc hôm nay.');
+    const cost = { water: 'water', fert: 'fert', sun: 'sun' }[kind] as 'water' | 'fert' | 'sun'; const add = { water: 10, fert: 25, sun: 15 }[kind];
+    if (s[cost] < 1) return get().toast('Hết tài nguyên. Học thêm để nhận nhé.');
+    set((st) => { const plots = [...st.plots]; plots[i] = { ...p, gp: p.gp + add, careDate: t, careToday: used + add }; return { plots, [cost]: st[cost] - 1, daily: { ...st.daily, care: st.daily.care + 1 } } as Partial<S>; });
+    const ns = stageOf(p.gp + add), os = stageOf(p.gp); if (ns > os) get().toast('🌿 Cây đã lên giai đoạn mới!');
+    get().bump('cares'); get().checkBadges();
+  },
+  plant: (i, c) => set((s) => { const plots = [...s.plots]; plots[i] = { ...emptyPlot(), crop: c }; return { plots }; }),
+  harvest: (i) => {
+    const p = get().plots[i]; if (!p || stageOf(p.gp) < 5) return;
+    const c = 50 + Math.min(100, 10 * (p.harvests + 1));
+    set((s) => { const plots = [...s.plots]; plots[i] = { ...p, gp: 500, harvests: p.harvests + 1 }; return { plots }; });
+    get().award({ coins: c, xp: 30 }, `🧺 Thu hoạch! +${c} hạt`); get().bump('harvests');
+  },
+  rescue: (i) => set((s) => { const plots = [...s.plots]; plots[i] = { ...plots[i], thirst: false }; return { plots }; }),
+  buy: (id) => {
+    const it = ITEMS.find((x) => x.id === id)!; const s = get();
+    if (levelOf(s.xp).level < it.lv) return get().toast(`Cần đạt cấp ${it.lv}.`);
+    if (s.coins < it.price) return get().toast('Chưa đủ hạt.');
+    if (id === 'freeze') { if (s.freeze >= 2) return get().toast('Đã giữ tối đa 2 khiên.'); set({ coins: s.coins - it.price, freeze: s.freeze + 1 }); return get().toast('🛡️ Đã mua Khiên nước'); }
+    if (s.items.includes(id)) return get().toast('Bạn đã có vật phẩm này.');
+    set({ coins: s.coins - it.price, items: [...s.items, id] }); get().toast(`Đã mua ${it.name}`);
+  },
+  redeem: (id) => {
+    const r = REWARDS.find((x) => x.id === id)!; const s = get();
+    if (s.coins < r.cost) return get().toast('Chưa đủ hạt để đổi quà.');
+    set({ coins: s.coins - r.cost, rewardReq: [{ id: 'rq' + Date.now(), reward: r.name, cost: r.cost, status: 'pending', date: today() }, ...s.rewardReq] });
+    get().toast('Đã gửi yêu cầu, chờ admin duyệt.');
+  },
+  decide: (id, ok) => set((s) => { const r = s.rewardReq.find((x) => x.id === id); return { rewardReq: s.rewardReq.map((x) => (x.id === id ? { ...x, status: ok ? 'approved' : 'rejected' } : x)), coins: !ok && r ? s.coins + r.cost : s.coins }; }),
+  claim: (id, coins) => { if (get().daily.claimed.includes(id)) return; set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, id] } })); get().award({ coins, xp: 10 }, `+${coins} hạt nhiệm vụ`); },
+  arcadeEnd: (score) => {
+    const s = get(); const room = Math.max(0, 20 - s.arcade.coins); const counted = s.arcade.plays < 3;
+    const c = counted ? Math.min(room, Math.floor(score / 10)) : 0;
+    set({ arcade: { date: today(), coins: s.arcade.coins + c, plays: s.arcade.plays + 1 } });
+    if (c) get().award({ coins: c }, `+${c} hạt từ mini-game`); else get().toast(counted ? 'Đã đạt giới hạn hạt hôm nay.' : 'Chơi vui thôi, đã hết lượt tính thưởng.');
+  },
+  addQuestion: (q) => set((s) => ({ custom: [q, ...s.custom] })),
+  setStatus: (id, st) => set((s) => ({ custom: s.custom.map((q) => (q.id === id ? { ...q, status: st } : q)) })),
+  setRole: (role) => set({ role }), setPricing: (pricing) => set({ pricing }),
+  setSetting: (k, v) => set((s) => ({ settings: { ...s.settings, [k]: v } })),
+  advancePath: (d) => set((s) => ({ path: Math.max(s.path, d) })),
+  reset: () => set({ ...initial() }),
+  checkBadges: () => {
+    const s = get(); const have = new Set(s.badges); const add: string[] = [];
+    const chk = (id: string, c: boolean) => { if (c && !have.has(id)) add.push(id); };
+    chk('b1', s.stats.quizzes >= 1); chk('b2', s.longest >= 7); chk('b3', (s.mastery.product ?? 0) >= 80); chk('b4', s.stats.quotes >= 5);
+    chk('b5', s.stats.tabooPerfect >= 3); chk('b6', s.stats.roleBest >= 80); chk('b7', s.stats.harvests >= 3); chk('b8', s.stats.matches >= 3); chk('b9', s.stats.doctors >= 3); chk('b10', s.stats.cares >= 30);
+    if (add.length) { set({ badges: [...s.badges, ...add] }); add.forEach((id) => get().toast(`🏅 Huy hiệu mới: ${BADGES.find((b) => b.id === id)!.name}`)); }
+  },
+}), { name: 'htx-academy-v1', partialize: (s) => { const { toasts, ...rest } = s as any; return rest; } }));
+export const allQuestions = (s: { custom: Question[]; hidden: string[] }, base: Question[]) => [...base, ...s.custom.filter((q) => q.status === 'published')].filter((q) => !s.hidden.includes(q.id));
+export { TOPICS };

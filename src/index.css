@@ -1,0 +1,16 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+html, body, #root { height: 100%; }
+body { background: #FFF8E1; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #2b2b2b; -webkit-tap-highlight-color: transparent; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-bold transition active:scale-95; }
+.btn-p { @apply btn bg-g text-white shadow-soft hover:bg-g-d; }
+.btn-s { @apply btn bg-white text-g-d border-2 border-g/30 hover:border-g; }
+.btn-a { @apply btn bg-amber text-earth shadow-soft; }
+.card { @apply bg-white rounded-2xl shadow-soft p-4; }
+.chip { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold bg-white shadow-sm; }
+.opt { @apply w-full text-left rounded-2xl border-2 border-g/20 bg-white px-4 py-3 font-medium transition active:scale-[.98] hover:border-g; }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+@keyframes sway { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
+@keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }
+@keyframes rise { from { transform: translateY(20px); opacity: 0 } to { transform: none; opacity: 1 } }
+.pop { animation: pop .3s ease-out } .sway { animation: sway 4s ease-in-out infinite; transform-origin: bottom center } .shake { animation: shake .3s } .rise { animation: rise .3s ease-out }
+.reduce * { animation: none !important; transition: none !important; }

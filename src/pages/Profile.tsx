@@ -1,0 +1,22 @@
+import { Link } from 'react-router-dom';
+import { Shell } from '../ui';
+import { useStore } from '../store';
+import { levelOf } from '../game';
+
+export default function Profile() {
+  const s = useStore(); const lv = levelOf(s.xp);
+  const T = ({ k, label }: { k: 'timer' | 'hideRank' | 'reduceMotion'; label: string }) => <label className="flex items-center justify-between py-2"><span>{label}</span><input type="checkbox" className="w-6 h-6 accent-green-700" checked={s.settings[k]} onChange={(e) => s.setSetting(k, e.target.checked)} /></label>;
+  return (
+    <Shell title="Hồ sơ">
+      <div className="card text-center space-y-1"><div className="text-5xl">🧑‍🌾</div><h2 className="text-xl font-extrabold text-g-d">{s.name}</h2><p className="text-sm text-gray-500">Đội {s.team} · Cấp {lv.level}</p>
+        <div className="grid grid-cols-3 gap-2 pt-2 text-sm"><div className="bg-cream rounded-xl p-2"><b className="block text-lg">{s.xp}</b>XP</div><div className="bg-cream rounded-xl p-2"><b className="block text-lg">{s.longest}</b>Chuỗi dài nhất</div><div className="bg-cream rounded-xl p-2"><b className="block text-lg">{s.stats.quizzes}</b>Lượt quiz</div></div></div>
+      <div className="card"><h3 className="font-extrabold text-g-d">Chế độ xem (demo)</h3><p className="text-xs text-gray-500 mb-2">Chuyển nhanh vai trò để xem giao diện Quản lý và Admin.</p>
+        <div className="grid grid-cols-3 gap-2">{([['employee', 'Nhân viên'], ['manager', 'Quản lý'], ['admin', 'Admin']] as const).map(([r, n]) => <button key={r} onClick={() => s.setRole(r)} className={s.role === r ? 'btn-p !px-2' : 'btn-s !px-2'}>{n}</button>)}</div>
+        <div className="mt-3 grid grid-cols-2 gap-2">{(s.role === 'manager' || s.role === 'admin') && <Link to="/manager" className="btn-a">📊 Dashboard đội</Link>}{s.role === 'admin' && <Link to="/admin" className="btn-a">🛠️ Admin / CMS</Link>}</div></div>
+      <div className="card divide-y"><h3 className="font-extrabold text-g-d pb-2">Cài đặt</h3><T k="timer" label="Đồng hồ đếm ngược khi làm quiz" /><T k="reduceMotion" label="Giảm chuyển động" /><T k="hideRank" label="Ẩn tên tôi trong xếp hạng" /></div>
+      <Link to="/path" className="btn-s w-full">🗺️ Lộ trình 30 ngày</Link>
+      <button className="btn-s w-full !text-coral" onClick={() => { if (confirm('Xoá toàn bộ tiến độ và bắt đầu lại?')) { s.reset(); } }}>Xoá dữ liệu demo</button>
+      <p className="text-xs text-center text-gray-400">Hành Tinh Xanh Academy · Bản demo chạy trên trình duyệt, dữ liệu lưu cục bộ</p>
+    </Shell>
+  );
+}

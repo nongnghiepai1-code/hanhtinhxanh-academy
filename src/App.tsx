@@ -1,0 +1,53 @@
+import { useEffect } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { useStore } from './store';
+import Onboarding from './pages/Onboarding';
+import Home from './pages/Home';
+import Quiz from './pages/Quiz';
+import Learn from './pages/Learn';
+import Match from './pages/Match';
+import Doctor from './pages/Doctor';
+import Taboo from './pages/Taboo';
+import Season from './pages/Season';
+import Quote from './pages/Quote';
+import News from './pages/News';
+import Roleplay from './pages/Roleplay';
+import Path from './pages/Path';
+import Rank from './pages/Rank';
+import Rewards from './pages/Rewards';
+import Garden from './pages/Garden';
+import Arcade from './pages/Arcade';
+import Profile from './pages/Profile';
+import Notifications from './pages/Notifications';
+import Manager from './pages/Manager';
+import Admin from './pages/Admin';
+
+export default function App() {
+  const onboarded = useStore((s) => s.onboarded); const rollover = useStore((s) => s.rollover);
+  useEffect(() => { rollover(); const i = setInterval(rollover, 60000); return () => clearInterval(i); }, [rollover]);
+  if (!onboarded) return <Onboarding />;
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/quiz" element={<Quiz />} />
+      <Route path="/learn" element={<Learn />} />
+      <Route path="/learn/match" element={<Match />} />
+      <Route path="/learn/doctor" element={<Doctor />} />
+      <Route path="/learn/taboo" element={<Taboo />} />
+      <Route path="/learn/season" element={<Season />} />
+      <Route path="/learn/quote" element={<Quote />} />
+      <Route path="/learn/news" element={<News />} />
+      <Route path="/learn/roleplay" element={<Roleplay />} />
+      <Route path="/path" element={<Path />} />
+      <Route path="/rank" element={<Rank />} />
+      <Route path="/rewards" element={<Rewards />} />
+      <Route path="/garden" element={<Garden />} />
+      <Route path="/arcade" element={<Arcade />} />
+      <Route path="/profile" element={<Profile />} />
+      <Route path="/notifications" element={<Notifications />} />
+      <Route path="/manager" element={<Manager />} />
+      <Route path="/admin" element={<Admin />} />
+      <Route path="*" element={<Navigate to="/" />} />
+    </Routes>
+  );
+}

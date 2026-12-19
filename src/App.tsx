@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useStore } from './store';
+import Login from './pages/Login';
 import Onboarding from './pages/Onboarding';
 import Home from './pages/Home';
 import Quiz from './pages/Quiz';
@@ -25,6 +26,8 @@ import Admin from './pages/Admin';
 export default function App() {
   const onboarded = useStore((s) => s.onboarded); const rollover = useStore((s) => s.rollover);
   useEffect(() => { rollover(); const i = setInterval(rollover, 60000); return () => clearInterval(i); }, [rollover]);
+  const loggedIn = useStore((s) => s.loggedIn);
+  if (!loggedIn) return <Login />;
   if (!onboarded) return <Onboarding />;
   return (
     <Routes>
@@ -46,7 +49,13 @@ export default function App() {
       <Route path="/profile" element={<Profile />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="/manager" element={<Manager />} />
+      <Route path="/manager/report" element={<Manager />} />
+      <Route path="/manager/tasks" element={<Manager />} />
       <Route path="/admin" element={<Admin />} />
+      <Route path="/admin/ai" element={<Admin />} />
+      <Route path="/admin/users" element={<Admin />} />
+      <Route path="/admin/rewards" element={<Admin />} />
+      <Route path="/admin/settings" element={<Admin />} />
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
   );

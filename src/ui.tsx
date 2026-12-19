@@ -3,21 +3,12 @@ import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useStore } from './store';
 import { levelOf } from './game';
 import { Crop, CROPS } from './data';
+import { Ic } from './icons';
 
 export function Mascot({ size = 90, mood = 'happy' }: { size?: number; mood?: 'happy' | 'sad' | 'cheer' }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 120 120" className="sway" aria-label="Cu Xanh">
-      <ellipse cx="60" cy="108" rx="30" ry="6" fill="#00000014" />
-      <path d="M60 40C52 18 30 12 18 20c4 20 22 30 42 24z" fill="#8BC34A" /><path d="M60 40c8-22 30-28 42-20-4 20-22 30-42 24z" fill="#66BB6A" />
-      <circle cx="60" cy="74" r="32" fill="#8BC34A" /><circle cx="60" cy="74" r="32" fill="url(#g)" opacity=".25" />
-      <defs><radialGradient id="g"><stop offset="0" stopColor="#fff" /><stop offset="1" stopColor="#1B5E20" /></radialGradient></defs>
-      <path d="M26 52 60 22l34 30z" fill="#F9A825" stroke="#c78400" strokeWidth="2" /><path d="M36 48q24-8 48 0" stroke="#fff3c4" strokeWidth="3" fill="none" />
-      <circle cx="47" cy="74" r="6" fill="#1B5E20" /><circle cx="73" cy="74" r="6" fill="#1B5E20" /><circle cx="49" cy="72" r="2" fill="#fff" /><circle cx="75" cy="72" r="2" fill="#fff" />
-      <circle cx="38" cy="86" r="5" fill="#ffab91" opacity=".7" /><circle cx="82" cy="86" r="5" fill="#ffab91" opacity=".7" />
-      {mood === 'sad' ? <path d="M50 94q10-8 20 0" stroke="#1B5E20" strokeWidth="4" fill="none" strokeLinecap="round" /> : mood === 'cheer' ? <path d="M48 86q12 16 24 0z" fill="#1B5E20" /> : <path d="M50 88q10 10 20 0" stroke="#1B5E20" strokeWidth="4" fill="none" strokeLinecap="round" />}
-    </svg>
-  );
+  return <img src="/img/mascot.jpg" width={size} height={size} alt="Cu Xanh" className={`mix-blend-multiply rounded-3xl object-contain ${mood === 'sad' ? 'saturate-50' : ''}`} style={{ width: size, height: size }} />;
 }
+export const Avatar = ({ size = 48 }: { size?: number }) => <img src="/img/avatar.jpg" alt="Cu Xanh" className="rounded-full border-2 border-g-l/60 object-cover" style={{ width: size, height: size }} />;
 
 export function Plant({ crop, stage, thirst, size = 120 }: { crop: Crop | null; stage: number; thirst?: boolean; size?: number }) {
   const fruit = crop ? CROPS[crop].fruit : '#8BC34A';
@@ -36,47 +27,71 @@ export function Plant({ crop, stage, thirst, size = 120 }: { crop: Crop | null; 
           {dots.map(([x, y], i) => <g key={i}><circle cx={60 + x} cy={52 + y} r={crop === 'durian' ? 9 : 6} fill={fruit} />{crop === 'durian' && <circle cx={60 + x} cy={52 + y} r="9" fill="none" stroke="#558B2F" strokeDasharray="2 3" />}</g>)}
         </g>
       )}
-      {thirst && <g><path d="M92 20q8 12 0 18q-8-6 0-18z" fill="#4FC3F7" /><text x="86" y="52" fontSize="12">💧</text></g>}
+      {thirst && <text x="86" y="30" fontSize="16">💧</text>}
     </svg>
   );
+}
+/** Ảnh minh hoạ chính thức cho cây: dùng ảnh thiết kế khi khớp, không thì vẽ SVG. */
+export function PlantArt({ crop, stage, thirst, size = 200 }: { crop: Crop | null; stage: number; thirst?: boolean; size?: number }) {
+  if (crop === 'coffee' && stage === 2 && !thirst) return <img src="/img/coffee-young.jpg" alt="Cây cà phê" className="mix-blend-multiply object-contain" style={{ height: size }} />;
+  if (crop === 'coffee' && stage >= 2 && thirst) return <img src="/img/coffee-yellow.jpg" alt="Cây cà phê khát" className="mix-blend-multiply object-contain" style={{ height: size }} />;
+  return <Plant crop={crop} stage={stage} thirst={thirst} size={size} />;
 }
 
 export function Toasts() {
   const t = useStore((s) => s.toasts);
-  return <div className="fixed top-3 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none">{t.map((x) => <div key={x.id} className="rise bg-g-d text-white px-4 py-2 rounded-2xl shadow-soft text-sm font-semibold max-w-[90%]">{x.msg}</div>)}</div>;
+  return <div className="fixed top-3 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none">{t.map((x) => <div key={x.id} className="rise bg-g-d text-white px-4 py-2 rounded-2xl shadow-soft text-sm font-bold max-w-[90%]">{x.msg}</div>)}</div>;
 }
 
-export function TopBar({ title, back }: { title?: string; back?: boolean }) {
-  const s = useStore(); const nav = useNavigate(); const lv = levelOf(s.xp);
+export function HomeHeader() {
+  const s = useStore(); const lv = levelOf(s.xp);
   return (
-    <div className="sticky top-0 z-20 bg-cream/95 backdrop-blur px-4 pt-3 pb-2">
+    <div className="px-5 pt-4 pb-1 space-y-3">
       <div className="flex items-center gap-2">
-        {back && <button onClick={() => nav(-1)} className="btn-s !px-3 !py-1.5" aria-label="Quay lại">←</button>}
-        {title ? <h1 className="font-extrabold text-g-d text-lg flex-1 truncate">{title}</h1> : <Link to="/profile" className="flex-1 font-bold text-g-d truncate">👤 {s.name}</Link>}
-        <span className="chip text-amber">🔥 {s.streak}</span><span className="chip">🪙 {s.coins}</span><Link to="/notifications" className="chip">🔔</Link>
+        <Link to="/profile"><Avatar size={48} /></Link>
+        <div className="flex-1 min-w-0"><p className="text-[13px] font-semibold text-gray-500 leading-none whitespace-nowrap">Vườn của bạn</p><p className="text-2xl font-black text-g-d leading-tight whitespace-nowrap">Cấp {lv.level}</p></div>
+        <span className="pill !px-2.5 whitespace-nowrap bg-[#FFF1CC] text-[#9A6B00]"><Ic n="flame" s={18} />{s.streak}</span>
+        <span className="pill !px-2.5 whitespace-nowrap bg-[#FFF1CC] text-[#9A6B00]"><Ic n="coin" s={18} />{s.coins} hạt</span>
+        <Link to="/notifications" className="iconbtn !w-10 !h-10 !rounded-full"><Ic n="bell" s={20} /></Link>
       </div>
-      {!title && <div className="mt-2 flex items-center gap-2 text-xs font-semibold text-g-d"><span>Cấp {lv.level}</span><div className="flex-1 h-2.5 bg-white rounded-full overflow-hidden"><div className="h-full bg-g-l rounded-full" style={{ width: `${(lv.into / lv.next) * 100}%` }} /></div><span>{lv.into}/{lv.next} XP</span></div>}
+      <div className="flex items-center gap-3 text-sm font-extrabold text-g-d"><span className="whitespace-nowrap">{lv.into} / {lv.next} XP</span><div className="xpbar flex-1"><i style={{ width: `${(lv.into / lv.next) * 100}%` }} /></div></div>
+    </div>
+  );
+}
+export function PageHeader({ title, back, right }: { title: string; back?: boolean; right?: ReactNode }) {
+  const nav = useNavigate(); const s = useStore();
+  return (
+    <div className="sticky top-0 z-20 bg-cream/95 backdrop-blur px-5 pt-4 pb-2 flex items-center gap-3">
+      {back && <button onClick={() => nav(-1)} className="iconbtn" aria-label="Quay lại"><Ic n="left" /></button>}
+      <h1 className="font-black text-g-d text-2xl flex-1 truncate">{title}</h1>
+      {right ?? <><span className="pill bg-[#FFF1CC] text-[#9A6B00]"><Ic n="flame" s={16} />{s.streak}</span><span className="pill bg-[#FFF1CC] text-[#9A6B00]"><Ic n="coin" s={16} />{s.coins}</span></>}
     </div>
   );
 }
 
-const tabs = [['/', '🌳', 'Vườn'], ['/learn', '📚', 'Học'], ['/rank', '🏆', 'Thi đấu'], ['/rewards', '🎁', 'Quà'], ['/profile', '🙂', 'Tôi']];
-export function Shell({ children, title, back, hideNav }: { children: ReactNode; title?: string; back?: boolean; hideNav?: boolean }) {
+const tabs = [['/', 'leaf', 'Vườn'], ['/learn', 'book', 'Học'], ['/rank', 'trophy', 'Thi đấu'], ['/rewards', 'gift', 'Quà'], ['/profile', 'user', 'Tôi']];
+export function BottomNav() {
+  return (
+    <nav className="fixed bottom-0 inset-x-0 z-30"><div className="mx-auto max-w-[480px] bg-white/95 backdrop-blur border-t border-[#EFE9D6] grid grid-cols-5 pt-2 pb-[max(8px,env(safe-area-inset-bottom))]">
+      {tabs.map(([to, ic, lb]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex flex-col items-center gap-0.5 text-[13px] font-extrabold ${isActive ? 'text-g-d' : 'text-[#7b8a73]'}`}>{({ isActive }) => <><span className={`px-5 py-1.5 rounded-full ${isActive ? 'bg-[#DDEFD3]' : ''}`}><Ic n={ic} s={26} /></span>{lb}</>}</NavLink>)}
+    </div></nav>
+  );
+}
+export function Shell({ children, title, back, hideNav, home, bare }: { children: ReactNode; title?: string; back?: boolean; hideNav?: boolean; home?: boolean; bare?: boolean }) {
   const rm = useStore((s) => s.settings.reduceMotion);
   return (
     <div className={`mx-auto max-w-[480px] min-h-full flex flex-col bg-cream ${rm ? 'reduce' : ''}`}>
-      <Toasts /><TopBar title={title} back={back} />
-      <main className="flex-1 px-4 pb-28 pt-2 space-y-4">{children}</main>
-      {!hideNav && (
-        <nav className="fixed bottom-0 inset-x-0 z-30"><div className="mx-auto max-w-[480px] bg-white border-t border-g/10 grid grid-cols-5 shadow-soft pb-[env(safe-area-inset-bottom)]">
-          {tabs.map(([to, ic, lb]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `flex flex-col items-center py-2 text-xs font-bold ${isActive ? 'text-g bg-g/10' : 'text-gray-500'}`}><span className="text-xl">{ic}</span>{lb}</NavLink>)}
-        </div></nav>
-      )}
+      <Toasts />
+      {!bare && (home ? <HomeHeader /> : <PageHeader title={title || ''} back={back} />)}
+      <main className={`flex-1 px-5 ${hideNav ? 'pb-32' : 'pb-28'} pt-2 space-y-4`}>{children}</main>
+      {!hideNav && <BottomNav />}
     </div>
   );
 }
-export const Progress = ({ v, max, c = 'bg-g' }: { v: number; max: number; c?: string }) => <div className="h-3 bg-gray-200 rounded-full overflow-hidden"><div className={`h-full rounded-full ${c} transition-all`} style={{ width: `${Math.min(100, (v / max) * 100)}%` }} /></div>;
-export const Cu = ({ say, mood }: { say: string; mood?: 'happy' | 'sad' | 'cheer' }) => <div className="flex items-end gap-2"><Mascot size={64} mood={mood} /><div className="bg-white rounded-2xl rounded-bl-none p-3 text-sm font-medium shadow-soft flex-1">{say}</div></div>;
+export const Progress = ({ v, max }: { v: number; max: number }) => <div className="xpbar"><i style={{ width: `${Math.min(100, (v / max) * 100)}%` }} /></div>;
+export const Segs = ({ n, cur }: { n: number; cur: number }) => <div className="flex gap-2">{Array.from({ length: n }, (_, i) => <div key={i} className={`seg ${i < cur ? 'done' : i === cur ? 'cur' : ''}`} />)}</div>;
+export const Cu = ({ say, mood }: { say: string; mood?: 'happy' | 'sad' | 'cheer' }) => <div className="flex items-end gap-2"><Mascot size={64} mood={mood} /><div className="bg-white rounded-2xl rounded-bl-none p-3 text-sm font-bold shadow-soft flex-1 border border-[#EFE9D6]">{say}</div></div>;
 export const Done = ({ title, lines, to = '/learn', btn = 'Về trung tâm học' }: { title: string; lines: string[]; to?: string; btn?: string }) => (
-  <div className="card text-center space-y-3 pop"><Mascot mood="cheer" size={100} /><h2 className="text-xl font-extrabold text-g-d">{title}</h2>{lines.map((l) => <p key={l} className="font-semibold">{l}</p>)}<Link to={to} className="btn-p w-full">{btn}</Link></div>
+  <div className="card text-center space-y-3 pop"><div className="flex justify-center"><Mascot mood="cheer" size={110} /></div><h2 className="text-2xl font-black text-g-d">{title}</h2>{lines.map((l) => <p key={l} className="font-bold">{l}</p>)}<Link to={to} className="btn-p w-full">{btn}</Link></div>
 );
+export const Ring = ({ pct, size = 48 }: { pct: number; size?: number }) => { const r = size / 2 - 5; const c = 2 * Math.PI * r; return <svg width={size} height={size}><circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#DDE9D2" strokeWidth="5" /><circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#6DBB5E" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /></svg>; };

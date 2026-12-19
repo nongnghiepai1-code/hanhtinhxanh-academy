@@ -1,50 +1,97 @@
-import { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import { useStore } from '../store';
-import { QUESTIONS, TOPICS, Question } from '../data';
+import { useMemo, useState } from 'react';
+import { useLocation, Navigate } from 'react-router-dom';
+import { AdminLayout, StatusPill } from '../AdminLayout';
+import { useStore, mergeQuestions, questionCode } from '../store';
+import { TOPICS, Question } from '../data';
 import { guard, fmt } from '../game';
+import { Ic } from '../icons';
 
-export default function Admin() {
-  const s = useStore(); const [tab, setTab] = useState<'q' | 'ai' | 'p' | 'r'>('q');
-  const [f, setF] = useState({ topic: 'product', stem: '', o: ['', '', '', ''], a: 0, exp: '' }); const [doc, setDoc] = useState(''); const [drafts, setDrafts] = useState<Question[]>([]);
-  if (s.role !== 'admin') return <Navigate to="/profile" />;
-  const warns = guard([f.stem, ...f.o, f.exp].join(' | '));
-  const save = (st: 'draft' | 'published') => {
-    if (!f.stem.trim() || f.o.some((x) => !x.trim())) return s.toast('Điền đủ câu hỏi và 4 đáp án.');
-    if (st === 'published' && warns.some((w) => w.kind === 'cấm')) return s.toast('Còn từ cấm kỵ, không thể xuất bản.');
-    s.addQuestion({ id: 'c' + Date.now(), topic: f.topic, crop: 'all', d: 2, stem: f.stem, options: f.o, a: f.a, exp: f.exp || 'Đáp án đúng theo tài liệu công ty.', custom: true, status: st });
-    setF({ topic: f.topic, stem: '', o: ['', '', '', ''], a: 0, exp: '' }); s.toast(st === 'published' ? 'Đã xuất bản câu hỏi.' : 'Đã lưu nháp.');
+const blank = (): Question => ({ id: 'c' + Date.now(), topic: 'sales', crop: 'all', d: 3, stem: '', options: ['', '', '', ''], a: 0, exp: '', custom: true, status: 'draft' });
+const inp = 'w-full rounded-2xl border-2 border-[#E4E8D8] bg-[#FBFBF4] px-4 py-3 font-semibold outline-none focus:border-g';
+
+function Bank() {
+  const s = useStore(); const all = useMemo(() => mergeQuestions(s.custom), [s.custom]);
+  const [sel, setSel] = useState<string>(all.find((q) => q.id === 'q16')?.id || all[0].id); const [filter, setFilter] = useState<'all' | 'draft' | 'review' | 'published'>('all'); const [qr, setQr] = useState(''); const [page, setPage] = useState(0);
+  const [draft, setDraft] = useState<Question | null>(null);
+  const cur: Question = draft && draft.id === sel ? draft : all.find((q) => q.id === sel) || all[0];
+  const list = all.filter((q) => (filter === 'all' || (q.status ?? 'published') === filter) && q.stem.toLowerCase().includes(qr.toLowerCase()));
+  const pages = Math.max(1, Math.ceil(list.length / 6)); const view = list.slice(page * 6, page * 6 + 6);
+  const edit = (patch: Partial<Question>) => setDraft({ ...cur, ...patch });
+  const warns = guard([cur.stem, ...cur.options, cur.exp].join(' | '));
+  const bad = warns.filter((w) => w.kind === 'cấm');
+  const save = (st?: Question['status']) => {
+    if (!cur.stem.trim() || cur.options.some((x) => !x.trim())) return s.toast('Điền đủ câu hỏi và 4 đáp án.');
+    const next = { ...cur, status: st ?? cur.status ?? 'draft' } as Question;
+    if (st === 'published' && bad.length && !confirm(`Còn từ cấm kỵ (${bad.map((b) => '"' + b.match + '"').join(', ')}). Chỉ xuất bản nếu đây là câu đào tạo về quy tắc. Tiếp tục?`)) return;
+    s.saveQuestion(next); setDraft(null); s.toast(st === 'published' ? 'Đã xuất bản.' : st === 'review' ? 'Đã gửi duyệt.' : 'Đã lưu.');
   };
-  const gen = () => {
-    const lines = doc.split(/[.\n]/).map((x) => x.trim()).filter((x) => x.length > 25).slice(0, 5);
-    if (!lines.length) return s.toast('Dán đoạn tài liệu dài hơn.');
-    setDrafts(lines.map((l, i) => ({ id: 'ai' + Date.now() + i, topic: 'product', crop: 'all', d: 2, stem: `Đúng hay sai theo tài liệu: "${l}"`, options: ['Đúng', 'Sai', 'Chưa đủ thông tin', 'Không liên quan'], a: 0, exp: 'Sinh nháp tự động từ tài liệu. Người duyệt cần kiểm tra lại.', custom: true, status: 'draft' })));
-  };
-  const pr = s.pricing;
+  const idx = (q: Question) => questionCode(q, s.custom.findIndex((c) => c.id === q.id));
   return (
-    <div className="mx-auto max-w-5xl p-4 space-y-4">
-      <div className="flex items-center gap-3"><Link to="/profile" className="btn-s !px-3 !py-1.5">←</Link><h1 className="text-2xl font-extrabold text-g-d">Admin · CMS</h1></div>
-      <div className="flex gap-2 flex-wrap">{([['q', 'Ngân hàng câu hỏi'], ['ai', 'AI sinh nháp (demo)'], ['p', 'Quy tắc giá'], ['r', `Duyệt quà (${s.rewardReq.filter((r) => r.status === 'pending').length})`]] as const).map(([k, n]) => <button key={k} className={tab === k ? 'btn-p' : 'btn-s'} onClick={() => setTab(k)}>{n}</button>)}</div>
-      {tab === 'q' && <div className="grid md:grid-cols-2 gap-4">
-        <div className="card space-y-2"><h3 className="font-extrabold text-g-d">Thêm câu hỏi</h3>
-          <select className="w-full border-2 border-g/30 rounded-xl p-2" value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })}>{Object.entries(TOPICS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
-          <textarea className="w-full border-2 border-g/30 rounded-xl p-2" rows={2} placeholder="Nội dung câu hỏi" value={f.stem} onChange={(e) => setF({ ...f, stem: e.target.value })} />
-          {f.o.map((o, i) => <div key={i} className="flex gap-2 items-center"><input type="radio" checked={f.a === i} onChange={() => setF({ ...f, a: i })} className="accent-green-700" /><input className="flex-1 border-2 border-g/30 rounded-xl p-2" placeholder={`Đáp án ${String.fromCharCode(65 + i)}`} value={o} onChange={(e) => setF({ ...f, o: f.o.map((x, k) => (k === i ? e.target.value : x)) })} /></div>)}
-          <textarea className="w-full border-2 border-g/30 rounded-xl p-2" rows={2} placeholder="Giải thích (vì sao đúng)" value={f.exp} onChange={(e) => setF({ ...f, exp: e.target.value })} />
-          {warns.map((w) => <p key={w.match} className={`text-sm font-semibold ${w.kind === 'cấm' ? 'text-coral' : 'text-amber'}`}>{w.kind === 'cấm' ? '⛔' : '⚠️'} "{w.match}": {w.hint}</p>)}
-          <div className="flex gap-2"><button className="btn-s flex-1" onClick={() => save('draft')}>Lưu nháp</button><button className="btn-p flex-1" onClick={() => save('published')}>Xuất bản</button></div></div>
-        <div className="card space-y-2 max-h-[560px] overflow-auto"><h3 className="font-extrabold text-g-d">Câu hỏi ({QUESTIONS.length + s.custom.length})</h3>
-          {s.custom.map((q) => <div key={q.id} className="text-sm border-b pb-2"><b>{q.stem}</b><div className="flex gap-2 mt-1 items-center"><span className={`chip ${q.status === 'published' ? 'text-g' : 'text-amber'}`}>{q.status === 'published' ? 'Xuất bản' : 'Nháp'}</span>{q.status === 'draft' && <button className="text-g font-bold" onClick={() => (guard(q.stem + q.options.join()).some((w) => w.kind === 'cấm') ? s.toast('Có từ cấm kỵ') : s.setStatus(q.id, 'published'))}>Xuất bản</button>}</div></div>)}
-          {QUESTIONS.map((q) => <div key={q.id} className="text-sm border-b pb-2 flex gap-2 items-start"><div className="flex-1"><b>{q.stem}</b><p className="text-xs text-gray-500">{TOPICS[q.topic]} · độ khó {q.d}</p></div><button className="text-coral text-xs font-bold" onClick={() => useStore.setState((st) => ({ hidden: st.hidden.includes(q.id) ? st.hidden.filter((h) => h !== q.id) : [...st.hidden, q.id] }))}>{s.hidden.includes(q.id) ? 'Bật lại' : 'Ẩn'}</button></div>)}</div></div>}
-      {tab === 'ai' && <div className="card space-y-2"><p className="text-sm bg-amber/20 rounded-xl p-2">Bản demo tách ý từ tài liệu thành câu nháp bằng quy tắc. Bản đầy đủ gọi Claude API (xem README) để sinh câu trắc nghiệm có giải thích, luôn ở trạng thái nháp chờ duyệt.</p>
-        <textarea className="w-full border-2 border-g/30 rounded-xl p-2" rows={5} placeholder="Dán tài liệu (danh mục sản phẩm, quy trình…)" value={doc} onChange={(e) => setDoc(e.target.value)} /><button className="btn-p" onClick={gen}>Sinh nháp</button>
-        {drafts.map((d) => <div key={d.id} className="border rounded-xl p-2 text-sm flex gap-2 items-center"><span className="flex-1">{d.stem}</span><button className="btn-s !py-1" onClick={() => { s.addQuestion(d); setDrafts(drafts.filter((x) => x.id !== d.id)); s.toast('Đã đưa vào ngân hàng (nháp).'); }}>Lưu nháp</button></div>)}</div>}
-      {tab === 'p' && <div className="card space-y-3"><h3 className="font-extrabold text-g-d">Quy tắc chiết khấu / vận chuyển (dùng cho Thử thách báo giá)</h3>
-        <p className="text-xs text-gray-500">Giá trị mặc định chỉ là ví dụ demo. Nhập đúng chính sách thật của công ty.</p>
-        {pr.tiers.map((t, i) => <div key={i} className="flex gap-2 items-center text-sm">Đơn từ <input type="number" className="w-32 border rounded-lg p-1" value={t.min} onChange={(e) => s.setPricing({ ...pr, tiers: pr.tiers.map((x, k) => (k === i ? { ...x, min: +e.target.value } : x)) })} />đ giảm <input type="number" className="w-16 border rounded-lg p-1" value={t.pct} onChange={(e) => s.setPricing({ ...pr, tiers: pr.tiers.map((x, k) => (k === i ? { ...x, pct: +e.target.value } : x)) })} />%</div>)}
-        <div className="text-sm">Miễn phí ship từ <input type="number" className="w-32 border rounded-lg p-1" value={pr.freeShipMin} onChange={(e) => s.setPricing({ ...pr, freeShipMin: +e.target.value })} />đ · Phí ship <input type="number" className="w-24 border rounded-lg p-1" value={pr.shipFee} onChange={(e) => s.setPricing({ ...pr, shipFee: +e.target.value })} />đ ({fmt(pr.shipFee)})</div></div>}
-      {tab === 'r' && <div className="card space-y-2"><h3 className="font-extrabold text-g-d">Yêu cầu đổi quà</h3>{s.rewardReq.length === 0 && <p className="text-gray-500 text-sm">Chưa có yêu cầu. Đổi quà ở tab Quà (chế độ nhân viên) rồi quay lại đây duyệt.</p>}
-        {s.rewardReq.map((r) => <div key={r.id} className="flex items-center gap-2 text-sm border-b pb-2"><span className="flex-1"><b>{r.reward}</b> · {r.cost} hạt · {r.date}</span>{r.status === 'pending' ? <><button className="btn-p !py-1" onClick={() => s.decide(r.id, true)}>Duyệt</button><button className="btn-s !py-1" onClick={() => s.decide(r.id, false)}>Từ chối</button></> : <span className="chip">{r.status === 'approved' ? 'Đã duyệt' : 'Từ chối'}</span>}</div>)}</div>}
-    </div>
+    <AdminLayout title="Ngân hàng câu hỏi" eyebrow="Quản trị nội dung" sub="Biên tập, kiểm duyệt và xuất bản nội dung đào tạo." actions={<button className="btn-p" onClick={() => { const b = blank(); setDraft(b); setSel(b.id); }}><Ic n="plus" s={22} />Thêm câu hỏi</button>}>
+      <div className="grid xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-5 items-start">
+        <div className="card !p-5 space-y-4">
+          <div className="flex justify-between items-baseline"><h3 className="text-2xl font-black text-g-d">Danh sách câu hỏi</h3><span className="text-gray-500 font-bold">{list.length} câu</span></div>
+          <div className="flex gap-2"><label className="flex-1 flex items-center gap-2 rounded-2xl border-2 border-[#E4E8D8] bg-[#FBFBF4] px-4 py-2.5 text-gray-400"><Ic n="search" s={20} /><input value={qr} onChange={(e) => { setQr(e.target.value); setPage(0); }} placeholder="Tìm câu hỏi" className="flex-1 bg-transparent outline-none text-gray-700 font-semibold" /></label><button className="iconbtn" aria-label="Lọc"><Ic n="filter" s={22} /></button></div>
+          <div className="flex gap-2 flex-wrap">{([['all', 'Tất cả'], ['draft', 'Nháp'], ['review', 'Chờ duyệt'], ['published', 'Xuất bản']] as const).map(([k, n]) => <button key={k} onClick={() => { setFilter(k); setPage(0); }} className={`pill ${filter === k ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#F1F1E6] text-gray-500'}`}>{n}</button>)}</div>
+          <div><div className="grid grid-cols-[1fr_auto] px-4 py-2.5 rounded-xl text-gray-500 font-extrabold" style={{ background: '#F1F5E6' }}><span>Câu hỏi</span><span>Trạng thái</span></div>
+            {view.map((q) => <button key={q.id} onClick={() => { setSel(q.id); setDraft(null); }} className={`w-full text-left grid grid-cols-[1fr_auto] items-center gap-3 px-4 py-3 border-b border-[#EFEFE2] ${q.id === sel ? 'bg-[#EAF3DF] border-l-4 border-l-g' : ''}`}><span><span className="block text-gray-500 text-sm font-semibold">{idx(q)} · {TOPICS[q.topic]}</span><span className="block font-extrabold text-lg text-g-d leading-snug">{q.stem.length > 60 ? q.stem.slice(0, 58) + '…' : q.stem}</span></span><StatusPill st={q.status} /></button>)}</div>
+          <div className="flex justify-between text-gray-500 font-bold"><span>Hiển thị {list.length ? page * 6 + 1 : 0}–{Math.min(list.length, page * 6 + 6)} / {list.length}</span><span className="flex gap-3"><button onClick={() => setPage(Math.max(0, page - 1))}>‹</button>{Array.from({ length: Math.min(pages, 5) }, (_, i) => <button key={i} onClick={() => setPage(i)} className={page === i ? 'text-g-d' : ''}>{i + 1}</button>)}<button onClick={() => setPage(Math.min(pages - 1, page + 1))}>›</button></span></div>
+        </div>
+        <div className="card !p-6 space-y-4">
+          <div className="flex justify-between items-start"><div><h3 className="text-3xl font-black text-g-d">Chỉnh sửa câu hỏi</h3><p className="text-gray-500 font-semibold">{idx(cur)} · {cur.status === 'published' ? 'Đã xuất bản' : cur.status === 'review' ? 'Chờ duyệt' : 'Bản nháp'}</p></div><StatusPill st={cur.status} /></div>
+          <div className="grid sm:grid-cols-2 gap-4"><div><p className="font-extrabold text-g-d mb-1">Chủ đề</p><select className={inp} value={cur.topic} onChange={(e) => edit({ topic: e.target.value })}>{Object.entries(TOPICS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select></div>
+            <div><p className="font-extrabold text-g-d mb-1">Độ khó</p><select className={inp} value={cur.d <= 1 ? 1 : cur.d <= 3 ? 3 : 5} onChange={(e) => edit({ d: +e.target.value })}><option value={1}>Dễ</option><option value={3}>Trung bình</option><option value={5}>Khó</option></select></div></div>
+          <div><p className="font-extrabold text-g-d mb-1">Câu hỏi</p><textarea rows={2} className={inp} value={cur.stem} onChange={(e) => edit({ stem: e.target.value })} placeholder="Nội dung câu hỏi" /></div>
+          {warns.length > 0 && <div className="rounded-2xl p-4 flex gap-3 border border-[#F0B4B0]" style={{ background: '#FCE4E1', color: '#B3433B' }}><Ic n="shield" s={26} /><div><p className="font-black">Cảnh báo: có từ {bad.length ? 'cấm' : 'cần lưu ý'} {warns.map((w) => `“${w.match}”`).join(', ')}</p><p className="font-semibold text-sm">Kiểm tra ngữ cảnh đào tạo trước khi gửi duyệt. {warns[0].hint}</p></div></div>}
+          <div className="flex justify-between"><p className="font-extrabold text-g-d">Đáp án</p><p className="text-gray-500 font-semibold">Chọn đáp án đúng</p></div>
+          {cur.options.map((o, i) => <div key={i} className={`flex items-center gap-3 rounded-2xl border-2 px-4 py-2 ${cur.a === i ? 'border-g bg-[#EAF3DF]' : 'border-[#E4E8D8] bg-[#FBFBF4]'}`}><button onClick={() => edit({ a: i })} className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${cur.a === i ? 'border-g' : 'border-gray-300'}`}>{cur.a === i && <i className="w-3 h-3 rounded-full bg-g" />}</button><b className="text-gray-500">{String.fromCharCode(65 + i)}</b><input value={o} onChange={(e) => edit({ options: cur.options.map((x, k) => (k === i ? e.target.value : x)) })} className="flex-1 bg-transparent outline-none font-semibold py-1.5" placeholder={`Đáp án ${String.fromCharCode(65 + i)}`} /></div>)}
+          <div><p className="font-extrabold text-g-d mb-1">Giải thích</p><textarea rows={3} className={inp} value={cur.exp} onChange={(e) => edit({ exp: e.target.value })} /></div>
+          <div className="flex justify-end gap-3 flex-wrap"><button className="btn-s" onClick={() => save()}>Lưu</button>{(cur.status === 'draft' || !cur.status) && <button className="btn-p" onClick={() => save('review')}><Ic n="check" s={20} />Gửi duyệt</button>}{cur.status !== 'published' && <button className="btn-a" onClick={() => save('published')}>Xuất bản</button>}</div>
+        </div>
+      </div>
+    </AdminLayout>
   );
+}
+function AI() {
+  const s = useStore(); const [doc, setDoc] = useState(''); const [drafts, setDrafts] = useState<Question[]>([]);
+  const gen = () => { const lines = doc.split(/[.\n]/).map((x) => x.trim()).filter((x) => x.length > 25).slice(0, 5); if (!lines.length) return s.toast('Dán đoạn tài liệu dài hơn.'); setDrafts(lines.map((l, i) => ({ id: 'ai' + Date.now() + i, topic: 'product', crop: 'all', d: 3, stem: `Đúng hay sai theo tài liệu: "${l}"`, options: ['Đúng', 'Sai', 'Chưa đủ thông tin', 'Không liên quan'], a: 0, exp: 'Sinh nháp tự động từ tài liệu. Người duyệt cần kiểm tra lại.', custom: true, status: 'draft' as const }))); };
+  return (
+    <AdminLayout title="Sinh câu hỏi bằng AI" eyebrow="Quản trị nội dung" sub="Tạo bản nháp từ tài liệu, luôn chờ người duyệt.">
+      <div className="card space-y-3 max-w-3xl"><p className="rounded-2xl p-3 font-bold text-sm" style={{ background: '#FFF1CC' }}>Bản demo tách ý từ tài liệu bằng quy tắc. Bản đầy đủ gọi Claude API để sinh câu trắc nghiệm có giải thích; mọi câu đều ở trạng thái nháp.</p>
+        <textarea className={inp} rows={6} placeholder="Dán tài liệu (danh mục sản phẩm, quy trình…)" value={doc} onChange={(e) => setDoc(e.target.value)} /><button className="btn-p" onClick={gen}><Ic n="spark" s={20} />Sinh nháp</button>
+        {drafts.map((d) => <div key={d.id} className="border-2 border-[#E4E8D8] rounded-2xl p-3 flex gap-3 items-center"><span className="flex-1 font-semibold">{d.stem}</span><button className="btn-s !py-2" onClick={() => { s.saveQuestion(d); setDrafts(drafts.filter((x) => x.id !== d.id)); s.toast('Đã lưu vào ngân hàng (nháp).'); }}>Lưu nháp</button></div>)}</div>
+    </AdminLayout>
+  );
+}
+function Users() {
+  const s = useStore(); const rows = [['AN', 'Nguyễn Văn An', 'Kinh doanh', 'Nhân viên'], ['BT', 'Trần Thị Bình', 'Chăm sóc khách hàng', 'Nhân viên'], ['CH', 'Lê Chí Hùng', 'Kỹ thuật', 'Quản lý'], ['DL', 'Phạm Diệu Linh', 'Kho vận', 'Nhân viên'], ['EM', 'Hoàng Em', 'Hành chính', 'Nhân viên']];
+  return (
+    <AdminLayout title="Người dùng và đội" eyebrow="Quản trị" sub="Dữ liệu mẫu demo." actions={<><button className="btn-s" onClick={() => s.toast('Nhập CSV (demo)')}>Nhập CSV</button><button className="btn-p" onClick={() => s.toast('Đã gửi lời mời (demo)')}><Ic n="plus" s={20} />Mời nhân viên</button></>}>
+      <div className="card overflow-x-auto"><table className="w-full text-left"><thead><tr className="text-gray-500"><th className="p-3">Nhân viên</th><th>Đội</th><th>Vai trò</th><th>Trạng thái</th></tr></thead><tbody>{rows.map(([i, n, t, r]) => <tr key={i} className="border-t border-[#EFEFE2]"><td className="p-3"><span className="inline-flex items-center gap-3 font-extrabold text-g-d"><span className="w-10 h-10 rounded-full bg-[#DDEFD3] flex items-center justify-center text-sm">{i}</span>{n}</span></td><td className="font-semibold">{t}</td><td><span className="pill !py-1 bg-[#F1F5E6] text-g-d">{r}</span></td><td><span className="pill !py-1 bg-[#DDEFD3] text-g-d">Hoạt động</span></td></tr>)}</tbody></table></div>
+    </AdminLayout>
+  );
+}
+function Rewards() {
+  const s = useStore();
+  return (
+    <AdminLayout title="Yêu cầu đổi quà" eyebrow="Quản trị" sub="Duyệt hoặc từ chối yêu cầu của nhân viên.">
+      <div className="card space-y-2 max-w-3xl">{s.rewardReq.length === 0 && <p className="text-gray-500 font-semibold">Chưa có yêu cầu. Vào tab Quà trong ứng dụng để đổi quà thử rồi quay lại đây duyệt.</p>}
+        {s.rewardReq.map((r) => <div key={r.id} className="flex items-center gap-3 border-b border-[#EFEFE2] pb-3"><span className="flex-1 font-bold"><b className="text-g-d">{r.reward}</b> · {r.cost} hạt · {r.date}</span>{r.status === 'pending' ? <><button className="btn-p !py-2" onClick={() => s.decide(r.id, true)}>Duyệt</button><button className="btn-s !py-2" onClick={() => s.decide(r.id, false)}>Từ chối</button></> : <span className="pill bg-[#F1F5E6] text-g-d">{r.status === 'approved' ? 'Đã duyệt' : 'Từ chối'}</span>}</div>)}</div>
+    </AdminLayout>
+  );
+}
+function Settings() {
+  const s = useStore(); const pr = s.pricing; const n = 'w-32 rounded-xl border-2 border-[#E4E8D8] px-2 py-1.5 font-bold';
+  return (
+    <AdminLayout title="Cài đặt" eyebrow="Quản trị" sub="Quy tắc chiết khấu và vận chuyển dùng cho Thử thách báo giá.">
+      <div className="card space-y-4 max-w-3xl"><p className="rounded-2xl p-3 font-bold text-sm" style={{ background: '#FFF1CC' }}>Giá trị mặc định chỉ là ví dụ demo. Hãy nhập đúng chính sách thật của công ty.</p>
+        {pr.tiers.map((t, i) => <div key={i} className="flex gap-2 items-center flex-wrap font-semibold">Đơn từ <input type="number" className={n} value={t.min} onChange={(e) => s.setPricing({ ...pr, tiers: pr.tiers.map((x, k) => (k === i ? { ...x, min: +e.target.value } : x)) })} />đ giảm <input type="number" className="w-20 rounded-xl border-2 border-[#E4E8D8] px-2 py-1.5 font-bold" value={t.pct} onChange={(e) => s.setPricing({ ...pr, tiers: pr.tiers.map((x, k) => (k === i ? { ...x, pct: +e.target.value } : x)) })} />%</div>)}
+        <div className="font-semibold flex gap-2 items-center flex-wrap">Miễn phí ship từ <input type="number" className={n} value={pr.freeShipMin} onChange={(e) => s.setPricing({ ...pr, freeShipMin: +e.target.value })} />đ · Phí ship <input type="number" className="w-28 rounded-xl border-2 border-[#E4E8D8] px-2 py-1.5 font-bold" value={pr.shipFee} onChange={(e) => s.setPricing({ ...pr, shipFee: +e.target.value })} />đ ({fmt(pr.shipFee)})</div></div>
+    </AdminLayout>
+  );
+}
+export default function Admin() {
+  const role = useStore((s) => s.role); const p = useLocation().pathname;
+  if (role !== 'admin') return <Navigate to="/profile" />;
+  return p.endsWith('/ai') ? <AI /> : p.endsWith('/users') ? <Users /> : p.endsWith('/rewards') ? <Rewards /> : p.endsWith('/settings') ? <Settings /> : <Bank />;
 }

@@ -22,7 +22,7 @@ function Bugs({ onEnd }: { onEnd: (n: number) => void }) {
 }
 export default function Arcade() {
   const s = useStore(); const [g, setG] = useState<null | 'h' | 'b'>(null); const [last, setLast] = useState<number | null>(null);
-  const end = (n: number) => { setLast(n); setG(null); s.markModule(); s.arcadeEnd(n); };
+  const end = (n: number) => { setLast(n); setG(null); s.markModule('arcade'); s.arcadeEnd(n); };
   return (
     <Shell title="Góc thư giãn" back>
       <div className="card text-sm">Mini-game 1–2 phút. Tối đa 3 lượt/ngày tính thưởng, tối đa 20 hạt/ngày. Hôm nay: {s.arcade.plays}/3 lượt · {s.arcade.coins}/20 hạt.</div>

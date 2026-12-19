@@ -1,13 +1,29 @@
 @tailwind base; @tailwind components; @tailwind utilities;
 html, body, #root { height: 100%; }
-body { background: #FFF8E1; font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #2b2b2b; -webkit-tap-highlight-color: transparent; }
-.btn { @apply inline-flex items-center justify-center gap-2 rounded-2xl px-5 py-3 font-bold transition active:scale-95; }
-.btn-p { @apply btn bg-g text-white shadow-soft hover:bg-g-d; }
-.btn-s { @apply btn bg-white text-g-d border-2 border-g/30 hover:border-g; }
-.btn-a { @apply btn bg-amber text-earth shadow-soft; }
-.card { @apply bg-white rounded-2xl shadow-soft p-4; }
-.chip { @apply inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold bg-white shadow-sm; }
-.opt { @apply w-full text-left rounded-2xl border-2 border-g/20 bg-white px-4 py-3 font-medium transition active:scale-[.98] hover:border-g; }
+body { background: #FFF9EF; font-family: 'Nunito', system-ui, sans-serif; color: #26372a; -webkit-tap-highlight-color: transparent; }
+.btn { @apply inline-flex items-center justify-center gap-2 rounded-[20px] px-5 py-3.5 font-extrabold transition; }
+.btn:active { transform: translateY(2px); }
+.btn-p { @apply btn bg-g text-white; box-shadow: 0 4px 0 #1B5E20, 0 10px 20px rgba(46,125,50,.18); }
+.btn-p:active { box-shadow: 0 2px 0 #1B5E20; }
+.btn-p:disabled { background: #b7c9b5; box-shadow: 0 4px 0 #9db39b; color: #fff; cursor: not-allowed; }
+.btn-s { @apply btn bg-white text-g-d; border: 2px solid #DDE6D3; box-shadow: 0 3px 0 #DDE6D3; }
+.btn-a { @apply btn text-[#5a3b00]; background: #FFD166; box-shadow: 0 4px 0 #E0A92B; }
+.card { background: #fff; border-radius: 24px; border: 1px solid #EFE9D6; box-shadow: 0 8px 24px rgba(27,94,32,.07); padding: 16px; }
+.chip { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-extrabold bg-white; }
+.pill { @apply inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-extrabold; }
+.opt { @apply w-full text-left rounded-[20px] bg-white px-4 py-3.5 font-bold transition flex items-center gap-3; border: 2px solid #E7E8DA; box-shadow: 0 4px 0 #E4E6D6; }
+.opt:active { transform: translateY(2px); box-shadow: 0 2px 0 #E4E6D6; }
+.opt.sel { background: #E8F4DF; border-color: #2E7D32; box-shadow: 0 4px 0 #A5D08A; }
+.opt.ok { background: #E8F4DF; border-color: #2E7D32; box-shadow: 0 4px 0 #A5D08A; }
+.opt.bad { background: #FDECEA; border-color: #E57373; box-shadow: 0 4px 0 #F0B4B0; }
+.letter { @apply w-9 h-9 shrink-0 rounded-xl flex items-center justify-center font-extrabold text-g-d; background: #EEF0E4; }
+.opt.sel .letter, .opt.ok .letter { background: #2E7D32; color: #fff; }
+.opt.bad .letter { background: #E57373; color: #fff; }
+.iconbtn { @apply w-11 h-11 rounded-2xl bg-white flex items-center justify-center text-g-d; border: 1px solid #E7E3CF; box-shadow: 0 3px 0 #EDE8D6; }
+.seg { height: 8px; border-radius: 999px; background: #DDE6D5; flex: 1; }
+.seg.done { background: #6DBB5E; } .seg.cur { background: #2E7D32; }
+.xpbar { height: 10px; border-radius: 999px; background: #E3EBD9; overflow: hidden; } .xpbar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2E7D32, #8BC34A); }
+.eyebrow { @apply text-xs font-extrabold tracking-[.14em] uppercase; color: #7a8a72; }
 @keyframes pop { 0% { transform: scale(.6); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
 @keyframes sway { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
 @keyframes shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-6px) } 75% { transform: translateX(6px) } }

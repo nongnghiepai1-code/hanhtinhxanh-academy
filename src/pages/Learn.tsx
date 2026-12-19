@@ -1,16 +1,35 @@
 import { Link } from 'react-router-dom';
-import { Shell } from '../ui';
+import { Shell, Avatar, Ring } from '../ui';
+import { Ic } from '../icons';
 import { useStore } from '../store';
 import { TOPICS } from '../data';
-const mods = [['/quiz', '❓', 'Quiz 5 phút', 'Câu hỏi mỗi ngày'], ['/learn/match', '🧩', 'Ghép đôi', 'Sản phẩm – công dụng'], ['/learn/doctor', '🩺', 'Bác sĩ cây trồng', 'Tình huống vườn'], ['/learn/roleplay', '💬', 'Đại lý ảo', 'Nhập vai khách hàng'], ['/learn/taboo', '🛑', 'Tiểu phẩm Cấm kỵ', 'Nên nói – không nên nói'], ['/learn/season', '📅', 'Lịch mùa vụ', 'Xếp thứ tự chăm cây'], ['/learn/quote', '🧮', 'Thử thách báo giá', 'Tính đơn nhanh'], ['/learn/news', '📰', 'Tin nông sản 3 phút', 'Đọc và trả lời']];
+import { levelOf } from '../game';
+
+type M = [string, string, string, string, string, string]; // to, id, label, bg, color, icon|img
+const mods: M[] = [
+  ['/quiz', 'quiz', 'Quiz 5 phút', '#E3F1DA', '#1B5E20', 'book'], ['/learn/match', 'match', 'Ghép đôi', '#FFF3E0', '', '/img/icon-puzzle.jpg'],
+  ['/learn/doctor', 'doctor', 'Bác sĩ cây trồng', '#FFF3E0', '', '/img/icon-doctor.jpg'], ['/learn/roleplay', 'role', 'Đại lý ảo', '#E3F1DA', '#1B5E20', 'chat'],
+  ['/learn/taboo', 'taboo', 'Tiểu phẩm Cấm kỵ', '#FBE4E2', '#2E7D32', 'shield'], ['/learn/season', 'season', 'Lịch mùa vụ', '#F3E4DE', '#2E7D32', 'calendar'],
+  ['/learn/quote', 'quote', 'Thử thách báo giá', '#FFEFC4', '#2E7D32', 'calc'], ['/learn/news', 'news', 'Tin nông sản', '#DDF1FA', '#2E7D32', 'news'],
+];
 export default function Learn() {
-  const m = useStore((s) => s.mastery);
+  const s = useStore(); const lv = levelOf(s.xp); const pctXp = Math.round((lv.into / lv.next) * 100);
   return (
-    <Shell title="Học cùng vườn">
-      <div className="grid grid-cols-2 gap-3">{mods.map(([to, ic, t, d]) => <Link key={to} to={to} className="card flex flex-col items-center text-center gap-1 active:scale-95 transition"><span className="text-4xl">{ic}</span><b className="text-g-d">{t}</b><span className="text-xs text-gray-500">{d}</span></Link>)}</div>
-      <Link to="/path" className="btn-a w-full">🗺️ Lộ trình 30 ngày</Link>
-      <div className="card space-y-2"><h3 className="font-extrabold text-g-d">Mức thành thạo theo chủ đề</h3>
-        {Object.entries(TOPICS).map(([k, n]) => <div key={k} className="flex items-center gap-2 text-sm"><span className="w-24">{n}</span><div className="flex-1 h-2.5 bg-gray-200 rounded-full overflow-hidden"><div className="h-full bg-g-l" style={{ width: `${m[k] ?? 0}%` }} /></div><span className="w-8 text-right font-bold">{m[k] ?? '–'}</span></div>)}</div>
+    <Shell bare>
+      <div className="flex items-start justify-between pt-4"><div><p className="eyebrow">Hành Tinh Xanh Academy</p><h1 className="text-[34px] font-black text-g-d leading-tight">Học cùng vườn</h1></div><Link to="/profile"><Avatar size={56} /></Link></div>
+      <div className="rounded-3xl p-4 border border-[#D5E8C6]" style={{ background: 'linear-gradient(180deg,#EEF6E4,#E6F1DA)' }}>
+        <div className="flex items-center gap-3"><span className="pill bg-white/70 text-g-d"><Ic n="spark" s={18} />Cấp {lv.level}</span><span className="text-xl font-black text-g-d">Tiếp tục hành trình</span></div>
+        <div className="xpbar mt-3"><i style={{ width: `${pctXp}%` }} /></div>
+        <div className="flex justify-between mt-2 font-bold text-gray-500"><span>{lv.into} / {lv.next} XP</span><span>{pctXp}%</span></div>
+      </div>
+      <div className="grid grid-cols-2 gap-4">{mods.map(([to, id, lb, bg, col, ic]) => { const pct = Math.min(100, (s.mods[id] || 0) * 10); return (
+        <Link key={id} to={to} className="card !p-4 space-y-3 active:scale-[.98] transition">
+          <div className="flex items-start justify-between"><span className="w-16 h-16 rounded-2xl flex items-center justify-center overflow-hidden" style={{ background: bg, color: col }}>{ic.startsWith('/') ? <img src={ic} alt="" className="w-full h-full object-cover" /> : <Ic n={ic} s={34} />}</span><Ring pct={pct} /></div>
+          <div><p className="text-lg font-black text-g-d leading-tight">{lb}</p><p className="text-gray-500 font-semibold">Tiến độ {pct}%</p></div>
+        </Link>); })}</div>
+      <Link to="/path" className="btn-a w-full">Lộ trình 30 ngày</Link>
+      <div className="card space-y-2"><h3 className="font-black text-g-d text-xl">Mức thành thạo theo chủ đề</h3>
+        {Object.entries(TOPICS).map(([k, n]) => <div key={k} className="flex items-center gap-2 text-sm font-bold"><span className="w-24">{n}</span><div className="xpbar flex-1"><i style={{ width: `${s.mastery[k] ?? 0}%` }} /></div><span className="w-8 text-right">{s.mastery[k] ?? '–'}</span></div>)}</div>
     </Shell>
   );
 }

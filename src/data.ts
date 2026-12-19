@@ -37,7 +37,7 @@ export const COMBOS: Combo[] = [
   { id: 'c8', name: 'Mùa Mưa, Rửa Vườn, Kháng Nấm', items: ['Nano Đồng', 'Thấm Sâu Loang Trải'], price: 185000 },
 ];
 
-export interface Question { id: string; topic: string; crop: Crop | 'all'; d: number; stem: string; options: string[]; a: number; exp: string; custom?: boolean; status?: 'draft' | 'published' }
+export interface Question { id: string; topic: string; crop: Crop | 'all'; d: number; stem: string; options: string[]; a: number; exp: string; custom?: boolean; status?: 'draft' | 'review' | 'published' }
 export const TOPICS: Record<string, string> = { product: 'Sản phẩm', stage: 'Giai đoạn', sales: 'Tư vấn', taboo: 'Cấm kỵ', season: 'Mùa vụ', pricing: 'Báo giá', company: 'DNA công ty' };
 const q = (id: string, topic: string, crop: Question['crop'], d: number, stem: string, options: string[], a: number, exp: string): Question => ({ id, topic, crop, d, stem, options, a, exp, status: 'published' });
 export const QUESTIONS: Question[] = [

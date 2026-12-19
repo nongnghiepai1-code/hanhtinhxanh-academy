@@ -1,42 +1,54 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore, plotsUnlocked } from '../store';
 import { levelOf, stageOf } from '../game';
-import { Shell, Plant, Cu, Progress } from '../ui';
-import { CROPS, STAGES, ITEMS, STAGE_AT } from '../data';
+import { Shell, Plant } from '../ui';
+import { Ic } from '../icons';
+import { STAGES, ITEMS } from '../data';
 
-const greet = ['Chào bà con, hôm nay vườn em cần chăm rồi!', 'Một ngày mới, đất khoẻ thì cây sung nhé bà con.', 'Bón đúng giai đoạn là tiết kiệm tiền phân đó bà con.'];
 export default function Home() {
   const s = useStore(); const nav = useNavigate(); const lv = levelOf(s.xp).level; const unlocked = plotsUnlocked(lv);
-  const thirsty = s.plots.some((p) => p.crop && p.thirst);
+  const thirsty = s.plots.filter((p) => p.crop && p.thirst).length;
+  const tasks: [string, string, boolean, number][] = [['q', 'Hoàn thành quiz hằng ngày', s.daily.quiz, 15], ['m', 'Chơi 1 module trong mục Học', s.daily.module, 10], ['c', 'Chăm cây trong vườn (3 lần)', s.daily.care >= 3, 10]];
+  const doneN = tasks.filter((t) => t[2]).length;
   return (
-    <Shell>
-      <Cu say={thirsty ? 'Cây đang khát rồi! Làm bài ôn 3 câu để cứu cây nhé.' : greet[new Date().getDate() % 3]} mood={thirsty ? 'sad' : 'happy'} />
-      <div className="card !p-3 bg-gradient-to-b from-sky/20 to-g-l/30">
-        <div className="grid grid-cols-3 gap-2">
-          {s.plots.map((p, i) => i >= unlocked ? (
-            <div key={i} className="aspect-square rounded-2xl bg-white/60 flex flex-col items-center justify-center text-gray-400 text-xs font-bold"><span className="text-2xl">🔒</span>Cấp {[0, 0, 2, 3, 5, 7][i]}</div>
-          ) : (
-            <button key={i} onClick={() => nav('/garden', { state: { i } })} className="aspect-square rounded-2xl bg-white/70 flex flex-col items-center justify-end overflow-hidden relative active:scale-95 transition">
-              {p.crop ? <><Plant crop={p.crop} stage={stageOf(p.gp)} thirst={p.thirst} size={96} /><span className="text-[10px] font-bold text-g-d mb-1">{STAGES[stageOf(p.gp)]}</span></> : <div className="m-auto text-center text-g font-bold text-xs"><span className="text-3xl block">➕</span>Gieo hạt</div>}
-            </button>
-          ))}
-        </div>
-        <div className="flex justify-center gap-1 mt-2 text-xl">{s.items.map((id) => <span key={id}>{ITEMS.find((x) => x.id === id)?.emoji}</span>)}</div>
-        <div className="flex justify-around mt-2 text-sm font-bold"><span className="chip">💧 {s.water}</span><span className="chip">🌿 {s.fert}</span><span className="chip">☀️ {s.sun}</span><span className="chip">🛡️ {s.freeze}</span></div>
+    <Shell home>
+      <h2 className="text-[32px] leading-[1.15] font-black text-g-d pt-1">{thirsty ? 'Chào bà con, hôm nay vườn cần tưới rồi!' : 'Chào bà con, vườn hôm nay khoẻ re!'}</h2>
+      <div className="flex items-center justify-between font-extrabold"><span className="flex items-center gap-2 text-[#9A6B00]"><Ic n="flame" s={20} />Chuỗi {s.streak} ngày</span><span className="text-gray-500">{unlocked} ô đất</span></div>
+      <Link to="/garden" className="block relative rounded-[28px] overflow-hidden border border-[#EFE9D6] shadow-soft">
+        <img src="/img/garden.jpg" alt="Khu vườn" className="w-full block" />
+        {thirsty > 0 && <span className="absolute top-3 right-3 pill bg-[#DFF1FA] text-[#1E7FA8]"><Ic n="drop" s={18} />{thirsty} cây cần tưới</span>}
+      </Link>
+      <div className="grid grid-cols-3 gap-3 font-extrabold">
+        <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#E4F4FB', color: '#1E7FA8' }}><Ic n="drop" s={20} />Nước {s.water}</span>
+        <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#F4E7E2', color: '#7a4a3a' }}><Ic n="flask" s={20} />Phân {s.fert}</span>
+        <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#FFF1CC', color: '#9A6B00' }}><Ic n="sun" s={20} />Nắng {s.sun}</span>
       </div>
-      <div className="card space-y-3">
-        <h2 className="font-extrabold text-g-d">Nhiệm vụ hôm nay</h2>
-        <Link to="/quiz" className={`btn-p w-full ${s.daily.quiz ? '!bg-gray-300 !text-gray-600' : ''}`}>{s.daily.quiz ? '✓ Đã xong quiz hôm nay (luyện thêm)' : '▶ Quiz 5 phút'}</Link>
-        {[['q', 'Hoàn thành quiz hằng ngày', s.daily.quiz, 15], ['m', 'Chơi 1 module trong mục Học', s.daily.module, 10], ['c', 'Chăm cây 3 lần', s.daily.care >= 3, 10]].map(([id, t, ok, c]) => (
-          <div key={id as string} className="flex items-center gap-2 text-sm"><span>{ok ? '✅' : '⬜'}</span><span className="flex-1">{t as string}</span>
-            {ok && !s.daily.claimed.includes(id as string) ? <button className="btn-a !py-1 !px-3 text-xs" onClick={() => s.claim(id as string, c as number)}>Nhận +{c as number}🪙</button> : s.daily.claimed.includes(id as string) ? <span className="text-xs text-gray-400">Đã nhận</span> : <span className="text-xs text-gray-400">+{c as number}🪙</span>}</div>
+      <div className="flex items-baseline justify-between pt-1"><h3 className="text-2xl font-black text-g-d">Nhiệm vụ hôm nay</h3><span className="font-bold text-gray-500">{doneN}/3</span></div>
+      <div className="card !p-3 flex items-center gap-3">
+        <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-g-d shrink-0" style={{ background: '#E3F1DA' }}><Ic n="book" s={34} /></span>
+        <div className="flex-1"><p className="text-lg font-black text-g-d whitespace-nowrap">Quiz 5 phút</p><p className="text-gray-500 font-semibold text-sm whitespace-nowrap">+50 XP · +3 nước</p></div>
+        <Link to="/quiz" className="btn-p !px-4 !py-3 whitespace-nowrap">{s.daily.quiz ? 'Luyện thêm' : 'Bắt đầu'}</Link>
+      </div>
+      {tasks.slice(1).map(([id, t, ok, c]) => (
+        <div key={id} className="rounded-2xl px-4 py-3 flex items-center gap-3 font-bold" style={{ background: '#F1F2E4' }}>
+          <span className="text-g"><Ic n="leaf" s={22} /></span><span className="flex-1">{t}</span>
+          {ok && !s.daily.claimed.includes(id) ? <button className="btn-a !py-1.5 !px-3 text-sm" onClick={() => s.claim(id, c)}>Nhận +{c}</button> : <span className={`w-9 h-9 rounded-full flex items-center justify-center ${ok ? 'bg-[#CDE9BE] text-g' : 'bg-white text-gray-300'}`}><Ic n="check" s={20} /></span>}
+        </div>
+      ))}
+      {s.daily.quiz && !s.daily.claimed.includes('q') && <button className="btn-a w-full" onClick={() => s.claim('q', 15)}>Nhận thưởng quiz +15 hạt</button>}
+      <h3 className="text-2xl font-black text-g-d pt-2">Ô đất của bạn</h3>
+      <div className="grid grid-cols-3 gap-3">
+        {s.plots.map((p, i) => i >= unlocked ? (
+          <div key={i} className="aspect-square rounded-2xl bg-white/70 border border-dashed border-[#D9D4BC] flex flex-col items-center justify-center text-gray-400 text-xs font-extrabold"><Ic n="lock" s={24} />Cấp {[0, 0, 2, 3, 5, 7][i]}</div>
+        ) : (
+          <button key={i} onClick={() => nav('/garden', { state: { i } })} className="aspect-square rounded-2xl bg-white border border-[#EFE9D6] flex flex-col items-center justify-end overflow-hidden active:scale-95 transition shadow-sm">
+            {p.crop ? <><Plant crop={p.crop} stage={stageOf(p.gp)} thirst={p.thirst} size={84} /><span className="text-[11px] font-extrabold text-g-d mb-1">{STAGES[stageOf(p.gp)]}</span></> : <div className="m-auto text-center text-g font-extrabold text-xs"><Ic n="plus" s={28} /><br />Gieo hạt</div>}
+          </button>
         ))}
       </div>
+      <div className="flex justify-center gap-1 text-2xl">{s.items.map((id) => <span key={id}>{ITEMS.find((x) => x.id === id)?.emoji}</span>)}</div>
       <div className="grid grid-cols-2 gap-3">
-        <Link to="/learn" className="card text-center font-bold text-g-d">📚 Trung tâm học</Link>
-        <Link to="/arcade" className="card text-center font-bold text-g-d">🎮 Góc thư giãn</Link>
-        <Link to="/path" className="card text-center font-bold text-g-d">🗺️ Lộ trình 30 ngày</Link>
-        <Link to="/garden" className="card text-center font-bold text-g-d">🏪 Cửa hàng vườn</Link>
+        <Link to="/arcade" className="btn-s">Góc thư giãn</Link><Link to="/path" className="btn-s">Lộ trình 30 ngày</Link>
       </div>
     </Shell>
   );

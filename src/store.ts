@@ -1,13 +1,13 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Crop, Question, BADGES, ITEMS, REWARDS, TOPICS } from './data';
+import { Crop, Question, QUESTIONS, BADGES, ITEMS, REWARDS, TOPICS } from './data';
 import { levelOf, stageOf, today, dayDiff, weekKey } from './game';
 
 export interface Plot { crop: Crop | null; gp: number; thirst: boolean; harvests: number; careDate: string; careToday: number }
 export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipMin: number; shipFee: number }
 export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; roleBest: number; harvests: number; matches: number; doctors: number; cares: number; practice: number }
 interface S {
-  onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
+  loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
   xp: number; weekXp: number; week: string; coins: number; streak: number; longest: number; freeze: number; lastQuiz: string; lastSeen: string;
   water: number; fert: number; sun: number; plots: Plot[]; items: string[]; badges: string[];
   mastery: Record<string, number>; wrong: string[]; stats: Stats;
@@ -17,13 +17,14 @@ interface S {
   pricing: PricingRules; settings: { timer: boolean; hideRank: boolean; reduceMotion: boolean };
   toasts: { id: number; msg: string }[];
   // actions
+  login: (email: string) => void;
   onboard: (name: string, team: string, crop: Crop) => void;
   rollover: () => void;
   toast: (msg: string) => void;
   award: (a: { xp?: number; coins?: number; water?: number; fert?: number; sun?: number }, why?: string) => void;
   answer: (q: Question, ok: boolean) => void;
   finishQuiz: (correct: number, total: number, practice: boolean) => { counted: boolean };
-  markModule: () => void;
+  markModule: (id?: string) => void;
   bump: (k: keyof Stats, n?: number) => void;
   care: (i: number, kind: 'water' | 'fert' | 'sun') => void;
   plant: (i: number, c: Crop) => void;
@@ -34,8 +35,8 @@ interface S {
   decide: (id: string, ok: boolean) => void;
   claim: (id: string, coins: number) => void;
   arcadeEnd: (score: number) => void;
-  addQuestion: (q: Question) => void;
-  setStatus: (id: string, st: 'draft' | 'published') => void;
+  saveQuestion: (q: Question) => void;
+  setStatus: (id: string, st: 'draft' | 'review' | 'published') => void;
   setRole: (r: S['role']) => void;
   setPricing: (p: PricingRules) => void;
   setSetting: (k: keyof S['settings'], v: boolean) => void;
@@ -45,7 +46,7 @@ interface S {
 }
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
-  onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
   xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
@@ -60,6 +61,7 @@ let tid = 1;
 export const useStore = create<S>()(persist((set, get) => ({
   ...initial(),
   toast: (msg) => { const id = tid++; set((s) => ({ toasts: [...s.toasts, { id, msg }] })); setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 2600); },
+  login: (email) => set((s) => ({ loggedIn: true, name: s.onboarded ? s.name : (email.split('@')[0] || 'Bạn').slice(0, 20) })),
   onboard: (name, team, crop) => set((s) => { const plots = [...s.plots]; plots[0] = { ...emptyPlot(), crop }; return { onboarded: true, name: name || 'Bạn', team, plots }; }),
   rollover: () => set((s) => {
     const t = today(); let { streak, freeze, plots, daily, week, weekXp, arcade } = s;
@@ -100,10 +102,10 @@ export const useStore = create<S>()(persist((set, get) => ({
       get().award({ xp: Math.min(30, streak) + (correct === total ? 20 : 0), coins: 5 + bonus, sun: 1, water: 1 });
     } else get().bump('practice');
     if (correct === total) get().award({ fert: 1 });
-    get().bump('quizzes'); get().checkBadges();
+    get().bump('quizzes'); get().markModule('quiz'); get().checkBadges();
     return { counted };
   },
-  markModule: () => set((s) => ({ daily: { ...s.daily, module: true } })),
+  markModule: (id) => set((s) => ({ daily: { ...s.daily, module: true }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })),
   bump: (k, n = 1) => set((s) => ({ stats: { ...s.stats, [k]: s.stats[k] + n } })),
   care: (i, kind) => {
     const s = get(); const p = s.plots[i]; if (!p?.crop) return;
@@ -146,8 +148,8 @@ export const useStore = create<S>()(persist((set, get) => ({
     set({ arcade: { date: today(), coins: s.arcade.coins + c, plays: s.arcade.plays + 1 } });
     if (c) get().award({ coins: c }, `+${c} hạt từ mini-game`); else get().toast(counted ? 'Đã đạt giới hạn hạt hôm nay.' : 'Chơi vui thôi, đã hết lượt tính thưởng.');
   },
-  addQuestion: (q) => set((s) => ({ custom: [q, ...s.custom] })),
-  setStatus: (id, st) => set((s) => ({ custom: s.custom.map((q) => (q.id === id ? { ...q, status: st } : q)) })),
+  saveQuestion: (q) => set((s) => ({ custom: s.custom.some((c) => c.id === q.id) ? s.custom.map((c) => (c.id === q.id ? q : c)) : [q, ...s.custom] })),
+  setStatus: (id, st) => set((s) => { const base = QUESTIONS.find((q) => q.id === id); const cur = s.custom.find((q) => q.id === id) || base; if (!cur) return {}; const next = { ...cur, status: st } as Question; return { custom: s.custom.some((c) => c.id === id) ? s.custom.map((c) => (c.id === id ? next : c)) : [next, ...s.custom] }; }),
   setRole: (role) => set({ role }), setPricing: (pricing) => set({ pricing }),
   setSetting: (k, v) => set((s) => ({ settings: { ...s.settings, [k]: v } })),
   advancePath: (d) => set((s) => ({ path: Math.max(s.path, d) })),
@@ -160,5 +162,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     if (add.length) { set({ badges: [...s.badges, ...add] }); add.forEach((id) => get().toast(`🏅 Huy hiệu mới: ${BADGES.find((b) => b.id === id)!.name}`)); }
   },
 }), { name: 'htx-academy-v1', partialize: (s) => { const { toasts, ...rest } = s as any; return rest; } }));
-export const allQuestions = (s: { custom: Question[]; hidden: string[] }, base: Question[]) => [...base, ...s.custom.filter((q) => q.status === 'published')].filter((q) => !s.hidden.includes(q.id));
+export const mergeQuestions = (custom: Question[]) => [...QUESTIONS.filter((b) => !custom.some((c) => c.id === b.id)), ...custom];
+export const questionCode = (q: Question, idx: number) => 'Q-' + String(q.id.startsWith('q') ? Number(q.id.slice(1)) : 100 + idx).padStart(4, '0');
+export const allQuestions = (s: { custom: Question[]; hidden: string[] }, _base?: Question[]) => mergeQuestions(s.custom).filter((q) => (q.status ?? 'published') === 'published').filter((q) => !s.hidden.includes(q.id));
 export { TOPICS };

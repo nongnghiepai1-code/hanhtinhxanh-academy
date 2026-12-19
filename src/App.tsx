@@ -14,7 +14,7 @@ import Quote from './pages/Quote';
 import News from './pages/News';
 import Roleplay from './pages/Roleplay';
 import Path from './pages/Path';
-import Rank from './pages/Rank';
+import Rank, { useSync } from './pages/Rank';
 import Rewards from './pages/Rewards';
 import Garden from './pages/Garden';
 import Arcade from './pages/Arcade';
@@ -25,6 +25,7 @@ import Admin from './pages/Admin';
 
 export default function App() {
   const onboarded = useStore((s) => s.onboarded); const rollover = useStore((s) => s.rollover);
+  useSync();
   useEffect(() => { rollover(); const i = setInterval(rollover, 60000); return () => clearInterval(i); }, [rollover]);
   const loggedIn = useStore((s) => s.loggedIn);
   if (!loggedIn) return <Login />;

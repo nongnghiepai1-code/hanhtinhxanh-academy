@@ -6,7 +6,9 @@ import { levelOf, stageOf, today, dayDiff, weekKey } from './game';
 export interface Plot { crop: Crop | null; gp: number; thirst: boolean; harvests: number; careDate: string; careToday: number }
 export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipMin: number; shipFee: number }
 export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; roleBest: number; harvests: number; matches: number; doctors: number; cares: number; practice: number }
+export type DayRec = { in: boolean; quiz: boolean; learn: boolean; xp: number };
 interface S {
+  email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
   xp: number; weekXp: number; week: string; coins: number; streak: number; longest: number; freeze: number; lastQuiz: string; lastSeen: string;
   water: number; fert: number; sun: number; plots: Plot[]; items: string[]; badges: string[];
@@ -46,7 +48,7 @@ interface S {
 }
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
-  loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
   xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
@@ -58,10 +60,12 @@ const initial = () => ({
 });
 export const plotsUnlocked = (level: number) => (level >= 7 ? 6 : level >= 5 ? 5 : level >= 3 ? 4 : level >= 2 ? 3 : 2);
 let tid = 1;
+const patchDay = (log: Record<string, DayRec>, t: string, p: Partial<DayRec>, addXp = 0): Record<string, DayRec> => { const c = log[t] || { in: false, quiz: false, learn: false, xp: 0 }; return { ...log, [t]: { ...c, ...p, xp: c.xp + addXp } }; };
+export const dayOk = (d?: DayRec) => !!d && d.in && d.quiz && d.learn;
 export const useStore = create<S>()(persist((set, get) => ({
   ...initial(),
   toast: (msg) => { const id = tid++; set((s) => ({ toasts: [...s.toasts, { id, msg }] })); setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 2600); },
-  login: (email) => set((s) => ({ loggedIn: true, name: s.onboarded ? s.name : (email.split('@')[0] || 'Bạn').slice(0, 20) })),
+  login: (email) => set((s) => ({ loggedIn: true, email: email.trim().toLowerCase(), name: s.onboarded ? s.name : (email.split('@')[0] || 'Bạn').slice(0, 20) })),
   onboard: (name, team, crop) => set((s) => { const plots = [...s.plots]; plots[0] = { ...emptyPlot(), crop }; return { onboarded: true, name: name || 'Bạn', team, plots }; }),
   rollover: () => set((s) => {
     const t = today(); let { streak, freeze, plots, daily, week, weekXp, arcade } = s;
@@ -80,7 +84,7 @@ export const useStore = create<S>()(persist((set, get) => ({
   }),
   award: (a, why) => {
     const before = levelOf(get().xp).level;
-    set((s) => ({ xp: s.xp + (a.xp || 0), weekXp: s.weekXp + (a.xp || 0), coins: s.coins + (a.coins || 0), water: Math.min(30, s.water + (a.water || 0)), fert: Math.min(15, s.fert + (a.fert || 0)), sun: Math.min(10, s.sun + (a.sun || 0)) }));
+    set((s) => ({ dayLog: patchDay(s.dayLog, today(), {}, a.xp || 0), xp: s.xp + (a.xp || 0), weekXp: s.weekXp + (a.xp || 0), coins: s.coins + (a.coins || 0), water: Math.min(30, s.water + (a.water || 0)), fert: Math.min(15, s.fert + (a.fert || 0)), sun: Math.min(10, s.sun + (a.sun || 0)) }));
     const after = levelOf(get().xp).level;
     if (after > before) get().toast(`🎉 Lên cấp ${after}! Vườn có thêm ô đất mới.`);
     if (why) get().toast(why);
@@ -98,14 +102,15 @@ export const useStore = create<S>()(persist((set, get) => ({
       let freeze = s.freeze; let bonus = 0;
       if ([7, 21, 50, 100].includes(streak) && freeze < 2) freeze++;
       if ([7, 14, 30].includes(streak)) bonus = streak === 7 ? 30 : streak === 14 ? 60 : 150;
-      set((st) => ({ streak, longest: Math.max(st.longest, streak), freeze, lastQuiz: t, daily: { ...st.daily, quiz: true }, plots: st.plots.map((p) => ({ ...p, thirst: false })) }));
+      set((st) => ({ streak, longest: Math.max(st.longest, streak), freeze, lastQuiz: t, dayLog: patchDay(st.dayLog, t, { in: true, quiz: true }), daily: { ...st.daily, quiz: true }, plots: st.plots.map((p) => ({ ...p, thirst: false })) }));
       get().award({ xp: Math.min(30, streak) + (correct === total ? 20 : 0), coins: 5 + bonus, sun: 1, water: 1 });
     } else get().bump('practice');
     if (correct === total) get().award({ fert: 1 });
     get().bump('quizzes'); get().markModule('quiz'); get().checkBadges();
     return { counted };
   },
-  markModule: (id) => set((s) => ({ daily: { ...s.daily, module: true }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })),
+  checkIn: () => { const t = today(); if (get().dayLog[t]?.in) return; set((s) => ({ dayLog: patchDay(s.dayLog, t, { in: true }) })); get().award({ xp: 5, coins: 2 }, '✅ Điểm danh thành công!'); },
+  markModule: (id) => set((s) => ({ dayLog: id && id !== 'quiz' ? patchDay(s.dayLog, today(), { in: true, learn: true }) : s.dayLog, daily: { ...s.daily, module: true }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })),
   bump: (k, n = 1) => set((s) => ({ stats: { ...s.stats, [k]: s.stats[k] + n } })),
   care: (i, kind) => {
     const s = get(); const p = s.plots[i]; if (!p?.crop) return;

@@ -1,6 +1,13 @@
 name = "hanhtinhxanh-academy"
+main = "worker/index.ts"
 compatibility_date = "2026-12-01"
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[kv_namespaces]]
+binding = "LB"
+id = "324ba57e10e04874bbdc90055f9126fb"

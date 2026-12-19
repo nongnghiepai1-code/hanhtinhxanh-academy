@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { today } from '../game';
 import { useStore, plotsUnlocked } from '../store';
 import { levelOf, stageOf } from '../game';
 import { Shell, Plant } from '../ui';
@@ -23,6 +24,12 @@ export default function Home() {
         <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#F4E7E2', color: '#7a4a3a' }}><Ic n="flask" s={20} />Phân {s.fert}</span>
         <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#FFF1CC', color: '#9A6B00' }}><Ic n="sun" s={20} />Nắng {s.sun}</span>
       </div>
+      {(() => { const d = s.dayLog[today()]; const ok = !!(d && d.in && d.quiz && d.learn); return (
+        <div className={`rounded-3xl p-4 flex items-center gap-3 border ${ok ? 'border-[#D5E8C6] bg-[#E8F3DE]' : 'border-[#F0DDA0] bg-[#FFF0CC]'}`}>
+          <span className="text-4xl">{ok ? '✅' : '🏆'}</span>
+          <div className="flex-1 min-w-0"><p className="font-black text-g-d leading-tight">{ok ? 'Hôm nay đã được tính điểm' : 'Điểm danh + quiz + 1 module mới được tính điểm'}</p><p className="text-sm font-semibold text-gray-600">Hạng 1 cuối tháng thưởng 500.000đ</p></div>
+          {!d?.in ? <button className="btn-p !px-4 !py-2.5" onClick={() => s.checkIn()}>Điểm danh</button> : <Link to="/rank" className="btn-s !px-4 !py-2.5">Xếp hạng</Link>}
+        </div>); })()}
       <div className="flex items-baseline justify-between pt-1"><h3 className="text-2xl font-black text-g-d">Nhiệm vụ hôm nay</h3><span className="font-bold text-gray-500">{doneN}/3</span></div>
       <div className="card !p-3 flex items-center gap-3">
         <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-g-d shrink-0" style={{ background: '#E3F1DA' }}><Ic n="book" s={34} /></span>

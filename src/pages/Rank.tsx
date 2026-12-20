@@ -42,7 +42,7 @@ export default function Rank() {
     <Shell bare>
       <div className="pt-4"><p className="eyebrow">Giải đấu tháng {srv?.month.slice(5)}/{srv?.month.slice(0, 4)}</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
       <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}>
-        <MyHero act={ok ? "cheer" : "idle"} size={52} /><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE} 🏆</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn.</p></div>
+        <MyHero act="idle" mood={ok ? 'proud' : 'cool'} size={52} /><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE} 🏆</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn.</p></div>
       </div>
       <div className="card space-y-3">
         <div className="flex items-center justify-between"><b className="text-xl text-g-d">Ngày học hôm nay</b><span className={`pill ${srv?.offToday ? 'bg-[#E7EEF5] text-[#5b7289]' : ok ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#FDECEA] text-coral'}`}>{srv?.offToday ? 'Ngày nghỉ' : ok ? 'Đã tính điểm' : 'Chưa tính điểm'}</span></div>

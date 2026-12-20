@@ -47,7 +47,7 @@ export default function Quiz() {
       <Shell bare hideNav>
         <div className="flex items-center pt-2"><button className="iconbtn" onClick={() => nav('/')} aria-label="Đóng"><Ic n="x" /></button></div>
         <div className="text-center space-y-3 pop -mt-8">
-          <div className="relative mx-auto w-56 h-48 flex items-end justify-center gap-1"><img src="/img/trophy.jpg" alt="Cúp" className="w-36 h-36 rounded-[28px] mix-blend-multiply object-cover" /><MyHero act="cheer" size={84} /></div>
+          <div className="relative mx-auto w-56 h-48 flex items-end justify-center gap-1"><img src="/img/trophy.jpg" alt="Cúp" className="w-36 h-36 rounded-[28px] mix-blend-multiply object-cover" /><MyHero act="cheer" mood={ok / qs.length >= 0.5 ? 'proud' : 'sad'} size={84} /></div>
           <div className="flex justify-center items-center gap-2 text-amber text-2xl">{Array.from({ length: 5 }, (_, i) => <span key={i} className={i < stars ? '' : 'opacity-30'}>★</span>)}</div>
           <h2 className="text-[32px] leading-tight font-black text-g-d">{path ? `Xong bài ngày ${path}!` : done.counted ? <>Hôm nay vườn đã<br />được chăm đủ!</> : 'Luyện tập xong!'}</h2>
           <span className="pill bg-[#DDEFD3] text-g-d text-lg !px-6 !py-2.5"><Ic n="check" s={20} />{ok}/{qs.length} câu đúng</span>
@@ -85,7 +85,7 @@ export default function Quiz() {
       <Segs n={qs.length} cur={k} />
       <div className="rounded-[28px] border border-[#F0E6C4] relative flex items-center justify-center h-[210px] overflow-hidden" style={{ background: '#FFF6DB' }}>
         <QImage q={q} />
-        <span className="absolute bottom-0 right-2 pointer-events-none"><MyHero act={checked ? (sel === q.a ? "cheer" : "idle") : "idle"} size={58} /></span><span className="absolute bottom-3 left-3 pill bg-[#E1F0D5] text-g-d"><Ic n="book" s={18} />{label(q)}</span>
+        <span className="absolute bottom-0 right-2 pointer-events-none"><MyHero act={checked ? (sel === q.a ? "cheer" : "idle") : "idle"} mood={checked ? (sel === q.a ? 'happy' : 'sad') : t <= 5 ? 'worry' : 'think'} size={58} /></span><span className="absolute bottom-3 left-3 pill bg-[#E1F0D5] text-g-d"><Ic n="book" s={18} />{label(q)}</span>
       </div>
       <h2 className="text-[26px] leading-[1.25] font-black text-g-d">{q.stem}</h2>
       <div className="space-y-3">{opts[k].map(({ o, i }, idx) => {

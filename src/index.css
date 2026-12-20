@@ -193,3 +193,10 @@ nav a[aria-current=page] svg,nav a.active svg{animation:tabPop .45s ease}
 @keyframes tabPop{0%{transform:scale(.7)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 @keyframes popIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.card,.btn-p::after,.wiggle,.floatfx{animation:none!important}}
+
+.runlane{animation:runPing 9s linear infinite}
+.runflip{animation:flipPing 9s steps(1,end) infinite;transform-origin:50% 100%}
+@keyframes runPing{0%{left:1%}49.5%,50%{left:84%}99.5%,100%{left:1%}}
+@keyframes flipPing{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
+.glow{animation:glowP 1.6s ease-in-out infinite}
+@keyframes glowP{0%,100%{box-shadow:0 8px 24px rgba(27,94,32,.07)}50%{box-shadow:0 0 0 4px rgba(242,179,61,.35),0 8px 24px rgba(242,179,61,.3)}}

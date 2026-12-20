@@ -1,4 +1,6 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { MyHero } from '../hero';
+import { today } from '../game';
 import { Shell, Avatar, Ring } from '../ui';
 import { Ic } from '../icons';
 import { useStore } from '../store';
@@ -12,11 +14,49 @@ const mods: M[] = [
   ['/learn/taboo', 'taboo', 'Tiểu phẩm Cấm kỵ', '#FBE4E2', '#2E7D32', 'shield'], ['/learn/season', 'season', 'Lịch mùa vụ', '#F3E4DE', '#2E7D32', 'calendar'],
   ['/learn/quote', 'quote', 'Thử thách báo giá', '#FFEFC4', '#2E7D32', 'calc'], ['/learn/news', 'news', 'Tin nông sản', '#DDF1FA', '#2E7D32', 'news'],
 ];
+const ROT = ['news', 'season', 'match', 'doctor', 'taboo', 'role', 'quote'];
+const NAME: Record<string, string> = { quiz: 'Quiz 5 phút', match: 'Ghép đôi', doctor: 'Bác sĩ cây trồng', role: 'Đại lý ảo', taboo: 'Tiểu phẩm Cấm kỵ', season: 'Lịch mùa vụ', quote: 'Thử thách báo giá', news: 'Tin nông sản' };
+const TO: Record<string, string> = Object.fromEntries(mods.map((m) => [m[1], m[0]]));
+
+// Nhân vật chạy qua chạy lại và chỉ đúng việc tiếp theo cần làm hôm nay.
+function Guide({ rec }: { rec: string }) {
+  const s = useStore(); const nav = useNavigate(); const h = new Date().getHours();
+  const d: any = s.token ? s.srv?.day : s.dayLog[today()];
+  const tasks = [
+    { id: 'in', label: 'Điểm danh', done: !!d?.in, go: () => s.checkIn(), cta: 'Điểm danh ngay' },
+    { id: 'quiz', label: 'Quiz 5 phút', done: s.daily.quiz, go: () => nav('/quiz'), cta: 'Làm quiz' },
+    { id: 'mod', label: NAME[rec], done: s.daily.module, go: () => nav(TO[rec]), cta: `Chơi ${NAME[rec]}` },
+    { id: 'care', label: 'Chăm cây 3 lần', done: s.daily.care >= 3, go: () => nav('/garden'), cta: 'Ra vườn' },
+    { id: 'chest', label: 'Mở rương', done: s.daily.claimed.includes('chest'), go: () => { s.openChest(); }, cta: 'Mở rương' },
+  ];
+  const cur = tasks.find((t) => !t.done); const n = tasks.filter((t) => t.done).length;
+  const late = h >= 19;
+  const say = !cur ? '🎉 Xong hết nhiệm vụ hôm nay rồi! Mai quay lại nhé.' : n === 0 ? `Chào bà con! Việc đầu tiên: ${cur.label.toLowerCase()} nhé!` : late ? `⏰ Sắp hết ngày! Làm ngay: ${cur.label}` : `Giỏi lắm! Việc tiếp theo: ${cur.label}`;
+  return (
+    <div className="rounded-3xl border border-[#D5E8C6] overflow-hidden" style={{ background: 'linear-gradient(180deg,#F4FAEC,#E4F1D6)' }}>
+      <div className="relative h-[92px] overflow-hidden">
+        <div className="absolute bottom-0 inset-x-0 h-3" style={{ background: 'repeating-linear-gradient(90deg,#9BCB7E 0 14px,#8CC06E 14px 28px)' }} />
+        <div className="runlane absolute bottom-1 left-0"><div className="runflip"><MyHero act="run" mood={cur ? (late ? 'worry' : 'happy') : 'proud'} size={52} quiet /></div></div>
+      </div>
+      <div className="p-3 space-y-2 bg-white/60">
+        <p className="font-black text-g-d leading-snug">{say}</p>
+        <div className="flex gap-1.5 flex-wrap">{tasks.map((t) => <span key={t.id} className={`pill !py-0.5 !text-xs ${t.done ? 'bg-[#CDE9BE] text-g-d' : t.id === cur?.id ? 'bg-amber text-white wiggle' : 'bg-white text-gray-500'}`}>{t.done ? '✅' : t.id === cur?.id ? '👉' : '⬜'} {t.label}</span>)}</div>
+        {cur && <button className={`${late ? 'btn-a' : 'btn-p'} w-full`} onClick={cur.go}>{cur.cta}</button>}
+      </div>
+    </div>
+  );
+}
+
 export default function Learn() {
-  const s = useStore(); const lv = levelOf(s.xp); const pctXp = Math.round((lv.into / lv.next) * 100);
+  const s = useStore(); const lv = levelOf(s.xp);
+  const played: string[] = (s.daily as any).played || []; const doy = Math.floor(Date.now() / 864e5);
+  const order = s.live ? ['news', ...ROT.filter((x) => x !== 'news')] : [...ROT.slice(doy % ROT.length), ...ROT.slice(0, doy % ROT.length)];
+  const rec = order.find((x) => !played.includes(x)) || order[0];
+  const hot = !s.daily.quiz ? 'quiz' : !s.daily.module ? rec : ''; const pctXp = Math.round((lv.into / lv.next) * 100);
   return (
     <Shell bare>
       <div className="flex items-start justify-between pt-4"><div><p className="eyebrow">Hành Tinh Xanh Academy</p><h1 className="text-[34px] font-black text-g-d leading-tight">Học cùng vườn</h1></div><Link to="/profile"><Avatar size={56} /></Link></div>
+      <Guide rec={rec} />
       {s.live && <div className="rounded-2xl p-3 border border-[#F0D9A8] bg-[#FFF6DD] space-y-1"><p className="text-[11px] font-extrabold tracking-wider text-[#8a5a00]">CẬP NHẬT {s.live.date.split('-').reverse().join('/')} · ĐÚNG THỜI VỤ</p>{s.live.headline && <p className="font-black text-g-d text-sm">{s.live.headline}</p>}{s.live.season && <p className="text-xs font-semibold text-gray-700">🌱 {s.live.season.stage}: {s.live.season.focus}</p>}{s.live.season?.weather && <p className="text-xs text-gray-600">⛅ {s.live.season.weather}</p>}{s.live.season?.combo && <p className="text-xs text-gray-600">🧺 Combo hợp mùa: <b>{s.live.season.combo}</b></p>}</div>}
       <div className="rounded-3xl p-4 border border-[#D5E8C6]" style={{ background: 'linear-gradient(180deg,#EEF6E4,#E6F1DA)' }}>
         <div className="flex items-center gap-3"><span className="pill bg-white/70 text-g-d"><Ic n="spark" s={18} />Cấp {lv.level}</span><span className="text-xl font-black text-g-d">Tiếp tục hành trình</span></div>
@@ -24,7 +64,7 @@ export default function Learn() {
         <div className="flex justify-between mt-2 font-bold text-gray-500"><span>{lv.into} / {lv.next} XP</span><span>{pctXp}%</span></div>
       </div>
       <div className="grid grid-cols-2 gap-4">{mods.map(([to, id, lb, bg, col, ic]) => { const pct = Math.min(100, (s.mods[id] || 0) * 10); return (
-        <Link key={id} to={to} className="card !p-4 space-y-3 active:scale-[.98] transition">
+        <Link key={id} to={to} className={`card !p-4 space-y-3 active:scale-[.98] transition relative ${hot === id ? 'ring-2 ring-amber glow' : ''}`}>{hot === id && <span className="absolute -top-2 left-3 pill !py-0.5 !text-xs bg-amber text-white wiggle">👉 Làm ngay</span>}{played.includes(id) && <span className="absolute top-2 right-2 text-lg">✅</span>}
           <div className="flex items-start justify-between"><span className="w-16 h-16 rounded-2xl flex items-center justify-center overflow-hidden" style={{ background: bg, color: col }}>{ic.startsWith('/') ? <img src={ic} alt="" className="w-full h-full object-cover" /> : <Ic n={ic} s={34} />}</span><Ring pct={pct} /></div>
           <div><p className="text-lg font-black text-g-d leading-tight">{lb}</p><p className="text-gray-500 font-semibold">Tiến độ {pct}%</p></div>
         </Link>); })}</div>

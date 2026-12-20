@@ -53,7 +53,7 @@ export default function Rank() {
     <Shell bare>
       <div className="pt-4"><p className="eyebrow">Giải đấu tháng {srv?.month.slice(5)}/{srv?.month.slice(0, 4)}</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
       <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}>
-        <MyHero act="idle" mood={ok ? 'proud' : 'cool'} size={52} /><div><p className="text-lg font-black text-[#7a5200] leading-snug">🥇 500K · 🥈 300K · 🥉 200K cuối tháng 🏆</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn.</p></div>
+        <MyHero act="idle" mood={ok ? 'proud' : 'cool'} size={52} /><div><p className="text-lg font-black text-[#7a5200] leading-snug">🥇 500K · 🥈 300K · 🥉 200K cuối tháng 🏆</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn. Điểm danh mỗi ngày được +20 điểm.</p></div>
       </div>
       {rows && <Arena top={eligible.slice(0, 3)} hide={!!s.settings.hideRank} />}
       {rows && <Climb rows={eligible} hide={!!s.settings.hideRank} offcut={!!srv && srv.missed > 0} />}

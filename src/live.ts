@@ -1,4 +1,5 @@
-import { QUESTIONS, NEWS, Question } from './data';
+import { QUESTIONS, NEWS, DOCTORS, TABOO_SETS, NPCS, Question } from './data';
+import { dayRand } from './game';
 import { useStore } from './store';
 
 export interface Live { date: string; updatedAt?: string; headline?: string; season?: { stage: string; focus: string; combo: string; weather: string } | null; tips?: string[] }
@@ -12,6 +13,11 @@ export async function loadLive() {
     for (let i = NEWS.length - 1; i >= 0; i--) if (NEWS[i].id.startsWith('ln-')) NEWS.splice(i, 1);
     QUESTIONS.unshift(...((c.questions || []) as Question[]));
     if (c.news?.length) { for (let i = NEWS.length - 1; i >= 0; i--) if (String(NEWS[i].src).includes('minh hoạ')) NEWS.splice(i, 1); NEWS.unshift(...c.news); }
+    const swap = (arr: any[], pre: string, add: any[]) => { for (let i = arr.length - 1; i >= 0; i--) if (String(arr[i].id).startsWith(pre)) arr.splice(i, 1); arr.unshift(...(add || [])); };
+    swap(DOCTORS as any[], 'ld-', c.doctors); swap(TABOO_SETS as any[], 'lt-', c.taboo); swap(NPCS as any[], 'lnp-', c.npcs);
+    // mỗi ngày xoay thứ tự các bài có sẵn để màn hình không lặp lại
+    const rot = (arr: any[], pre: string) => { const base = arr.filter((x) => !String(x.id).startsWith(pre)); const live = arr.filter((x) => String(x.id).startsWith(pre)); const k = Math.floor(dayRand('rot' + pre)() * Math.max(1, base.length)); arr.splice(0, arr.length, ...live, ...base.slice(k), ...base.slice(0, k)); };
+    rot(DOCTORS as any[], 'ld-'); rot(TABOO_SETS as any[], 'lt-');
     useStore.setState({ live: { date: c.date, updatedAt: c.updatedAt, headline: c.headline, season: c.season, tips: c.tips } as Live } as any);
   } catch { /* offline: dùng kho câu hỏi có sẵn */ }
 }

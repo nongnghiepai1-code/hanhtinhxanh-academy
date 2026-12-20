@@ -66,7 +66,7 @@ export default function Home() {
       </div>
       <div className="flex justify-center gap-1 text-2xl">{s.items.map((id) => <span key={id}>{ITEMS.find((x) => x.id === id)?.emoji}</span>)}</div>
       <div className="grid grid-cols-2 gap-3">
-        <Link to="/avatar" className="btn-s">🧑‍🌾 Nhân vật</Link><Link to="/arcade" className="btn-s">Góc thư giãn</Link><Link to="/path" className="btn-s">Lộ trình 30 ngày</Link>
+        <Link to="/checkin" className="btn-s">📅 Điểm danh</Link><Link to="/avatar" className="btn-s">🧑‍🌾 Nhân vật</Link><Link to="/arcade" className="btn-s">Góc thư giãn</Link><Link to="/path" className="btn-s">Lộ trình 30 ngày</Link>
       </div>
     </Shell>
   );

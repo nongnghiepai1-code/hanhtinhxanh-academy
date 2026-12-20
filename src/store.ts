@@ -12,7 +12,7 @@ export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipM
 export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; roleBest: number; harvests: number; matches: number; doctors: number; cares: number; practice: number }
 export type DayRec = { in: boolean; quiz: boolean; learn: boolean; xp: number };
 interface S {
-  avatar: Avatar; evt: { k: 'ok' | 'bad' | 'done'; t: number } | null; react: (k: 'ok' | 'bad' | 'done') => void; vehicle: number; setVehicle: (v: number) => void; live: any; rankUp: string | null; openChest: () => void; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
+  avatar: Avatar; ciClaimed: string[]; spin: () => number; claimMilestone: (n: number, coins: number) => void; evt: { k: 'ok' | 'bad' | 'done'; t: number } | null; react: (k: 'ok' | 'bad' | 'done') => void; vehicle: number; setVehicle: (v: number) => void; live: any; rankUp: string | null; openChest: () => void; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
   token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string }) => void; logout: () => void;
   email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
@@ -54,7 +54,7 @@ interface S {
 }
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
-  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, evt: null as any, vehicle: 0, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, ciClaimed: [] as string[], evt: null as any, vehicle: 0, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
   xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
@@ -72,6 +72,19 @@ export const useStore = create<S>()(persist((set, get) => ({
   ...initial(),
   toast: (msg) => { const id = tid++; set((s) => ({ toasts: [...s.toasts, { id, msg }] })); setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 2600); },
   setAvatar: (a) => set({ avatar: a }),
+  spin: () => {
+    if (get().daily.claimed.includes('spin')) return -1;
+    const r = Math.random(); const idx = r < 0.25 ? 0 : r < 0.45 ? 1 : r < 0.62 ? 2 : r < 0.77 ? 3 : r < 0.9 ? 4 : r < 0.96 ? 5 : 6;
+    set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, 'spin'] } }));
+    setTimeout(() => {
+      if (idx === 0) get().award({ coins: 10 }, '🎡 Trúng 10 hạt'); else if (idx === 1) get().award({ coins: 25 }, '🎡 Trúng 25 hạt'); else if (idx === 2) get().award({ water: 3, coins: 2 }, '🎡 Trúng 3 nước');
+      else if (idx === 3) get().award({ fert: 2, coins: 2 }, '🎡 Trúng 2 phân bón'); else if (idx === 4) get().award({ xp: 20, coins: 2 }, '🎡 Trúng 20 XP');
+      else if (idx === 5) { set((s) => ({ freeze: Math.min(2, s.freeze + 1) })); get().toast('🎡 Trúng khiên giữ chuỗi!'); playUi('badge'); }
+      else get().toast('🎡 Chúc bạn may mắn lần sau!');
+    }, 3300);
+    return idx;
+  },
+  claimMilestone: (n, coins) => { const k = `${today().slice(0, 7)}-${n}`; if (get().ciClaimed.includes(k)) return; set((s) => ({ ciClaimed: [...s.ciClaimed, k] })); playUi('unlock'); get().award({ coins, xp: 0 }, `🎁 Mốc điểm danh ${n} ngày: +${coins} hạt`); },
   react: (k) => set({ evt: { k, t: Date.now() } }),
   setVehicle: (v) => set({ vehicle: v }),
   flashMood: (k) => set({ flash: { k, t: Date.now() } }),

@@ -39,3 +39,7 @@ export function rankOf(level: number) {
   return { ...RANKS[i], idx: i, next: RANKS[i + 1] || null };
 }
 export const streakMult = (streak: number) => (streak >= 14 ? 1.5 : streak >= 7 ? 1.25 : streak >= 3 ? 1.1 : 1);
+
+// Ngẫu nhiên theo ngày: mỗi ngày một bộ khác nhau nhưng cả ngày thì ổn định.
+export function dayRand(salt = '') { let h = 2166136261; const k = today() + salt; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = Math.imul(h ^ (h >>> 15), 1 | h); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export const dayShuffle = <T,>(a: T[], salt = '') => { const r = [...a]; const rnd = dayRand(salt); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };

@@ -13,9 +13,10 @@ const mods: M[] = [
   ['/learn/doctor', 'doctor', 'Bác sĩ cây trồng', '#FFF3E0', '', '/img/icon-doctor.jpg'], ['/learn/roleplay', 'role', 'Đại lý ảo', '#E3F1DA', '#1B5E20', 'chat'],
   ['/learn/taboo', 'taboo', 'Tiểu phẩm Cấm kỵ', '#FBE4E2', '#2E7D32', 'shield'], ['/learn/season', 'season', 'Lịch mùa vụ', '#F3E4DE', '#2E7D32', 'calendar'],
   ['/learn/quote', 'quote', 'Thử thách báo giá', '#FFEFC4', '#2E7D32', 'calc'], ['/learn/news', 'news', 'Tin nông sản', '#DDF1FA', '#2E7D32', 'news'],
+  ['/learn/memory', 'memory', 'Lật thẻ trí nhớ', '#EDE7F6', '', 'emoji:🧠'], ['/learn/tf', 'tf', 'Đúng hay Sai?', '#FFF3E0', '', 'emoji:⚡'], ['/checkin', 'checkin', 'Điểm danh & Vòng quay', '#FFF0CC', '', 'emoji:📅'],
 ];
-const ROT = ['news', 'season', 'match', 'doctor', 'taboo', 'role', 'quote'];
-const NAME: Record<string, string> = { quiz: 'Quiz 5 phút', match: 'Ghép đôi', doctor: 'Bác sĩ cây trồng', role: 'Đại lý ảo', taboo: 'Tiểu phẩm Cấm kỵ', season: 'Lịch mùa vụ', quote: 'Thử thách báo giá', news: 'Tin nông sản' };
+const ROT = ['news', 'season', 'match', 'doctor', 'taboo', 'role', 'quote', 'memory', 'tf'];
+const NAME: Record<string, string> = { quiz: 'Quiz 5 phút', match: 'Ghép đôi', doctor: 'Bác sĩ cây trồng', role: 'Đại lý ảo', taboo: 'Tiểu phẩm Cấm kỵ', season: 'Lịch mùa vụ', quote: 'Thử thách báo giá', news: 'Tin nông sản', memory: 'Lật thẻ trí nhớ', tf: 'Đúng hay Sai?', checkin: 'Điểm danh' };
 const TO: Record<string, string> = Object.fromEntries(mods.map((m) => [m[1], m[0]]));
 
 // Nhân vật chạy qua chạy lại và chỉ đúng việc tiếp theo cần làm hôm nay.
@@ -65,7 +66,7 @@ export default function Learn() {
       </div>
       <div className="grid grid-cols-2 gap-4">{mods.map(([to, id, lb, bg, col, ic]) => { const pct = Math.min(100, (s.mods[id] || 0) * 10); return (
         <Link key={id} to={to} className={`card !p-4 space-y-3 active:scale-[.98] transition relative ${hot === id ? 'ring-2 ring-amber glow' : ''}`}>{hot === id && <span className="absolute -top-2 left-3 pill !py-0.5 !text-xs bg-amber text-white wiggle">👉 Làm ngay</span>}{played.includes(id) && <span className="absolute top-2 right-2 text-lg">✅</span>}
-          <div className="flex items-start justify-between"><span className="w-16 h-16 rounded-2xl flex items-center justify-center overflow-hidden" style={{ background: bg, color: col }}>{ic.startsWith('/') ? <img src={ic} alt="" className="w-full h-full object-cover" /> : <Ic n={ic} s={34} />}</span><Ring pct={pct} /></div>
+          <div className="flex items-start justify-between"><span className="w-16 h-16 rounded-2xl flex items-center justify-center overflow-hidden" style={{ background: bg, color: col }}>{ic.startsWith('/') ? <img src={ic} alt="" className="w-full h-full object-cover" /> : ic.startsWith('emoji:') ? <span className="text-4xl">{ic.slice(6)}</span> : <Ic n={ic} s={34} />}</span><Ring pct={pct} /></div>
           <div><p className="text-lg font-black text-g-d leading-tight">{lb}</p><p className="text-gray-500 font-semibold">Tiến độ {pct}%</p></div>
         </Link>); })}</div>
       <Link to="/path" className="btn-a w-full">Lộ trình 30 ngày</Link>

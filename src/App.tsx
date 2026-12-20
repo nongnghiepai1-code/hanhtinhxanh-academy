@@ -28,6 +28,9 @@ import Profile from './pages/Profile';
 import Notifications from './pages/Notifications';
 import Manager from './pages/Manager';
 import Admin from './pages/Admin';
+import Checkin from './pages/Checkin';
+import Memory from './pages/Memory';
+import TrueFalse from './pages/TrueFalse';
 
 export default function App() {
   const onboarded = useStore((s) => s.onboarded); const rollover = useStore((s) => s.rollover);
@@ -55,6 +58,9 @@ export default function App() {
       <Route path="/learn/news" element={<News />} />
       <Route path="/learn/roleplay" element={<Roleplay />} />
       <Route path="/path" element={<Path />} />
+      <Route path="/checkin" element={<Checkin />} />
+      <Route path="/learn/memory" element={<Memory />} />
+      <Route path="/learn/tf" element={<TrueFalse />} />
       <Route path="/rank" element={<Rank />} />
       <Route path="/rewards" element={<Rewards />} />
       <Route path="/garden" element={<Garden />} />

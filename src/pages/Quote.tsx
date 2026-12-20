@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Shell } from '../ui';
 import { COMBOS } from '../data';
-import { shuffle, fmt } from '../game';
+import { shuffle, fmt, dayShuffle, dayRand } from '../game';
 import { useStore } from '../store';
 
 export default function Quote() {
   const s = useStore(); const [round, setRound] = useState(0); const r = s.pricing;
-  const order = useMemo(() => shuffle(COMBOS).slice(0, 2 + Math.floor(Math.random() * 2)).map((c) => ({ c, n: 1 + Math.floor(Math.random() * 3) })), [round]);
+  const order = useMemo(() => { const rnd = round === 0 ? dayRand('quote') : Math.random; return (round === 0 ? dayShuffle(COMBOS, 'quote') : shuffle(COMBOS)).slice(0, 2 + Math.floor(rnd() * 2)).map((c) => ({ c, n: 1 + Math.floor(rnd() * 3) })); }, [round]);
   const sub = order.reduce((a, o) => a + o.c.price * o.n, 0);
   const pct = [...r.tiers].sort((a, b) => b.min - a.min).find((t) => sub >= t.min)?.pct ?? 0;
   const disc = Math.round((sub * pct) / 100); const ship = sub >= r.freeShipMin ? 0 : r.shipFee; const total = sub - disc + ship;

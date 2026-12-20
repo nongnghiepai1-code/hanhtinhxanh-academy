@@ -24,6 +24,7 @@ async function auth(req: Request, env: Env): Promise<Emp | null> {
   const t = (req.headers.get('authorization') || '').replace(/^Bearer /, ''); if (!t) return null;
   const code = await env.LB.get(`tok:${t}`); return code ? ((await env.LB.get(`emp:${code}`, 'json')) as Emp | null) : null;
 }
+const CHECKIN_PTS = 20; // mỗi ngày điểm danh được cộng thẳng vào điểm xếp hạng tháng
 const isAdmin = (req: Request, env: Env) => !!env.ADMIN_KEY && req.headers.get('x-admin-key') === env.ADMIN_KEY;
 const getRec = async (env: Env, month: string, code: string) => ((await env.LB.get(`u:${month}:${code}`, 'json')) as Rec | null) || { days: {} };
 const emptyDay = (): Day => ({ in: false, quiz: false, learn: false, xp: 0 });
@@ -31,13 +32,14 @@ const exempt = (e: Emp, date: string) => date < CONTEST_START || date < e.from |
 
 async function status(env: Env, e: Emp) {
   const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
-  const dom = Number(today.slice(8)); let score = 0, ok = 0, missed = 0; const cal: Record<number, string> = {};
+  const dom = Number(today.slice(8)); let score = 0, ok = 0, missed = 0, ci = 0; const cal: Record<number, string> = {};
   for (let d = 1; d <= dom; d++) {
     const k = `${month}-${String(d).padStart(2, '0')}`; const day = rec.days[k]; const good = !!day && day.in && day.quiz && day.learn;
     if (exempt(e, k)) { cal[d] = 'off'; continue; }
+    if (day?.in) { ci++; score += CHECKIN_PTS; }
     if (good) { ok++; score += day.xp; cal[d] = 'ok'; } else if (d < dom) { missed++; cal[d] = 'miss'; } else cal[d] = day?.in ? 'part' : 'todo';
   }
-  return { today, month, dom, day: rec.days[today] || emptyDay(), offToday: exempt(e, today), score, ok, missed, cal };
+  return { today, month, dom, day: rec.days[today] || emptyDay(), offToday: exempt(e, today), score, ok, missed, cal, checkins: ci, ciPts: ci * CHECKIN_PTS };
 }
 
 export default {
@@ -95,14 +97,17 @@ export default {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.date))) return json({ error: 'date không hợp lệ' }, 400);
           const qs = (Array.isArray(c.questions) ? c.questions : []).slice(0, 40).filter((q: any) => q && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(q.a) && q.a >= 0 && q.a < 4 && q.stem).map((q: any, i: number) => ({ id: `L-${c.date}-${i + 1}`, topic: ['product', 'stage', 'sales', 'taboo', 'season', 'pricing', 'company'].includes(q.topic) ? q.topic : 'season', crop: ['coffee', 'durian', 'pepper', 'all'].includes(q.crop) ? q.crop : 'all', d: Math.min(3, Math.max(1, Number(q.d) || 1)), stem: t(q.stem, 300), options: q.options.map((o: unknown) => t(o, 200)), a: q.a, exp: t(q.exp, 400), status: 'published' }));
           const news = (Array.isArray(c.news) ? c.news : []).slice(0, 6).filter((n: any) => n && n.title && Array.isArray(n.body) && Array.isArray(n.qs)).map((n: any, i: number) => ({ id: `ln-${c.date}-${i + 1}`, title: t(n.title, 140), src: t(n.src, 160), body: n.body.slice(0, 6).map((b: unknown) => t(b, 400)), qs: n.qs.slice(0, 3).filter((x: any) => Array.isArray(x.o) && x.o.length >= 2 && Number.isInteger(x.a)).map((x: any) => ({ s: t(x.s, 240), o: x.o.slice(0, 4).map((o: unknown) => t(o, 160)), a: x.a, e: t(x.e, 300) })) }));
+          const doctors = (Array.isArray(c.doctors) ? c.doctors : []).slice(0, 4).filter((d: any) => d && d.title && Array.isArray(d.rounds) && d.rounds.length >= 2).map((d: any, i: number) => ({ id: `ld-${c.date}-${i + 1}`, title: t(d.title, 100), crop: ['coffee', 'durian', 'pepper', 'all'].includes(d.crop) ? d.crop : 'coffee', emoji: t(d.emoji, 4) || '🌿', intro: t(d.intro, 300), rounds: d.rounds.slice(0, 4).filter((r: any) => r && Array.isArray(r.opts) && r.opts.length >= 2).map((r: any) => ({ q: t(r.q, 240), opts: r.opts.slice(0, 4).map((o: any) => ({ t: t(o.t, 260), pts: Math.max(-5, Math.min(10, Number(o.pts) || 0)), fb: t(o.fb, 260) })) })) })).filter((d: any) => d.rounds.length >= 2);
+          const taboo = (Array.isArray(c.taboo) ? c.taboo : []).slice(0, 4).filter((x: any) => x && x.title && Array.isArray(x.lines) && x.lines.length >= 4).map((x: any, i: number) => ({ id: `lt-${c.date}-${i + 1}`, title: t(x.title, 100), lines: x.lines.slice(0, 9).map((l: any) => ({ t: t(l.t, 260), bad: !!l.bad, why: t(l.why, 260) })) })).filter((x: any) => x.lines.some((l: any) => l.bad) && x.lines.some((l: any) => !l.bad));
+          const npcs = (Array.isArray(c.npcs) ? c.npcs : []).slice(0, 3).filter((n: any) => n && n.name && n.opening).map((n: any, i: number) => ({ id: `lnp-${c.date}-${i + 1}`, name: t(n.name, 40), emoji: t(n.emoji, 4) || '🧑‍🌾', desc: t(n.desc, 240), level: ['Dễ', 'Vừa', 'Khó'].includes(n.level) ? n.level : 'Vừa', opening: t(n.opening, 400) }));
           if (!qs.length && !news.length) return json({ error: 'không có nội dung hợp lệ' }, 400);
           const season = c.season && typeof c.season === 'object' ? { stage: t(c.season.stage, 120), focus: t(c.season.focus, 400), combo: t(c.season.combo, 120), weather: t(c.season.weather, 300) } : null;
-          const out = { date: c.date, updatedAt: new Date().toISOString(), headline: t(c.headline, 200), season, tips: (Array.isArray(c.tips) ? c.tips : []).slice(0, 5).map((x: unknown) => t(x, 240)), questions: qs, news };
+          const out = { date: c.date, updatedAt: new Date().toISOString(), headline: t(c.headline, 200), season, tips: (Array.isArray(c.tips) ? c.tips : []).slice(0, 5).map((x: unknown) => t(x, 240)), questions: qs, news, doctors, taboo, npcs };
           await env.LB.put('content:daily', JSON.stringify(out)); return json({ ok: true, questions: qs.length, news: news.length });
         }
         if (p === '/api/admin/employees' && req.method === 'GET') {
           const list = await env.LB.list({ prefix: 'emp:' });
-          const emps = await Promise.all(list.keys.map(async (k) => { const e = (await env.LB.get(k.name, 'json')) as Emp; const s = await status(env, e); return { ...pub(e), todayDate: s.today, offToday: s.offToday, day: s.day, ok: s.ok, missed: s.missed, score: s.score }; }));
+          const emps = await Promise.all(list.keys.map(async (k) => { const e = (await env.LB.get(k.name, 'json')) as Emp; const s = await status(env, e); return { ...pub(e), todayDate: s.today, offToday: s.offToday, day: s.day, ok: s.ok, missed: s.missed, score: s.score, checkins: s.checkins }; }));
           return json({ employees: emps.sort((a, b) => a.name.localeCompare(b.name, 'vi')) });
         }
         const b = (await req.json().catch(() => ({}))) as Record<string, unknown>; const code = normCode(b.code); if (!code) return json({ error: 'Thiếu mã nhân viên.' }, 400);

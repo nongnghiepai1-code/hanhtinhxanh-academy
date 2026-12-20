@@ -1,5 +1,6 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useStore } from './store';
+import { playMood } from './sfx';
 import { Avatar, Act, Mood, Prop, SKINS, HAIR_COLORS, SHIRTS, PANTS, clampA, isAvatar } from './avatar';
 export * from './avatar';
 
@@ -235,12 +236,14 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
 }
 
 // Cảm xúc tạm thời (phản ứng khi bấm/chọn); hết ~2,4 giây thì quay về cảm xúc nền của trang.
-export const MyHero = ({ mood, ...p }: { act?: Act; size?: number; flip?: boolean; face?: boolean; mood?: Mood; prop?: Prop; crown?: boolean }) => {
+export const MyHero = ({ mood, quiet, ...p }: { act?: Act; size?: number; flip?: boolean; face?: boolean; mood?: Mood; prop?: Prop; crown?: boolean; quiet?: boolean }) => {
   const a = useStore((s) => s.avatar); const photo = useStore((s) => s.facePhoto); const meta = useStore((s) => s.faceMeta); const flash = useStore((s) => s.flash);
   const [, tick] = useState(0);
   useEffect(() => { if (!flash) return; const left = 2400 - (Date.now() - flash.t); if (left <= 0) return; const id = setTimeout(() => tick((n) => n + 1), left + 20); return () => clearTimeout(id); }, [flash?.t]);
   const live = flash && Date.now() - flash.t < 2400 ? flash.k : undefined;
-  return <Hero cfg={a} photo={photo || undefined} meta={meta} mood={live || mood || 'neutral'} {...p} />;
+  const em = live || mood || 'neutral';
+  useEffect(() => { if (!quiet) playMood(em); }, [em]);
+  return <Hero cfg={a} photo={photo || undefined} meta={meta} mood={em} {...p} />;
 };
 
 // Khu vườn: nhân vật tự đi lại, và đi tới đúng ô đất khi người chơi chăm cây.

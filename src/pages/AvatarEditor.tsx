@@ -1,3 +1,4 @@
+import { setSound, soundOn, playMood } from '../sfx';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shell } from '../ui';
@@ -33,7 +34,7 @@ function Cropper({ src, onDone, onCancel }: { src: string; onDone: (c: HTMLCanva
 
 const TABS = ['Khuôn mặt', 'Tóc & mũ', 'Quần áo', 'Giày dép', 'Dụng cụ'];
 export default function AvatarEditor() {
-  const s = useStore(); const nav = useNavigate(); const [a, setA] = useState<Avatar>(clampA(s.avatar)); const [act, setAct] = useState<Act>('idle'); const [tab, setTab] = useState(0); const [mood, setMood] = useState<Mood>('happy'); const [pulse, setPulse] = useState<Mood | null>(null); const tm = useRef<any>(null);
+  const s = useStore(); const [snd, setSnd] = useState(soundOn()); const nav = useNavigate(); const [a, setA] = useState<Avatar>(clampA(s.avatar)); const [act, setAct] = useState<Act>('idle'); const [tab, setTab] = useState(0); const [mood, setMood] = useState<Mood>('happy'); const [pulse, setPulse] = useState<Mood | null>(null); const tm = useRef<any>(null);
   const react = (k: Mood) => { setPulse(k); clearTimeout(tm.current); tm.current = setTimeout(() => setPulse(null), 1700); };
   const TAB_MOOD: Mood[] = ['happy', 'cool', 'proud', 'happy', 'effort'];
   const [photo, setPhoto] = useState(s.facePhoto); const [meta, setMeta] = useState(s.faceMeta); const [thumb, setThumb] = useState(s.faceThumb); const [share, setShare] = useState(s.sharePhoto); const [src, setSrc] = useState('');
@@ -44,7 +45,7 @@ export default function AvatarEditor() {
       <div className="rounded-[28px] border border-[#D5E8C6] flex flex-col items-center py-5 gap-3" style={{ background: 'linear-gradient(180deg,#EEF6E4,#DCEBCB)' }}>
         <Hero cfg={a} photo={photo || undefined} meta={meta} act={act} mood={pulse || mood} size={150} />
         <div className="flex gap-2 flex-wrap justify-center px-2">{([['walk', 'Đi bộ'], ['water', 'Tưới cây'], ['fert', 'Bón phân'], ['sun', 'Phơi nắng'], ['dig', 'Cuốc đất'], ['harvest', 'Thu hoạch'], ['cheer', 'Ăn mừng'], ['idle', 'Đứng']] as [Act, string][]).map(([k, n]) => <button key={k} onClick={() => setAct(k)} className={`pill !py-1.5 ${act === k ? 'bg-g text-white' : 'bg-white text-g-d'}`}>{n}</button>)}</div>
-        <div className="flex gap-1.5 flex-wrap justify-center px-2">{MOODS.map(([k, n]) => <button key={k} onClick={() => { setMood(k); setAct('idle'); }} className={`pill !py-1 !text-sm ${mood === k ? 'bg-amber text-white' : 'bg-white text-g-d'}`}>{n}</button>)}</div>
+        <div className="flex gap-1.5 flex-wrap justify-center px-2"><button onClick={() => { setSound(!snd); setSnd(!snd); }} className="pill !py-1 !text-sm bg-white text-g-d">{snd ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}</button>{MOODS.map(([k, n]) => <button key={k} onClick={() => { setMood(k); setAct('idle'); playMood(k); }} className={`pill !py-1 !text-sm ${mood === k ? 'bg-amber text-white' : 'bg-white text-g-d'}`}>{n}</button>)}</div>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">{TABS.map((t, i) => <button key={t} onClick={() => { setTab(i); setMood(TAB_MOOD[i]); react('wow'); }} className={`pill shrink-0 ${tab === i ? 'bg-g text-white' : 'bg-white text-g-d border border-[#E7E3CF]'}`}>{t}</button>)}</div>
       <div className="card space-y-4">

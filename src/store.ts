@@ -10,7 +10,7 @@ export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipM
 export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; roleBest: number; harvests: number; matches: number; doctors: number; cares: number; practice: number }
 export type DayRec = { in: boolean; quiz: boolean; learn: boolean; xp: number };
 interface S {
-  avatar: Avatar; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; sharePhoto: boolean; setFace: (p: string, share: boolean) => void;
+  avatar: Avatar; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string) => void;
   token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string }) => void; logout: () => void;
   email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
@@ -52,7 +52,7 @@ interface S {
 }
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
-  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', sharePhoto: false, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', sharePhoto: false, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
   xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
@@ -70,7 +70,7 @@ export const useStore = create<S>()(persist((set, get) => ({
   ...initial(),
   toast: (msg) => { const id = tid++; set((s) => ({ toasts: [...s.toasts, { id, msg }] })); setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 2600); },
   setAvatar: (a) => set({ avatar: a }),
-  setFace: (p, share) => set({ facePhoto: p, sharePhoto: share }),
+  setFace: (p, share, meta) => set({ facePhoto: p, sharePhoto: share, faceMeta: p ? (meta ?? get().faceMeta) : '' }),
   setSrv: (v) => set({ srv: v }),
   setSession: (token, emp) => set((st) => ({ token, loggedIn: true, email: emp.code, name: emp.name, team: emp.team, role: 'employee' as const, srv: null })),
   logout: () => set({ token: '', loggedIn: false, srv: null, email: '' }),
@@ -177,7 +177,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     chk('b5', s.stats.tabooPerfect >= 3); chk('b6', s.stats.roleBest >= 80); chk('b7', s.stats.harvests >= 3); chk('b8', s.stats.matches >= 3); chk('b9', s.stats.doctors >= 3); chk('b10', s.stats.cares >= 30);
     if (add.length) { set({ badges: [...s.badges, ...add] }); add.forEach((id) => get().toast(`🏅 Huy hiệu mới: ${BADGES.find((b) => b.id === id)!.name}`)); }
   },
-}), { name: 'htx-academy-v1', version: 2, migrate: (st: any, v: number) => { if (v < 2 && Array.isArray(st?.avatar) && st.avatar[3] === 1) { st.avatar = [...st.avatar]; st.avatar[3] = 0; } return st; }, partialize: (s) => { const { toasts, ...rest } = s as any; return rest; } }));
+}), { name: 'htx-academy-v1', version: 3, migrate: (st: any, v: number) => { if (v < 3 && !st?.faceMeta) { st.facePhoto = ''; st.faceMeta = ''; } if (v < 2 && Array.isArray(st?.avatar) && st.avatar[3] === 1) { st.avatar = [...st.avatar]; st.avatar[3] = 0; } return st; }, partialize: (s) => { const { toasts, ...rest } = s as any; return rest; } }));
 export const mergeQuestions = (custom: Question[]) => [...QUESTIONS.filter((b) => !custom.some((c) => c.id === b.id)), ...custom];
 export const questionCode = (q: Question, idx: number) => 'Q-' + String(q.id.startsWith('q') ? Number(q.id.slice(1)) : 100 + idx).padStart(4, '0');
 export const allQuestions = (s: { custom: Question[]; hidden: string[] }, _base?: Question[]) => mergeQuestions(s.custom).filter((q) => (q.status ?? 'published') === 'published').filter((q) => !s.hidden.includes(q.id));

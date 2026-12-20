@@ -12,10 +12,12 @@ function Tool({ tool }: { tool: number }) {
   return null;
 }
 
-export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false, photo }: { cfg: Avatar; act?: Act; size?: number; flip?: boolean; face?: boolean; photo?: string }) {
-  const a = clampA(cfg); const [sk, h, hc, ht, sh, ac, outfit, pn, shoe, tool] = a; const skin = SKINS[sk], hair = HAIR_COLORS[hc], shirt = SHIRTS[sh], pants = PANTS[pn];
+export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false, photo, meta }: { cfg: Avatar; act?: Act; size?: number; flip?: boolean; face?: boolean; photo?: string; meta?: string }) {
+  const a = clampA(cfg); const [sk, h, hc, ht, sh, ac, outfit, pn, shoe, tool] = a; const [mSkin, mHair] = (meta || '').split('|'); const skin = photo && mSkin ? mSkin : SKINS[sk], hair = photo && mHair ? mHair : HAIR_COLORS[hc], shirt = SHIRTS[sh], pants = PANTS[pn];
   const dark = '#3b2a1e'; const uid = 'c' + useId().replace(/\W/g, '');
   const showHair = !photo;
+  const photoHair = <g fill={hair}>{h === 5 ? <path d="M26 28C28 14 72 14 74 28C66 22 34 22 26 28Z" /> : <path d="M22 40C10 -12 90 -12 78 40C73 27 62 16 50 16C38 16 27 27 22 40Z" />}{h === 3 && <circle cx="50" cy="8" r="9" />}{h === 4 && [[30, 16], [40, 10], [50, 8], [60, 10], [70, 16]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="7" />)}</g>;
+  const photoBack = photo && h === 2 ? <g fill={hair}><path d="M22 28C14 56 22 72 34 72L36 40Z" /><path d="M78 28C86 56 78 72 66 72L64 40Z" /></g> : null;
   const hairBack = showHair && h === 2 ? <><path d="M24 40C19 68 25 80 33 80L36 50Z" fill={hair} /><path d="M76 40C81 68 75 80 67 80L64 50Z" fill={hair} /></> : null;
   const hairFront = showHair ? [
     <path key="0" d="M25 42C23 14 77 14 75 42C68 31 58 28 50 30C42 28 32 31 25 42Z" fill={hair} />,
@@ -44,10 +46,11 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
   );
   const head = (
     <g className="hero-head" transform="translate(50 41) scale(1.34) translate(-50 -42)">
-      {hairBack}
+      {!photo && hairBack}
+      {photo && null}
       {!photo && <><circle cx="26" cy="46" r="4.5" fill={skin} /><circle cx="74" cy="46" r="4.5" fill={skin} /></>}
-      <circle cx="50" cy="42" r="25" fill={skin} /><ellipse cx="42" cy="30" rx="12" ry="7" fill="#fff" opacity=".18" />
-      {photo ? <><defs><clipPath id={uid}><circle cx="50" cy="43" r="25" /></clipPath></defs><image href={photo} x="25" y="18" width="50" height="50" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${uid})`} /><circle cx="50" cy="43" r="25" fill="none" stroke="#fff" strokeWidth="2.2" /></> : <>
+      {!photo && <><circle cx="50" cy="42" r="25" fill={skin} /><ellipse cx="42" cy="30" rx="12" ry="7" fill="#fff" opacity=".18" /></>}
+      {photo ? <>{photoBack}<image href={photo} x="17" y="9" width="66" height="61" preserveAspectRatio="xMidYMax meet" />{photoHair}</> : <>
         {hairFront}
         <circle cx="41" cy="44" r="2.8" fill={dark} /><circle cx="59" cy="44" r="2.8" fill={dark} /><circle cx="42" cy="43" r="1" fill="#fff" /><circle cx="60" cy="43" r="1" fill="#fff" />
         <ellipse cx="35" cy="52" rx="4" ry="2.6" fill="#FF9AA2" opacity=".55" /><ellipse cx="65" cy="52" rx="4" ry="2.6" fill="#FF9AA2" opacity=".55" />
@@ -77,6 +80,7 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
         {outfit === 2 && <><path d="M42 64L50 74L58 64" fill="#fff" /><path d="M57 80c5-6 11-4 12 0-4 5-10 6-12 0z" fill="#C5E1A5" /><rect x="35" y="86" width="12" height="10" rx="2.5" fill="#000" opacity=".12" /></>}
         {outfit === 3 && <><rect x="32" y="66" width="36" height="34" rx="11" fill="#FF8A1F" /><rect x="32" y="78" width="36" height="4.5" fill="#E9F2F5" /><rect x="32" y="89" width="36" height="4.5" fill="#E9F2F5" /><path d="M44 64L50 71L56 64" fill="#fff" opacity=".9" /></>}
         {outfit === 4 && <><rect x="36" y="80" width="28" height="22" rx="6" fill={pants} /><path d="M40 80L38 66M60 80L62 66" stroke={pants} strokeWidth="4" strokeLinecap="round" /><rect x="44" y="86" width="12" height="8" rx="2" fill="#000" opacity=".15" /></>}
+        {photo && <path d="M41 64L50 78L59 64Z" fill={skin} />}
         {ac === 2 && accessory}
         {ac === 5 && <path d="M38 66L40 90M62 66L60 90" stroke="#8a5a2b" strokeWidth="3" strokeLinecap="round" />}
         </g>
@@ -92,13 +96,13 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
   );
 }
 
-export const MyHero = (p: { act?: Act; size?: number; flip?: boolean; face?: boolean }) => { const a = useStore((s) => s.avatar); const photo = useStore((s) => s.facePhoto); return <Hero cfg={a} photo={photo || undefined} {...p} />; };
+export const MyHero = (p: { act?: Act; size?: number; flip?: boolean; face?: boolean }) => { const a = useStore((s) => s.avatar); const photo = useStore((s) => s.facePhoto); const meta = useStore((s) => s.faceMeta); return <Hero cfg={a} photo={photo || undefined} meta={meta} {...p} />; };
 
 // Khu vườn: nhân vật tự đi lại, và đi tới đúng ô đất khi người chơi chăm cây.
 const SPOTS: [number, number][] = [[22, 78], [50, 78], [77, 78], [22, 98], [50, 98], [77, 98]];
 const WANDER: [number, number][] = [[12, 92], [36, 90], [63, 90], [88, 92], [50, 60], [30, 70], [70, 70]];
 export function GardenHero() {
-  const cfg = useStore((s) => s.avatar); const photo = useStore((s) => s.facePhoto); const act = useStore((s) => s.act);
+  const cfg = useStore((s) => s.avatar); const photo = useStore((s) => s.facePhoto); const meta = useStore((s) => s.faceMeta); const act = useStore((s) => s.act);
   const [pos, setPos] = useState<[number, number]>([40, 92]); const [mode, setMode] = useState<Act>('idle'); const [flip, setFlip] = useState(false); const busy = useRef(false); const lastX = useRef(40); const lastAct = useRef(0);
   const go = (to: [number, number]) => { setFlip(to[0] < lastX.current); lastX.current = to[0]; setPos(to); };
   useEffect(() => {
@@ -111,6 +115,6 @@ export function GardenHero() {
     const x = setTimeout(() => setMode(act.kind), 2300); const y = setTimeout(() => { setMode('idle'); busy.current = false; }, 5200);
     return () => { clearTimeout(x); clearTimeout(y); };
   }, [act?.t]);
-  return <div className="absolute pointer-events-none" style={{ left: `${pos[0]}%`, top: `${pos[1] * 0.92}%`, transform: 'translate(-50%,-100%)', transition: 'left 2.2s linear, top 2.2s linear', width: '19%' }}><Hero cfg={cfg} photo={photo || undefined} act={mode} flip={flip} size={62} /></div>;
+  return <div className="absolute pointer-events-none" style={{ left: `${pos[0]}%`, top: `${pos[1] * 0.92}%`, transform: 'translate(-50%,-100%)', transition: 'left 2.2s linear, top 2.2s linear', width: '19%' }}><Hero cfg={cfg} photo={photo || undefined} meta={meta} act={mode} flip={flip} size={62} /></div>;
 }
 export { isAvatar };

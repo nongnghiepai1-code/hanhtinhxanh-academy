@@ -37,7 +37,7 @@ export default function Doctor() {
       <div className="space-y-3">{round.opts.map((o, i) => <button key={i} disabled={fb !== null} onClick={() => setSel(i)} className={`opt ${fb !== null ? (o.pts > 0 ? 'ok' : sel === i ? 'bad' : '') : sel === i ? 'sel' : ''}`}><span className="letter">{String.fromCharCode(65 + i)}</span><span className="flex-1">{o.t}</span>{(fb !== null ? o.pts > 0 : sel === i) && <span className="text-g"><Ic n="check" s={22} /></span>}</button>)}</div>
       {fb && <div className="card rise border-l-8 !border-l-g"><p className="font-bold">{fb}</p></div>}
       <div className="fixed bottom-0 inset-x-0 z-30"><div className="mx-auto max-w-[480px] px-5 pb-6 pt-3 bg-gradient-to-t from-cream via-cream to-transparent">
-        {fb === null ? <button disabled={sel === null} className="btn-p w-full text-xl !py-4" onClick={() => { const o = round.opts[sel!]; setPts(pts + o.pts); setFb(o.fb); }}>Xác nhận <Ic n="check" s={24} /></button> :
+        {fb === null ? <button disabled={sel === null} className="btn-p w-full text-xl !py-4" onClick={() => { const o = round.opts[sel!]; setPts(pts + o.pts); setFb(o.fb); if (o.pts <= 0) s.react('bad'); }}>Xác nhận <Ic n="check" s={24} /></button> :
           <button className="btn-p w-full text-xl !py-4" onClick={() => { setFb(null); setSel(null); if (r + 1 < d.rounds.length) setR(r + 1); else { setFin(true); s.bump('doctors'); s.markModule('doctor'); s.award({ xp: 15 * d.rounds.length, coins: 8, water: 1 }); } }}>{r + 1 < d.rounds.length ? 'Vòng tiếp' : 'Hoàn thành'}</button>}
       </div></div>
     </Shell>

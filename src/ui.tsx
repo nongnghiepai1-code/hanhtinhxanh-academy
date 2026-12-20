@@ -1,4 +1,5 @@
 import { MyHero, Celebrate } from './hero';
+import { Companion } from './companion';
 import { ReactNode } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useStore } from './store';
@@ -85,6 +86,7 @@ export function Shell({ children, title, back, hideNav, home, bare }: { children
       <Toasts />
       {!bare && (home ? <HomeHeader /> : <PageHeader title={title || ''} back={back} />)}
       <main className={`flex-1 px-5 ${hideNav ? 'pb-32' : 'pb-28'} pt-2 space-y-4`}>{children}</main>
+      {!hideNav && !bare && !home && <Companion />}
       {!hideNav && <BottomNav />}
     </div>
   );

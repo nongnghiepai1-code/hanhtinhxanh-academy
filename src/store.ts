@@ -12,7 +12,7 @@ export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipM
 export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; roleBest: number; harvests: number; matches: number; doctors: number; cares: number; practice: number }
 export type DayRec = { in: boolean; quiz: boolean; learn: boolean; xp: number };
 interface S {
-  avatar: Avatar; vehicle: number; setVehicle: (v: number) => void; live: any; rankUp: string | null; openChest: () => void; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
+  avatar: Avatar; evt: { k: 'ok' | 'bad' | 'done'; t: number } | null; react: (k: 'ok' | 'bad' | 'done') => void; vehicle: number; setVehicle: (v: number) => void; live: any; rankUp: string | null; openChest: () => void; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
   token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string }) => void; logout: () => void;
   email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
@@ -54,7 +54,7 @@ interface S {
 }
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
-  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, vehicle: 0, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, evt: null as any, vehicle: 0, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
   xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
@@ -72,6 +72,7 @@ export const useStore = create<S>()(persist((set, get) => ({
   ...initial(),
   toast: (msg) => { const id = tid++; set((s) => ({ toasts: [...s.toasts, { id, msg }] })); setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 2600); },
   setAvatar: (a) => set({ avatar: a }),
+  react: (k) => set({ evt: { k, t: Date.now() } }),
   setVehicle: (v) => set({ vehicle: v }),
   flashMood: (k) => set({ flash: { k, t: Date.now() } }),
   setFace: (p, share, meta, thumb) => set({ facePhoto: p, sharePhoto: share, faceMeta: p ? (meta ?? get().faceMeta) : '', faceThumb: p ? (thumb ?? get().faceThumb) : '' }),
@@ -100,12 +101,12 @@ export const useStore = create<S>()(persist((set, get) => ({
     const before = levelOf(get().xp).level;
     set((s) => ({ dayLog: patchDay(s.dayLog, today(), {}, a.xp || 0), xp: s.xp + (a.xp || 0), weekXp: s.weekXp + (a.xp || 0), coins: s.coins + (a.coins || 0), water: Math.min(30, s.water + (a.water || 0)), fert: Math.min(15, s.fert + (a.fert || 0)), sun: Math.min(10, s.sun + (a.sun || 0)) }));
     const after = levelOf(get().xp).level;
-    if (a.coins || a.xp) { playUi('coin'); floatText(`${a.xp ? '+' + a.xp + ' XP' : ''}${a.xp && a.coins ? '  ' : ''}${a.coins ? '+' + a.coins + ' 🪙' : ''}`); }
+    if (a.coins || a.xp) { get().react('ok'); playUi('coin'); floatText(`${a.xp ? '+' + a.xp + ' XP' : ''}${a.xp && a.coins ? '  ' : ''}${a.coins ? '+' + a.coins + ' 🪙' : ''}`); }
     if (after > before) { get().toast(`🎉 Lên cấp ${after}! Vườn có thêm ô đất mới.`); get().flashMood('laugh'); setTimeout(() => playUi('level'), 350); if (rankOf(after).idx > rankOf(before).idx) set({ rankUp: rankOf(after).title } as any); }
     if (why) get().toast(why);
     get().checkBadges();
   },
-  answer: (q, ok) => { playUi(ok ? 'ok' : 'bad'); set((s) => {
+  answer: (q, ok) => { playUi(ok ? 'ok' : 'bad'); get().react(ok ? 'ok' : 'bad'); set((s) => {
     const m = s.mastery[q.topic] ?? 50; const nm = Math.round(m + 0.3 * ((ok ? 100 : 0) - m));
     const wrong = ok ? s.wrong.filter((w) => w !== q.id) : Array.from(new Set([...s.wrong, q.id]));
     return { mastery: { ...s.mastery, [q.topic]: nm }, wrong };

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, Navigate } from 'react-router-dom';
 import { AdminLayout, StatusPill } from '../AdminLayout';
 import { useStore, mergeQuestions, questionCode } from '../store';
@@ -63,11 +63,30 @@ function AI() {
     </AdminLayout>
   );
 }
+type Emp = { code: string; name: string; team: string; shift: number; off: number[]; leave: string[]; todayDate: string; offToday: boolean; day: { in: boolean; quiz: boolean; learn: boolean; xp: number }; ok: number; missed: number; score: number };
+const WDN = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 function Users() {
-  const s = useStore(); const rows = [['AN', 'Nguyễn Văn An', 'Kinh doanh', 'Nhân viên'], ['BT', 'Trần Thị Bình', 'Chăm sóc khách hàng', 'Nhân viên'], ['CH', 'Lê Chí Hùng', 'Kỹ thuật', 'Quản lý'], ['DL', 'Phạm Diệu Linh', 'Kho vận', 'Nhân viên'], ['EM', 'Hoàng Em', 'Hành chính', 'Nhân viên']];
+  const s = useStore(); const [key, setKey] = useState(sessionStorage.getItem('htx-admin') || ''); const [list, setList] = useState<Emp[] | null>(null); const [msg, setMsg] = useState('');
+  const [f, setF] = useState({ code: '', name: '', team: 'Kinh doanh', shift: 8, off: [0] as number[] }); const [leave, setLeave] = useState<Record<string, string>>({});
+  const call = async (path: string, body?: unknown) => { const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', 'x-admin-key': key }, body: body ? JSON.stringify(body) : undefined }); const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Lỗi'); return d; };
+  const load = () => call('/api/admin/employees').then((d) => { setList(d.employees); sessionStorage.setItem('htx-admin', key); setMsg(''); }).catch((e) => { setList(null); setMsg(e.message); });
+  useEffect(() => { if (key) load(); }, []);
+  const save = (reset = false, e?: Partial<Emp>) => call('/api/admin/employee', { ...(e || f), resetPassword: reset }).then((d) => { if (d.password) alert(`Mã: ${d.employee.code}\nMật khẩu: ${d.password}\n\nGhi lại và gửi cho nhân viên. Mật khẩu chỉ hiện một lần.`); setF({ ...f, code: '', name: '' }); load(); }).catch((x) => setMsg(x.message));
+  const tg = (arr: number[], v: number) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
   return (
-    <AdminLayout title="Người dùng và đội" eyebrow="Quản trị" sub="Dữ liệu mẫu demo." actions={<><button className="btn-s" onClick={() => s.toast('Nhập CSV (demo)')}>Nhập CSV</button><button className="btn-p" onClick={() => s.toast('Đã gửi lời mời (demo)')}><Ic n="plus" s={20} />Mời nhân viên</button></>}>
-      <div className="card overflow-x-auto"><table className="w-full text-left"><thead><tr className="text-gray-500"><th className="p-3">Nhân viên</th><th>Đội</th><th>Vai trò</th><th>Trạng thái</th></tr></thead><tbody>{rows.map(([i, n, t, r]) => <tr key={i} className="border-t border-[#EFEFE2]"><td className="p-3"><span className="inline-flex items-center gap-3 font-extrabold text-g-d"><span className="w-10 h-10 rounded-full bg-[#DDEFD3] flex items-center justify-center text-sm">{i}</span>{n}</span></td><td className="font-semibold">{t}</td><td><span className="pill !py-1 bg-[#F1F5E6] text-g-d">{r}</span></td><td><span className="pill !py-1 bg-[#DDEFD3] text-g-d">Hoạt động</span></td></tr>)}</tbody></table></div>
+    <AdminLayout title="Người dùng và đội" eyebrow="Quản trị" sub="Cấp tài khoản, ca làm, ngày nghỉ. Xem ai đã học trong ngày học của họ.">
+      <div className="card flex flex-wrap gap-3 items-center"><b className="text-g-d">Khoá quản trị</b><input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder="Nhập khoá quản trị" className={inp + ' !w-72'} /><button className="btn-p" onClick={load}>Mở danh sách</button>{msg && <span className="text-coral font-bold">{msg}</span>}</div>
+      {list && <>
+        <div className="card space-y-3"><h3 className="text-2xl font-black text-g-d">Thêm / sửa nhân viên</h3>
+          <div className="grid md:grid-cols-4 gap-3"><input className={inp} placeholder="Mã (vd: nv001)" value={f.code} onChange={(e) => setF({ ...f, code: e.target.value })} /><input className={inp} placeholder="Họ tên" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} /><input className={inp} placeholder="Đội" value={f.team} onChange={(e) => setF({ ...f, team: e.target.value })} /><select className={inp} value={f.shift} onChange={(e) => setF({ ...f, shift: +e.target.value })}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>Vào ca {h}:00</option>)}</select></div>
+          <div className="flex items-center gap-2 flex-wrap font-bold"><span className="text-gray-600">Ngày nghỉ hằng tuần:</span>{WDN.map((n, i) => <button key={n} onClick={() => setF({ ...f, off: tg(f.off, i) })} className={`pill ${f.off.includes(i) ? 'bg-g text-white' : 'bg-[#F1F1E6] text-gray-500'}`}>{n}</button>)}</div>
+          <button className="btn-p" onClick={() => save(false)}>Lưu nhân viên</button><p className="text-xs text-gray-500">Nhân viên mới sẽ được tạo mật khẩu ngẫu nhiên, hiện một lần. Sửa nhân viên cũ không đổi mật khẩu.</p></div>
+        <div className="card overflow-x-auto"><table className="w-full text-left min-w-[880px]"><thead><tr className="text-gray-500"><th className="p-2">Nhân viên</th><th>Ca</th><th>Nghỉ tuần</th><th>Hôm nay</th><th>Tháng này</th><th>Phép</th><th></th></tr></thead><tbody>{list.map((e) => { const d = e.day; const done = d.in && d.quiz && d.learn; return (
+          <tr key={e.code} className="border-t border-[#EFEFE2] align-top"><td className="p-2"><b className="text-g-d">{e.name}</b><div className="text-xs text-gray-500">{e.code} · {e.team}</div></td><td className="font-semibold">{e.shift}:00</td><td className="font-semibold">{e.off.map((x) => WDN[x]).join(', ') || '–'}</td>
+            <td>{e.offToday ? <span className="pill !py-1 bg-[#E7EEF5] text-[#5b7289]">Nghỉ</span> : done ? <span className="pill !py-1 bg-[#DDEFD3] text-g-d">Đủ</span> : <span className="pill !py-1 bg-[#FDECEA] text-coral">Chưa ({[!d.in && 'điểm danh', !d.quiz && 'quiz', !d.learn && 'học'].filter(Boolean).join(', ')})</span>}</td>
+            <td className="font-semibold">{e.ok} ngày đủ · {e.score} XP{e.missed ? <span className="text-coral"> · bỏ lỡ {e.missed}</span> : null}</td>
+            <td><div className="flex gap-1 items-center"><input type="date" className="rounded-lg border border-[#E4E8D8] px-1 py-1 text-xs" value={leave[e.code] || ''} onChange={(x) => setLeave({ ...leave, [e.code]: x.target.value })} /><button className="btn-s !py-1 !px-2 text-xs" onClick={() => leave[e.code] && call('/api/admin/leave', { code: e.code, date: leave[e.code] }).then(load)}>+ phép</button></div><div className="text-xs text-gray-500 mt-1">{e.leave.map((x) => <button key={x} title="Bấm để xoá" onClick={() => call('/api/admin/leave', { code: e.code, date: x, remove: true }).then(load)} className="mr-1 underline">{x.slice(5)}</button>)}</div></td>
+            <td className="whitespace-nowrap"><button className="btn-s !py-1 !px-2 text-xs mr-1" onClick={() => setF({ code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off })}>Sửa</button><button className="btn-s !py-1 !px-2 text-xs mr-1" onClick={() => confirm('Cấp mật khẩu mới cho ' + e.name + '?') && save(true, e)}>Đặt lại MK</button><button className="btn-s !py-1 !px-2 text-xs !text-coral" onClick={() => confirm('Xoá ' + e.name + '?') && call('/api/admin/delete', { code: e.code }).then(load)}>Xoá</button></td></tr>); })}{list.length === 0 && <tr><td className="p-4 text-gray-500 font-semibold" colSpan={7}>Chưa có nhân viên. Thêm ở trên.</td></tr>}</tbody></table></div></>}
     </AdminLayout>
   );
 }

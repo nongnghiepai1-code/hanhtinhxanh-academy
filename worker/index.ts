@@ -1,49 +1,108 @@
-// Cloudflare Worker: bảng xếp hạng chung (KV). Ngày do SERVER quyết định, không tin ngày của máy khách.
-interface Env { LB: KVNamespace; ASSETS: Fetcher }
-const vnDate = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
-const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+// Worker: tài khoản nhân viên, đăng nhập, ngày học theo ca, bảng xếp hạng. Dữ liệu trong KV.
+interface Env { LB: KVNamespace; ASSETS: Fetcher; ADMIN_KEY: string }
 type Day = { in: boolean; quiz: boolean; learn: boolean; xp: number };
-type Rec = { name: string; team: string; days: Record<string, Day> };
+type Emp = { code: string; name: string; team: string; shift: number; off: number[]; leave: string[]; from: string; salt: string; hash: string; lastTotal: number | null };
+type Rec = { days: Record<string, Day> };
 const DAY_XP_CAP = 400;
-const CONTEST_START = '2026-12-19'; // ngày bắt đầu giải; các ngày trước đó không tính là bỏ lỡ
+const CONTEST_START = '2026-12-20'; // ngày bắt đầu giải
+const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const clean = (s: unknown, n: number) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, n);
+const normCode = (s: unknown) => clean(s, 30).toLowerCase().replace(/\s+/g, '');
+const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+async function hashPw(pw: string, salt: string) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(salt), iterations: 100000 }, key, 256));
+}
+const rand = (n: number) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return a; };
+const newPw = () => Array.from(rand(8), (x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+// "ngày học" của nhân viên: 24 giờ tính từ giờ vào ca (giờ Việt Nam)
+const shiftDate = (shift: number, now = Date.now()) => new Date(now + 7 * 3600e3 - shift * 3600e3).toISOString().slice(0, 10);
+const weekday = (date: string) => new Date(date + 'T00:00:00Z').getUTCDay();
+const pub = (e: Emp) => ({ code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, leave: e.leave, from: e.from });
+
+async function auth(req: Request, env: Env): Promise<Emp | null> {
+  const t = (req.headers.get('authorization') || '').replace(/^Bearer /, ''); if (!t) return null;
+  const code = await env.LB.get(`tok:${t}`); return code ? ((await env.LB.get(`emp:${code}`, 'json')) as Emp | null) : null;
+}
+const isAdmin = (req: Request, env: Env) => !!env.ADMIN_KEY && req.headers.get('x-admin-key') === env.ADMIN_KEY;
+const getRec = async (env: Env, month: string, code: string) => ((await env.LB.get(`u:${month}:${code}`, 'json')) as Rec | null) || { days: {} };
+const emptyDay = (): Day => ({ in: false, quiz: false, learn: false, xp: 0 });
+const exempt = (e: Emp, date: string) => date < CONTEST_START || date < e.from || e.off.includes(weekday(date)) || e.leave.includes(date);
+
+async function status(env: Env, e: Emp) {
+  const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
+  const dom = Number(today.slice(8)); let score = 0, ok = 0, missed = 0; const cal: Record<number, string> = {};
+  for (let d = 1; d <= dom; d++) {
+    const k = `${month}-${String(d).padStart(2, '0')}`; const day = rec.days[k]; const good = !!day && day.in && day.quiz && day.learn;
+    if (exempt(e, k)) { cal[d] = 'off'; continue; }
+    if (good) { ok++; score += day.xp; cal[d] = 'ok'; } else if (d < dom) { missed++; cal[d] = 'miss'; } else cal[d] = day?.in ? 'part' : 'todo';
+  }
+  return { today, month, dom, day: rec.days[today] || emptyDay(), offToday: exempt(e, today), score, ok, missed, cal };
+}
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
-    const url = new URL(req.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    const today = vnDate(); const month = today.slice(0, 7);
+    const url = new URL(req.url); const p = url.pathname;
+    if (!p.startsWith('/api/')) return env.ASSETS.fetch(req);
     try {
-      if (url.pathname === '/api/sync' && req.method === 'POST') {
-        const b = (await req.json()) as { email?: string; name?: string; team?: string; today?: Day };
-        const email = clean(b.email, 80).toLowerCase();
-        if (!email || !b.today) return json({ error: 'bad request' }, 400);
-        const key = `u:${month}:${email}`;
-        const rec: Rec = (await env.LB.get(key, 'json')) || { name: '', team: '', days: {} };
-        rec.name = clean(b.name, 30) || email.split('@')[0]; rec.team = clean(b.team, 30);
-        const prev = rec.days[today] || { in: false, quiz: false, learn: false, xp: 0 };
-        // chỉ ghi nhận cho ngày hôm nay (giờ server); chỉ cho phép tăng, không giảm
-        rec.days[today] = { in: prev.in || !!b.today.in, quiz: prev.quiz || !!b.today.quiz, learn: prev.learn || !!b.today.learn, xp: Math.min(DAY_XP_CAP, Math.max(prev.xp, Math.floor(Number(b.today.xp) || 0))) };
-        await env.LB.put(key, JSON.stringify(rec), { expirationTtl: 60 * 86400 });
-        return json({ ok: true, today });
+      // ---- đăng nhập ----
+      if (p === '/api/login' && req.method === 'POST') {
+        const b = (await req.json()) as { code?: string; password?: string }; const code = normCode(b.code);
+        const e = (await env.LB.get(`emp:${code}`, 'json')) as Emp | null;
+        if (!e || (await hashPw(String(b.password || ''), e.salt)) !== e.hash) return json({ error: 'Sai mã nhân viên hoặc mật khẩu.' }, 401);
+        const token = hex(rand(24).buffer as ArrayBuffer); await env.LB.put(`tok:${token}`, code, { expirationTtl: 30 * 86400 });
+        return json({ token, emp: pub(e) });
       }
-      if (url.pathname === '/api/leaderboard') {
-        const list = await env.LB.list({ prefix: `u:${month}:` });
-        const rows = await Promise.all(list.keys.map(async (k) => ({ id: k.name.slice(`u:${month}:`.length), rec: (await env.LB.get(k.name, 'json')) as Rec })));
-        const dom = Number(today.slice(8)); // số ngày đã qua trong tháng (gồm hôm nay)
-        const out = rows.map(({ id, rec }) => {
-          let score = 0, ok = 0, missed = 0;
-          for (let d = 1; d <= dom; d++) {
-            const key = `${month}-${String(d).padStart(2, '0')}`; if (key < CONTEST_START) continue;
-            const day = rec.days[key];
-            const good = !!day && day.in && day.quiz && day.learn;
-            if (good) { ok++; score += day.xp; } else if (d < dom) missed++;
-          }
-          return { id: id.replace(/^(.).*(@.*)$/, '$1***$2'), name: rec.name, team: rec.team, score, okDays: ok, missed, eligible: missed === 0 };
-        }).sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || b.okDays - a.okDays);
-        return json({ month, today, dom, rows: out });
+      if (p === '/api/password' && req.method === 'POST') {
+        const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
+        const b = (await req.json()) as { old?: string; next?: string };
+        if ((await hashPw(String(b.old || ''), e.salt)) !== e.hash) return json({ error: 'Mật khẩu cũ không đúng.' }, 400);
+        if (String(b.next || '').length < 6) return json({ error: 'Mật khẩu mới tối thiểu 6 ký tự.' }, 400);
+        e.salt = hex(rand(16).buffer as ArrayBuffer); e.hash = await hashPw(String(b.next), e.salt); await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); return json({ ok: true });
+      }
+      // ---- đồng bộ điểm ----
+      if (p === '/api/sync' && req.method === 'POST') {
+        const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
+        const b = (await req.json()) as { today?: Partial<Day>; total?: number };
+        const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
+        const prev = rec.days[today] || emptyDay(); const total = Math.max(0, Math.floor(Number(b.total) || 0));
+        const delta = e.lastTotal == null ? 0 : Math.max(0, total - e.lastTotal);
+        rec.days[today] = { in: prev.in || !!b.today?.in, quiz: prev.quiz || !!b.today?.quiz, learn: prev.learn || !!b.today?.learn, xp: Math.min(DAY_XP_CAP, prev.xp + delta) };
+        if (e.lastTotal !== total) { e.lastTotal = total; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); }
+        await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
+        return json({ ok: true, ...(await status(env, e)) });
+      }
+      if (p === '/api/me') { const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401); return json({ emp: pub(e), ...(await status(env, e)) }); }
+      if (p === '/api/leaderboard') {
+        const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401);
+        const list = await env.LB.list({ prefix: 'emp:' });
+        const rows = await Promise.all(list.keys.map(async (k) => { const e = (await env.LB.get(k.name, 'json')) as Emp; const s = await status(env, e); return { name: e.name, team: e.team, score: s.score, okDays: s.ok, missed: s.missed, eligible: s.missed === 0, me: e.code === me.code }; }));
+        rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || b.okDays - a.okDays);
+        return json({ rows });
+      }
+      // ---- quản trị (khoá admin) ----
+      if (p.startsWith('/api/admin/')) {
+        if (!isAdmin(req, env)) return json({ error: 'Khoá quản trị không đúng.' }, 403);
+        if (p === '/api/admin/employees' && req.method === 'GET') {
+          const list = await env.LB.list({ prefix: 'emp:' });
+          const emps = await Promise.all(list.keys.map(async (k) => { const e = (await env.LB.get(k.name, 'json')) as Emp; const s = await status(env, e); return { ...pub(e), todayDate: s.today, offToday: s.offToday, day: s.day, ok: s.ok, missed: s.missed, score: s.score }; }));
+          return json({ employees: emps.sort((a, b) => a.name.localeCompare(b.name, 'vi')) });
+        }
+        const b = (await req.json().catch(() => ({}))) as Record<string, unknown>; const code = normCode(b.code); if (!code) return json({ error: 'Thiếu mã nhân viên.' }, 400);
+        const old = (await env.LB.get(`emp:${code}`, 'json')) as Emp | null;
+        if (p === '/api/admin/employee') {
+          const shift = Math.min(23, Math.max(0, Math.floor(Number(b.shift) || 0))); const off = ((b.off as number[]) || []).map(Number).filter((x) => x >= 0 && x <= 6);
+          const e: Emp = old || { code, name: '', team: '', shift, off, leave: [], from: shiftDate(shift), salt: '', hash: '', lastTotal: null };
+          e.name = clean(b.name, 40) || e.name || code; e.team = clean(b.team, 30) || e.team; e.shift = shift; e.off = off;
+          let password: string | undefined;
+          if (!old || b.resetPassword) { password = newPw(); e.salt = hex(rand(16).buffer as ArrayBuffer); e.hash = await hashPw(password, e.salt); }
+          await env.LB.put(`emp:${code}`, JSON.stringify(e)); return json({ ok: true, employee: pub(e), password });
+        }
+        if (!old) return json({ error: 'Không có nhân viên này.' }, 404);
+        if (p === '/api/admin/leave') { const date = clean(b.date, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return json({ error: 'Ngày không hợp lệ.' }, 400); old.leave = b.remove ? old.leave.filter((d) => d !== date) : Array.from(new Set([...old.leave, date])).sort(); await env.LB.put(`emp:${code}`, JSON.stringify(old)); return json({ ok: true, leave: old.leave }); }
+        if (p === '/api/admin/delete') { await env.LB.delete(`emp:${code}`); return json({ ok: true }); }
       }
       return json({ error: 'not found' }, 404);
-    } catch (e) { return json({ error: 'server' }, 500); }
+    } catch (err) { return json({ error: 'Lỗi máy chủ.' }, 500); }
   },
 };

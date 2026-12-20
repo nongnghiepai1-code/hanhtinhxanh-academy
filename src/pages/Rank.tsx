@@ -2,62 +2,67 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Shell } from '../ui';
 import { Ic } from '../icons';
-import { useStore, dayOk } from '../store';
-import { today } from '../game';
+import { useStore } from '../store';
 
-type Row = { id: string; name: string; team: string; score: number; okDays: number; missed: number; eligible: boolean };
-const mask = (e: string) => e.replace(/^(.).*(@.*)$/, '$1***$2');
-const PRIZE = '500.000đ'; const START = '2026-12-19';
+type Row = { name: string; team: string; score: number; okDays: number; missed: number; eligible: boolean; me: boolean };
+const PRIZE = '500.000đ';
+const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const api = (path: string, token: string, body?: unknown) => fetch(path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
 
+// Gửi tiến độ lên máy chủ mỗi khi có thay đổi; máy chủ trả lại trạng thái "ngày học" theo ca.
 export function useSync() {
-  const s = useStore(); const t = today(); const d = s.dayLog[t];
+  const token = useStore((s) => s.token); const setSrv = useStore((s) => s.setSrv); const dayLog = useStore((s) => s.dayLog); const xp = useStore((s) => s.xp); const logout = useStore((s) => s.logout);
+  const key = Object.values(dayLog).map((d) => `${+d.in}${+d.quiz}${+d.learn}`).join('') + xp;
   useEffect(() => {
-    if (!s.email || !d) return;
-    fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: s.email, name: s.name, team: s.team, today: d }) }).catch(() => {});
-  }, [s.email, s.name, s.team, d?.in, d?.quiz, d?.learn, d?.xp]);
+    if (!token) return;
+    const days = Object.keys(dayLog).sort(); const last = dayLog[days[days.length - 1]] || { in: false, quiz: false, learn: false };
+    // gộp cờ của 2 ngày lịch gần nhất để ca qua nửa đêm không bị mất
+    const prev = dayLog[days[days.length - 2]] || { in: false, quiz: false, learn: false };
+    const flags = { in: last.in || prev.in, quiz: last.quiz || prev.quiz, learn: last.learn || prev.learn };
+    api('/api/sync', token, { today: flags, total: xp }).then(async (r) => { if (r.status === 401) { logout(); return; } setSrv(await r.json()); }).catch(() => {});
+  }, [token, key]);
+  useEffect(() => { if (token) api('/api/me', token).then((r) => (r.ok ? r.json() : null)).then((d) => d && setSrv(d)).catch(() => {}); }, [token]);
 }
 
 export default function Rank() {
-  const s = useStore(); useSync();
-  const [data, setData] = useState<{ rows: Row[]; dom: number; month: string } | null>(null); const [err, setErr] = useState(false);
-  const load = () => fetch('/api/leaderboard').then((r) => r.json()).then(setData).catch(() => setErr(true));
-  useEffect(() => { const id = setTimeout(load, 700); return () => clearTimeout(id); }, [s.dayLog]);
-  const t = today(); const month = t.slice(0, 7); const dom = Number(t.slice(8)); const dim = new Date(Number(t.slice(0, 4)), Number(t.slice(5, 7)), 0).getDate();
-  const myMask = mask(s.email); const rows = data?.rows ?? [];
-  const eligible = rows.filter((r) => r.eligible); const rest = rows.filter((r) => !r.eligible);
-  const myIdx = eligible.findIndex((r) => r.id === myMask && r.name === s.name);
-  const daysLeft = dim - dom;
-  const cells = Array.from({ length: dim }, (_, i) => { const k = `${month}-${String(i + 1).padStart(2, '0')}`; const rec = s.dayLog[k]; return { n: i + 1, ok: dayOk(rec), part: !!rec?.in && !dayOk(rec), past: i + 1 < dom && k >= START, pre: k < START, today: i + 1 === dom }; });
-  const myMissed = cells.filter((c) => c.past && !c.ok).length; const myOk = cells.filter((c) => c.ok).length;
-  const myScore = cells.reduce((a, c) => a + (c.ok ? s.dayLog[`${month}-${String(c.n).padStart(2, '0')}`].xp : 0), 0);
-  const d = s.dayLog[t];
-  const steps: [string, boolean][] = [['Điểm danh', !!d?.in], ['Quiz hằng ngày', !!d?.quiz], ['Học 1 module', !!d?.learn]];
+  const s = useStore(); const srv = s.srv; const [rows, setRows] = useState<Row[] | null>(null); const [err, setErr] = useState(false);
+  useEffect(() => { if (!s.token) return; const id = setTimeout(() => api('/api/leaderboard', s.token).then((r) => r.json()).then((d) => setRows(d.rows)).catch(() => setErr(true)), 800); return () => clearTimeout(id); }, [s.token, srv?.score, srv?.day?.xp]);
+  if (!s.token) return (
+    <Shell bare><div className="pt-4"><p className="eyebrow">Giải đấu tháng</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
+      <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}><span className="text-5xl">🏆</span><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE}</p></div></div>
+      <div className="card space-y-3 text-center"><p className="font-bold">Bạn đang ở chế độ dùng thử nên không có điểm thi đấu.</p><p className="text-gray-500 font-semibold text-sm">Đăng nhập bằng mã nhân viên do quản lý cấp để điểm danh và tham gia xếp hạng.</p><button className="btn-p w-full" onClick={() => s.logout()}>Đăng nhập bằng mã nhân viên</button></div>
+    </Shell>);
+  const d = srv?.day; const steps: [string, boolean][] = [['Điểm danh', !!d?.in], ['Quiz hằng ngày', !!d?.quiz], ['Học 1 module', !!d?.learn]]; const ok = !!(d?.in && d?.quiz && d?.learn);
+  const eligible = (rows || []).filter((r) => r.eligible); const rest = (rows || []).filter((r) => !r.eligible); const myRank = eligible.findIndex((r) => r.me);
+  const cal = srv?.cal || {}; const dim = srv ? new Date(Number(srv.month.slice(0, 4)), Number(srv.month.slice(5, 7)), 0).getDate() : 30;
+  const cellCls = (st?: string, n?: number) => st === 'ok' ? 'bg-g text-white' : st === 'miss' ? 'bg-[#F6E4DF] text-[#8A4B3F]' : st === 'off' ? 'bg-[#E7EEF5] text-[#5b7289]' : st === 'part' ? 'border-2 border-g text-g-d bg-[#FFEFC4]' : st === 'todo' ? 'border-2 border-g text-g-d' : 'bg-[#F4F1E4] text-gray-400';
   return (
     <Shell bare>
-      <div className="pt-4"><p className="eyebrow">Giải đấu tháng {month.slice(5)}/{month.slice(0, 4)}</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
+      <div className="pt-4"><p className="eyebrow">Giải đấu tháng {srv?.month.slice(5)}/{srv?.month.slice(0, 4)}</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
       <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}>
-        <span className="text-5xl">🏆</span><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE}</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày trong tháng. Còn {daysLeft} ngày nữa chốt giải.</p></div>
+        <span className="text-5xl">🏆</span><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE}</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn.</p></div>
       </div>
       <div className="card space-y-3">
-        <div className="flex items-center justify-between"><b className="text-xl text-g-d">Hôm nay của bạn</b><span className={`pill ${dayOk(d) ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#FDECEA] text-coral'}`}>{dayOk(d) ? 'Đã tính điểm' : 'Chưa tính điểm'}</span></div>
-        <div className="grid grid-cols-3 gap-2">{steps.map(([n, ok]) => <div key={n} className={`rounded-2xl p-3 text-center font-extrabold text-sm ${ok ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#F4F1E4] text-gray-500'}`}><Ic n={ok ? 'check' : 'clock'} s={22} /><p className="mt-1">{n}</p></div>)}</div>
-        {!d?.in ? <button className="btn-p w-full" onClick={() => s.checkIn()}><Ic n="check" s={22} />Điểm danh ngay</button> : !d?.quiz ? <Link to="/quiz" className="btn-p w-full">Làm quiz hằng ngày</Link> : !d?.learn ? <Link to="/learn" className="btn-a w-full">Chọn 1 module để học</Link> : <p className="text-center font-bold text-g-d">Xong! Điểm hôm nay đã được tính vào giải.</p>}
-        <p className="text-xs text-gray-500">Ngày nào thiếu một trong ba bước thì điểm XP của ngày đó không được tính, và bỏ lỡ một ngày là mất điều kiện nhận thưởng tháng này.</p>
+        <div className="flex items-center justify-between"><b className="text-xl text-g-d">Ngày học hôm nay</b><span className={`pill ${srv?.offToday ? 'bg-[#E7EEF5] text-[#5b7289]' : ok ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#FDECEA] text-coral'}`}>{srv?.offToday ? 'Ngày nghỉ' : ok ? 'Đã tính điểm' : 'Chưa tính điểm'}</span></div>
+        {srv?.offToday ? <p className="font-semibold text-gray-600">Hôm nay là ngày nghỉ theo lịch ca của bạn nên không bắt buộc. Bạn vẫn có thể học để lấy XP.</p> : <>
+          <div className="grid grid-cols-3 gap-2">{steps.map(([n, v]) => <div key={n} className={`rounded-2xl p-3 text-center font-extrabold text-sm ${v ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#F4F1E4] text-gray-500'}`}><Ic n={v ? 'check' : 'clock'} s={22} /><p className="mt-1">{n}</p></div>)}</div>
+          {!d?.in ? <button className="btn-p w-full" onClick={() => s.checkIn()}><Ic n="check" s={22} />Điểm danh ngay</button> : !d?.quiz ? <Link to="/quiz" className="btn-p w-full">Làm quiz hằng ngày</Link> : !d?.learn ? <Link to="/learn" className="btn-a w-full">Chọn 1 module để học</Link> : <p className="text-center font-bold text-g-d">Xong! Điểm hôm nay đã được tính vào giải.</p>}</>}
+        <p className="text-xs text-gray-500">Ngày học tính 24 giờ từ giờ vào ca của bạn, nên ca tối hay ca đêm không bị cắt ở 0 giờ.</p>
       </div>
       <div className="card space-y-3">
-        <div className="flex items-center justify-between"><b className="text-xl text-g-d">Điểm danh tháng này</b><span className="font-bold text-gray-500">{myOk}/{cells.filter((c) => !c.pre && c.n <= dom).length} ngày</span></div>
-        <div className="grid grid-cols-7 gap-1.5">{cells.map((c) => <div key={c.n} className={`aspect-square rounded-xl flex items-center justify-center text-sm font-extrabold ${c.pre ? 'bg-[#F4F1E4] text-gray-300' : c.ok ? 'bg-g text-white' : c.today ? 'border-2 border-g text-g-d' : c.past ? 'bg-[#F6E4DF] text-[#8A4B3F]' : c.part ? 'bg-[#FFEFC4] text-[#9A6B00]' : 'bg-[#F4F1E4] text-gray-400'}`}>{c.n}</div>)}</div>
-        <p className="text-sm font-bold">{myMissed === 0 ? <span className="text-g-d">Bạn đang đủ điều kiện nhận thưởng. Điểm tháng: {myScore} XP{myIdx >= 0 ? ` · hạng ${myIdx + 1}` : ''}</span> : <span className="text-coral">Bạn đã bỏ lỡ {myMissed} ngày nên không còn điều kiện nhận thưởng tháng này. Vẫn tiếp tục học để giữ chuỗi nhé.</span>}</p>
+        <div className="flex items-center justify-between"><b className="text-xl text-g-d">Lịch tháng này</b><span className="font-bold text-gray-500">{srv?.ok ?? 0} ngày đủ</span></div>
+        <div className="grid grid-cols-7 gap-1.5">{Array.from({ length: dim }, (_, i) => <div key={i} className={`aspect-square rounded-xl flex items-center justify-center text-sm font-extrabold ${cellCls(cal[i + 1])}`}>{i + 1}</div>)}</div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold text-gray-500"><span><i className="inline-block w-3 h-3 rounded bg-g mr-1" />Đủ</span><span><i className="inline-block w-3 h-3 rounded bg-[#F6E4DF] mr-1" />Bỏ lỡ</span><span><i className="inline-block w-3 h-3 rounded bg-[#E7EEF5] mr-1" />Nghỉ / phép</span></div>
+        <p className="text-sm font-bold">{!srv ? '' : srv.missed === 0 ? <span className="text-g-d">Bạn đang đủ điều kiện nhận thưởng. Điểm tháng: {srv.score} XP{myRank >= 0 ? ` · hạng ${myRank + 1}` : ''}</span> : <span className="text-coral">Bạn đã bỏ lỡ {srv.missed} ngày nên không còn điều kiện nhận thưởng tháng này. Nếu có lý do chính đáng, nhờ quản lý ghi nhận ngày nghỉ phép.</span>}</p>
       </div>
       <div className="card space-y-2">
         <b className="text-xl text-g-d">Bảng xếp hạng nhân viên</b>
-        {err && <p className="text-coral text-sm font-bold">Không tải được bảng xếp hạng. Kiểm tra mạng rồi thử lại.</p>}
-        {!data && !err && <p className="text-gray-500 font-semibold">Đang tải…</p>}
-        {data && eligible.length === 0 && <p className="text-gray-500 font-semibold">Chưa có ai đủ điều kiện. Hãy là người đầu tiên!</p>}
-        {eligible.map((r, i) => <div key={r.id + r.name} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${r.id === myMask && r.name === s.name ? 'bg-[#EAF3DF] ring-2 ring-g' : i === 0 ? 'bg-[#FFF0CC]' : ''}`}><span className="w-8 text-center text-xl font-black">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span><div className="flex-1 min-w-0"><p className="font-extrabold text-g-d truncate">{s.settings.hideRank && r.id === myMask ? 'Ẩn danh (bạn)' : r.name}</p><p className="text-xs text-gray-500 font-semibold">{r.team} · {r.okDays} ngày đủ</p></div><b className="text-g-d">{r.score} XP</b></div>)}
-        {rest.length > 0 && <><p className="eyebrow pt-2">Chưa đủ điều kiện nhận thưởng</p>{rest.map((r) => <div key={r.id + r.name} className="flex items-center gap-3 px-3 py-2 opacity-60"><span className="w-8 text-center">–</span><div className="flex-1"><p className="font-bold truncate">{r.name}</p><p className="text-xs">{r.team} · bỏ lỡ {r.missed} ngày</p></div><span className="font-bold">{r.score} XP</span></div>)}</>}
+        {err && <p className="text-coral text-sm font-bold">Không tải được bảng xếp hạng.</p>}
+        {!rows && !err && <p className="text-gray-500 font-semibold">Đang tải…</p>}
+        {rows && eligible.length === 0 && <p className="text-gray-500 font-semibold">Chưa có ai đủ điều kiện.</p>}
+        {eligible.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? 'bg-[#EAF3DF] ring-2 ring-g' : i === 0 ? 'bg-[#FFF0CC]' : ''}`}><span className="w-8 text-center text-xl font-black">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span><div className="flex-1 min-w-0"><p className="font-extrabold text-g-d truncate">{s.settings.hideRank && r.me ? 'Ẩn danh (bạn)' : r.name}</p><p className="text-xs text-gray-500 font-semibold">{r.team} · {r.okDays} ngày đủ</p></div><b className="text-g-d">{r.score} XP</b></div>)}
+        {rest.length > 0 && <><p className="eyebrow pt-2">Chưa đủ điều kiện nhận thưởng</p>{rest.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 px-3 py-2 opacity-70 ${r.me ? 'font-black' : ''}`}><span className="w-8 text-center">–</span><div className="flex-1"><p className="font-bold truncate">{r.name}{r.me ? ' (bạn)' : ''}</p><p className="text-xs">{r.team} · bỏ lỡ {r.missed} ngày</p></div><span className="font-bold">{r.score} XP</span></div>)}</>}
       </div>
-      <p className="text-xs text-gray-500 text-center pb-4">Bảng xếp hạng dùng chung cho mọi nhân viên đăng nhập bằng email công ty. Ngày tính theo giờ Việt Nam do máy chủ ghi nhận.</p>
     </Shell>
   );
 }

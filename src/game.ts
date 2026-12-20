@@ -21,3 +21,21 @@ export const TABOO_TERMS: { re: RegExp; kind: 'cấm' | 'cảnh báo'; hint: str
   { re: /đồ ngu|ngu dốt|đồ quê/i, kind: 'cấm', hint: 'Không dùng ngôn từ xúc phạm.' },
 ];
 export const guard = (text: string) => TABOO_TERMS.filter((t) => t.re.test(text)).map((t) => ({ kind: t.kind, hint: t.hint, match: (text.match(t.re) || [''])[0] }));
+
+// Cấp bậc (danh hiệu) theo cấp độ: mỗi bậc mở thêm quyền lợi và có lễ thăng hạng.
+export const RANKS: { at: number; title: string; icon: string; color: string; perk: string }[] = [
+  { at: 1, title: 'Hạt giống', icon: '🌰', color: '#8D6E63', perk: 'Bắt đầu hành trình' },
+  { at: 2, title: 'Mầm non', icon: '🌱', color: '#66BB6A', perk: 'Mở ô đất thứ 3' },
+  { at: 3, title: 'Nông dân tập sự', icon: '🧑‍🌾', color: '#43A047', perk: 'Mở ô đất thứ 4' },
+  { at: 5, title: 'Nhà vườn chăm chỉ', icon: '🌿', color: '#2E7D32', perk: 'Mở ô đất thứ 5' },
+  { at: 7, title: 'Kỹ thuật viên xanh', icon: '🔬', color: '#0288D1', perk: 'Mở ô đất thứ 6' },
+  { at: 10, title: 'Chuyên gia đất khoẻ', icon: '🏅', color: '#F9A825', perk: 'Rương hằng ngày thêm quà' },
+  { at: 14, title: 'Cố vấn nhà vườn', icon: '🎖️', color: '#EF6C00', perk: 'Danh hiệu vàng trên bảng xếp hạng' },
+  { at: 18, title: 'Đại sứ Hành Tinh Xanh', icon: '👑', color: '#C62828', perk: 'Danh hiệu đại sứ' },
+  { at: 25, title: 'Huyền thoại nhà nông', icon: '🌟', color: '#6A1B9A', perk: 'Bậc cao nhất' },
+];
+export function rankOf(level: number) {
+  let i = 0; RANKS.forEach((r, k) => { if (level >= r.at) i = k; });
+  return { ...RANKS[i], idx: i, next: RANKS[i + 1] || null };
+}
+export const streakMult = (streak: number) => (streak >= 14 ? 1.5 : streak >= 7 ? 1.25 : streak >= 3 ? 1.1 : 1);

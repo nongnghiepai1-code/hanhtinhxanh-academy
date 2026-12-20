@@ -2,6 +2,8 @@ import { useEffect } from 'react';
 import { loadLive } from './live';
 import { useReminders } from './reminders';
 import { playUi } from './sfx';
+import { RANKS } from './game';
+import { Celebrate } from './hero';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useStore } from './store';
 import Login from './pages/Login';
@@ -34,9 +36,13 @@ export default function App() {
   useEffect(() => { loadLive(); const i = setInterval(loadLive, 30 * 60000); return () => clearInterval(i); }, []);
   useEffect(() => { rollover(); const i = setInterval(rollover, 60000); return () => clearInterval(i); }, [rollover]);
   const loggedIn = useStore((s) => s.loggedIn);
+  const rankUp = useStore((s) => s.rankUp);
+  useEffect(() => { if (rankUp) playUi('level'); }, [rankUp]);
   if (!loggedIn) return <Login />;
   if (!onboarded) return <Onboarding />;
   return (
+    <>
+    {rankUp && <RankUpOverlay title={rankUp} onClose={() => useStore.setState({ rankUp: null } as any)} />}
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/quiz" element={<Quiz />} />
@@ -66,5 +72,22 @@ export default function App() {
       <Route path="/admin/settings" element={<Admin />} />
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>
+    </>
+  );
+}
+
+function RankUpOverlay({ title, onClose }: { title: string; onClose: () => void }) {
+  const rk = RANKS.find((r) => r.title === title) || RANKS[0];
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center p-5" style={{ background: 'rgba(20,50,25,.78)' }} onClick={onClose}>
+      <div className="card text-center space-y-2 pop w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+        <p className="eyebrow">THĂNG HẠNG!</p>
+        <p className="text-6xl wiggle">{rk.icon}</p>
+        <h2 className="text-3xl font-black" style={{ color: rk.color }}>{rk.title}</h2>
+        <p className="font-bold text-sm text-gray-600">Quyền lợi mới: {rk.perk}</p>
+        <Celebrate size={120} />
+        <button className="btn-p w-full" onClick={onClose}>Tuyệt vời, đi tiếp!</button>
+      </div>
+    </div>
   );
 }

@@ -5,14 +5,14 @@ import { persist } from 'zustand/middleware';
 import { playUi } from './sfx';
 import { floatText } from './fx';
 import { Crop, Question, QUESTIONS, BADGES, ITEMS, REWARDS, TOPICS } from './data';
-import { levelOf, stageOf, today, dayDiff, weekKey } from './game';
+import { levelOf, stageOf, today, dayDiff, weekKey, rankOf, streakMult } from './game';
 
 export interface Plot { crop: Crop | null; gp: number; thirst: boolean; harvests: number; careDate: string; careToday: number }
 export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipMin: number; shipFee: number }
 export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; roleBest: number; harvests: number; matches: number; doctors: number; cares: number; practice: number }
 export type DayRec = { in: boolean; quiz: boolean; learn: boolean; xp: number };
 interface S {
-  avatar: Avatar; live: any; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
+  avatar: Avatar; live: any; rankUp: string | null; openChest: () => void; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
   token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string }) => void; logout: () => void;
   email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
@@ -54,7 +54,7 @@ interface S {
 }
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
-  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, live: null as any, sharePhoto: false, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
   xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
@@ -95,11 +95,12 @@ export const useStore = create<S>()(persist((set, get) => ({
     return { streak, freeze, plots, daily, week, weekXp, arcade, lastSeen: t };
   }),
   award: (a, why) => {
+    const m = streakMult(get().streak); if (m > 1 && a.coins) { const b = Math.max(1, Math.round(a.coins * (m - 1))); a = { ...a, coins: a.coins + b }; }
     const before = levelOf(get().xp).level;
     set((s) => ({ dayLog: patchDay(s.dayLog, today(), {}, a.xp || 0), xp: s.xp + (a.xp || 0), weekXp: s.weekXp + (a.xp || 0), coins: s.coins + (a.coins || 0), water: Math.min(30, s.water + (a.water || 0)), fert: Math.min(15, s.fert + (a.fert || 0)), sun: Math.min(10, s.sun + (a.sun || 0)) }));
     const after = levelOf(get().xp).level;
     if (a.coins || a.xp) { playUi('coin'); floatText(`${a.xp ? '+' + a.xp + ' XP' : ''}${a.xp && a.coins ? '  ' : ''}${a.coins ? '+' + a.coins + ' 🪙' : ''}`); }
-    if (after > before) { get().toast(`🎉 Lên cấp ${after}! Vườn có thêm ô đất mới.`); get().flashMood('laugh'); setTimeout(() => playUi('level'), 350); }
+    if (after > before) { get().toast(`🎉 Lên cấp ${after}! Vườn có thêm ô đất mới.`); get().flashMood('laugh'); setTimeout(() => playUi('level'), 350); if (rankOf(after).idx > rankOf(before).idx) set({ rankUp: rankOf(after).title } as any); }
     if (why) get().toast(why);
     get().checkBadges();
   },
@@ -161,6 +162,17 @@ export const useStore = create<S>()(persist((set, get) => ({
     get().toast('Đã gửi yêu cầu, chờ admin duyệt.');
   },
   decide: (id, ok) => set((s) => { const r = s.rewardReq.find((x) => x.id === id); return { rewardReq: s.rewardReq.map((x) => (x.id === id ? { ...x, status: ok ? 'approved' : 'rejected' } : x)), coins: !ok && r ? s.coins + r.cost : s.coins }; }),
+  openChest: () => {
+    if (get().daily.claimed.includes('chest')) return;
+    set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, 'chest'] } }));
+    const lv = levelOf(get().xp).level; const r = Math.random(); const big = lv >= 10 ? 15 : 0;
+    playUi('unlock');
+    if (r < 0.1) { set((s) => ({ freeze: Math.min(2, s.freeze + 1) })); get().award({ coins: 25 + big }, '🎁 Rương hiếm! Nhận 1 khiên giữ chuỗi + hạt'); }
+    else if (r < 0.45) get().award({ coins: 20 + big, water: 3 }, '🎁 Rương hôm nay: hạt + 3 nước');
+    else if (r < 0.75) get().award({ coins: 25 + big, fert: 2 }, '🎁 Rương hôm nay: hạt + 2 phân bón');
+    else get().award({ coins: 30 + big, xp: 20 }, '🎁 Rương hôm nay: hạt + 20 XP');
+    get().flashMood('wow');
+  },
   claim: (id, coins) => { if (get().daily.claimed.includes(id)) return; set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, id] } })); get().award({ coins, xp: 10 }, `+${coins} hạt nhiệm vụ`); },
   arcadeEnd: (score) => {
     const s = get(); const room = Math.max(0, 20 - s.arcade.coins); const counted = s.arcade.plays < 3;
@@ -186,3 +198,4 @@ export const mergeQuestions = (custom: Question[]) => [...QUESTIONS.filter((b) =
 export const questionCode = (q: Question, idx: number) => 'Q-' + String(q.id.startsWith('q') ? Number(q.id.slice(1)) : 100 + idx).padStart(4, '0');
 export const allQuestions = (s: { custom: Question[]; hidden: string[] }, _base?: Question[]) => mergeQuestions(s.custom).filter((q) => (q.status ?? 'published') === 'published').filter((q) => !s.hidden.includes(q.id));
 export { TOPICS };
+if ((import.meta as any).env?.DEV) (window as any).__s = useStore;

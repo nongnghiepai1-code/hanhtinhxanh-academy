@@ -2,7 +2,7 @@ import { GardenHero } from '../hero';
 import { Link, useNavigate } from 'react-router-dom';
 import { today } from '../game';
 import { useStore, plotsUnlocked } from '../store';
-import { levelOf, stageOf } from '../game';
+import { levelOf, stageOf, rankOf, streakMult } from '../game';
 import { Shell, Plant } from '../ui';
 import { Ic } from '../icons';
 import { RemindCard } from '../reminders';
@@ -15,6 +15,12 @@ export default function Home() {
   const doneN = tasks.filter((t) => t[2]).length;
   return (
     <Shell home>
+      {(() => { const rk = rankOf(lv); const m = streakMult(s.streak); const xpToNext = rk.next ? null : null; void xpToNext; return (
+        <div className="rounded-2xl p-3 flex items-center gap-3 border" style={{ background: rk.color + '14', borderColor: rk.color + '55' }}>
+          <span className="text-4xl wiggle">{rk.icon}</span>
+          <div className="flex-1 min-w-0"><p className="text-[11px] font-extrabold tracking-wider" style={{ color: rk.color }}>CẤP BẬC · CẤP {lv}</p><p className="font-black text-g-d leading-tight">{rk.title}</p><p className="text-xs font-semibold text-gray-600">{rk.next ? `Đạt cấp ${rk.next.at} để lên "${rk.next.title}"` : 'Bạn đã ở bậc cao nhất!'}</p></div>
+          {m > 1 && <span className="pill bg-[#FFE7C2] text-[#9A5A00] whitespace-nowrap">🔥 Hạt ×{m}</span>}
+        </div>); })()}
       <RemindCard />
       <h2 className="text-[32px] leading-[1.15] font-black text-g-d pt-1">{thirsty ? 'Chào bà con, hôm nay vườn cần tưới rồi!' : 'Chào bà con, vườn hôm nay khoẻ re!'}</h2>
       <div className="flex items-center justify-between font-extrabold"><span className="flex items-center gap-2 text-[#9A6B00]"><Ic n="flame" s={20} />Chuỗi {s.streak} ngày</span><span className="text-gray-500">{unlocked} ô đất</span></div>
@@ -45,6 +51,8 @@ export default function Home() {
           {ok && !s.daily.claimed.includes(id) ? <button className="btn-a !py-1.5 !px-3 text-sm" onClick={() => s.claim(id, c)}>Nhận +{c}</button> : <span className={`w-9 h-9 rounded-full flex items-center justify-center ${ok ? 'bg-[#CDE9BE] text-g' : 'bg-white text-gray-300'}`}><Ic n="check" s={20} /></span>}
         </div>
       ))}
+      {doneN === 3 && !s.daily.claimed.includes('chest') && <button className="btn-a w-full text-lg !py-4 wiggle" onClick={() => s.openChest()}>🎁 Xong 3 nhiệm vụ! Mở rương hôm nay</button>}
+      {doneN === 3 && s.daily.claimed.includes('chest') && <p className="text-center text-sm font-bold text-g-d">🎁 Đã mở rương hôm nay. Mai quay lại để có rương mới!</p>}
       {s.daily.quiz && !s.daily.claimed.includes('q') && <button className="btn-a w-full" onClick={() => s.claim('q', 15)}>Nhận thưởng quiz +15 hạt</button>}
       <h3 className="text-2xl font-black text-g-d pt-2">Ô đất của bạn</h3>
       <div className="grid grid-cols-3 gap-3">

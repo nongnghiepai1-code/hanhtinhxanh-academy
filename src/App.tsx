@@ -1,5 +1,7 @@
 import { useEffect } from 'react';
 import { loadLive } from './live';
+import { useReminders } from './reminders';
+import { playUi } from './sfx';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useStore } from './store';
 import Login from './pages/Login';
@@ -27,7 +29,8 @@ import Admin from './pages/Admin';
 
 export default function App() {
   const onboarded = useStore((s) => s.onboarded); const rollover = useStore((s) => s.rollover);
-  useSync();
+  useSync(); useReminders();
+  useEffect(() => { const f = (e: MouseEvent) => { const t = (e.target as HTMLElement)?.closest?.('button,a,.opt,.iconbtn'); if (t) playUi('tap'); }; document.addEventListener('click', f, true); return () => document.removeEventListener('click', f, true); }, []);
   useEffect(() => { loadLive(); const i = setInterval(loadLive, 30 * 60000); return () => clearInterval(i); }, []);
   useEffect(() => { rollover(); const i = setInterval(rollover, 60000); return () => clearInterval(i); }, [rollover]);
   const loggedIn = useStore((s) => s.loggedIn);

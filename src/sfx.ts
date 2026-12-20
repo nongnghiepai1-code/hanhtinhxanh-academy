@@ -45,3 +45,23 @@ export function playMood(m: Mood) {
     case 'shock': tone(c, { f: 900, f2: 120, d: .45, type: 'sawtooth', v: .14 }); noise(c, { d: .25, f: 3000, v: .3 }); tone(c, { f: 80, t: .1, d: .5, type: 'sine', v: .2 }); break;
   }
 }
+
+export type Ui = 'tap' | 'ok' | 'bad' | 'coin' | 'level' | 'badge' | 'checkin' | 'remind' | 'whoosh' | 'unlock';
+let lastUi = 0;
+export function playUi(k: Ui) {
+  if (!soundOn()) return;
+  const now = Date.now(); if (k === 'tap' && now - lastUi < 60) return; lastUi = now;
+  const c = AC(); if (!c) return;
+  switch (k) {
+    case 'tap': tone(c, { f: 520, f2: 760, d: .07, type: 'triangle', v: .07 }); break;
+    case 'ok': tone(c, { f: 784, d: .1, type: 'triangle', v: .15 }); tone(c, { f: 1175, t: .09, d: .26, type: 'triangle', v: .15 }); noise(c, { t: .09, d: .2, f: 6000, v: .04 }); break;
+    case 'bad': tone(c, { f: 220, f2: 140, d: .32, type: 'sawtooth', v: .1 }); tone(c, { f: 200, f2: 120, t: .12, d: .3, type: 'square', v: .05 }); break;
+    case 'coin': tone(c, { f: 988, d: .08, type: 'square', v: .08 }); tone(c, { f: 1319, t: .08, d: .38, type: 'square', v: .08 }); break;
+    case 'level': [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(c, { f, t: i * .09, d: .3, type: 'triangle', v: .13 })); noise(c, { t: .5, d: .8, f: 5000, v: .06 }); break;
+    case 'badge': [659, 880, 1319].forEach((f, i) => tone(c, { f, t: i * .12, d: .5, type: 'sine', v: .14 })); tone(c, { f: 2093, t: .4, d: .6, type: 'sine', v: .06 }); break;
+    case 'checkin': tone(c, { f: 523, d: .12, type: 'triangle', v: .14 }); tone(c, { f: 659, t: .1, d: .12, type: 'triangle', v: .14 }); tone(c, { f: 784, t: .2, d: .35, type: 'triangle', v: .14 }); break;
+    case 'remind': tone(c, { f: 880, d: .14, type: 'sine', v: .13 }); tone(c, { f: 880, t: .2, d: .14, type: 'sine', v: .13 }); tone(c, { f: 1109, t: .4, d: .3, type: 'sine', v: .12 }); break;
+    case 'whoosh': noise(c, { d: .3, f: 400, f2: 3500, v: .12, q: .5 }); break;
+    case 'unlock': tone(c, { f: 400, f2: 1200, d: .25, type: 'sine', v: .12 }); tone(c, { f: 1568, t: .25, d: .4, type: 'triangle', v: .1 }); break;
+  }
+}

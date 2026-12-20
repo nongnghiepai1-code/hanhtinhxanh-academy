@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import type { Avatar, Mood } from './avatar';
 import { DEFAULT_AVATAR } from './avatar';
 import { persist } from 'zustand/middleware';
+import { playUi } from './sfx';
+import { floatText } from './fx';
 import { Crop, Question, QUESTIONS, BADGES, ITEMS, REWARDS, TOPICS } from './data';
 import { levelOf, stageOf, today, dayDiff, weekKey } from './game';
 
@@ -96,15 +98,16 @@ export const useStore = create<S>()(persist((set, get) => ({
     const before = levelOf(get().xp).level;
     set((s) => ({ dayLog: patchDay(s.dayLog, today(), {}, a.xp || 0), xp: s.xp + (a.xp || 0), weekXp: s.weekXp + (a.xp || 0), coins: s.coins + (a.coins || 0), water: Math.min(30, s.water + (a.water || 0)), fert: Math.min(15, s.fert + (a.fert || 0)), sun: Math.min(10, s.sun + (a.sun || 0)) }));
     const after = levelOf(get().xp).level;
-    if (after > before) { get().toast(`🎉 Lên cấp ${after}! Vườn có thêm ô đất mới.`); get().flashMood('laugh'); }
+    if (a.coins || a.xp) { playUi('coin'); floatText(`${a.xp ? '+' + a.xp + ' XP' : ''}${a.xp && a.coins ? '  ' : ''}${a.coins ? '+' + a.coins + ' 🪙' : ''}`); }
+    if (after > before) { get().toast(`🎉 Lên cấp ${after}! Vườn có thêm ô đất mới.`); get().flashMood('laugh'); setTimeout(() => playUi('level'), 350); }
     if (why) get().toast(why);
     get().checkBadges();
   },
-  answer: (q, ok) => set((s) => {
+  answer: (q, ok) => { playUi(ok ? 'ok' : 'bad'); set((s) => {
     const m = s.mastery[q.topic] ?? 50; const nm = Math.round(m + 0.3 * ((ok ? 100 : 0) - m));
     const wrong = ok ? s.wrong.filter((w) => w !== q.id) : Array.from(new Set([...s.wrong, q.id]));
     return { mastery: { ...s.mastery, [q.topic]: nm }, wrong };
-  }),
+  }); },
   finishQuiz: (correct, total, practice) => {
     const s = get(); const t = today(); const counted = !practice && s.lastQuiz !== t;
     if (counted) {
@@ -119,7 +122,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     get().bump('quizzes'); get().markModule('quiz'); get().checkBadges();
     return { counted };
   },
-  checkIn: () => { const t = today(); if (get().dayLog[t]?.in) return; set((s) => ({ dayLog: patchDay(s.dayLog, t, { in: true }) })); get().award({ xp: 5, coins: 2 }, '✅ Điểm danh thành công!'); },
+  checkIn: () => { const t = today(); if (get().dayLog[t]?.in) return; playUi('checkin'); get().flashMood('happy'); set((s) => ({ dayLog: patchDay(s.dayLog, t, { in: true }) })); get().award({ xp: 5, coins: 2 }, '✅ Điểm danh thành công!'); },
   markModule: (id) => set((s) => ({ dayLog: id && id !== 'quiz' ? patchDay(s.dayLog, today(), { in: true, learn: true }) : s.dayLog, daily: { ...s.daily, module: true }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })),
   bump: (k, n = 1) => set((s) => ({ stats: { ...s.stats, [k]: s.stats[k] + n } })),
   care: (i, kind) => {
@@ -176,7 +179,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     const chk = (id: string, c: boolean) => { if (c && !have.has(id)) add.push(id); };
     chk('b1', s.stats.quizzes >= 1); chk('b2', s.longest >= 7); chk('b3', (s.mastery.product ?? 0) >= 80); chk('b4', s.stats.quotes >= 5);
     chk('b5', s.stats.tabooPerfect >= 3); chk('b6', s.stats.roleBest >= 80); chk('b7', s.stats.harvests >= 3); chk('b8', s.stats.matches >= 3); chk('b9', s.stats.doctors >= 3); chk('b10', s.stats.cares >= 30);
-    if (add.length) { set({ badges: [...s.badges, ...add] }); get().flashMood('shock'); add.forEach((id) => get().toast(`🏅 Huy hiệu mới: ${BADGES.find((b) => b.id === id)!.name}`)); }
+    if (add.length) { set({ badges: [...s.badges, ...add] }); get().flashMood('shock'); playUi('badge'); add.forEach((id) => get().toast(`🏅 Huy hiệu mới: ${BADGES.find((b) => b.id === id)!.name}`)); }
   },
 }), { name: 'htx-academy-v1', version: 3, migrate: (st: any, v: number) => { if (v < 3 && !st?.faceMeta) { st.facePhoto = ''; st.faceMeta = ''; } if (v < 2 && Array.isArray(st?.avatar) && st.avatar[3] === 1) { st.avatar = [...st.avatar]; st.avatar[3] = 0; } return st; }, partialize: (s) => { const { toasts, flash, ...rest } = s as any; return rest; } }));
 export const mergeQuestions = (custom: Question[]) => [...QUESTIONS.filter((b) => !custom.some((c) => c.id === b.id)), ...custom];

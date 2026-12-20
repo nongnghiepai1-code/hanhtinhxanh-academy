@@ -5,6 +5,7 @@ import { useStore, plotsUnlocked } from '../store';
 import { levelOf, stageOf } from '../game';
 import { Shell, Plant } from '../ui';
 import { Ic } from '../icons';
+import { RemindCard } from '../reminders';
 import { STAGES, ITEMS } from '../data';
 
 export default function Home() {
@@ -14,6 +15,7 @@ export default function Home() {
   const doneN = tasks.filter((t) => t[2]).length;
   return (
     <Shell home>
+      <RemindCard />
       <h2 className="text-[32px] leading-[1.15] font-black text-g-d pt-1">{thirsty ? 'Chào bà con, hôm nay vườn cần tưới rồi!' : 'Chào bà con, vườn hôm nay khoẻ re!'}</h2>
       <div className="flex items-center justify-between font-extrabold"><span className="flex items-center gap-2 text-[#9A6B00]"><Ic n="flame" s={20} />Chuỗi {s.streak} ngày</span><span className="text-gray-500">{unlocked} ô đất</span></div>
       <Link to="/garden" className="block relative rounded-[28px] overflow-hidden border border-[#EFE9D6] shadow-soft">

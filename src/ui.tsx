@@ -1,3 +1,4 @@
+import { MyHero } from './hero';
 import { ReactNode } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useStore } from './store';
@@ -8,7 +9,7 @@ import { Ic } from './icons';
 export function Mascot({ size = 90, mood = 'happy' }: { size?: number; mood?: 'happy' | 'sad' | 'cheer' }) {
   return <img src="/img/mascot.jpg" width={size} height={size} alt="Cu Xanh" className={`mix-blend-multiply rounded-3xl object-contain ${mood === 'sad' ? 'saturate-50' : ''}`} style={{ width: size, height: size }} />;
 }
-export const Avatar = ({ size = 48 }: { size?: number }) => <img src="/img/avatar.jpg" alt="Cu Xanh" className="rounded-full border-2 border-g-l/60 object-cover" style={{ width: size, height: size }} />;
+export const Avatar = ({ size = 48 }: { size?: number }) => <span className="inline-block rounded-full overflow-hidden border-2 border-g-l/60 bg-[#E8F3DE]" style={{ width: size, height: size }}><MyHero face size={size} /></span>;
 
 export function Plant({ crop, stage, thirst, size = 120 }: { crop: Crop | null; stage: number; thirst?: boolean; size?: number }) {
   const fruit = crop ? CROPS[crop].fruit : '#8BC34A';

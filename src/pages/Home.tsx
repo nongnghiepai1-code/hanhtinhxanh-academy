@@ -1,3 +1,4 @@
+import { GardenHero } from '../hero';
 import { Link, useNavigate } from 'react-router-dom';
 import { today } from '../game';
 import { useStore, plotsUnlocked } from '../store';
@@ -16,7 +17,7 @@ export default function Home() {
       <h2 className="text-[32px] leading-[1.15] font-black text-g-d pt-1">{thirsty ? 'Chào bà con, hôm nay vườn cần tưới rồi!' : 'Chào bà con, vườn hôm nay khoẻ re!'}</h2>
       <div className="flex items-center justify-between font-extrabold"><span className="flex items-center gap-2 text-[#9A6B00]"><Ic n="flame" s={20} />Chuỗi {s.streak} ngày</span><span className="text-gray-500">{unlocked} ô đất</span></div>
       <Link to="/garden" className="block relative rounded-[28px] overflow-hidden border border-[#EFE9D6] shadow-soft">
-        <img src="/img/garden.jpg" alt="Khu vườn" className="w-full block" />
+        <img src="/img/garden.jpg" alt="Khu vườn" className="w-full block" /><GardenHero />
         {thirsty > 0 && <span className="absolute top-3 right-3 pill bg-[#DFF1FA] text-[#1E7FA8]"><Ic n="drop" s={18} />{thirsty} cây cần tưới</span>}
       </Link>
       <div className="grid grid-cols-3 gap-3 font-extrabold">
@@ -55,7 +56,7 @@ export default function Home() {
       </div>
       <div className="flex justify-center gap-1 text-2xl">{s.items.map((id) => <span key={id}>{ITEMS.find((x) => x.id === id)?.emoji}</span>)}</div>
       <div className="grid grid-cols-2 gap-3">
-        <Link to="/arcade" className="btn-s">Góc thư giãn</Link><Link to="/path" className="btn-s">Lộ trình 30 ngày</Link>
+        <Link to="/avatar" className="btn-s">🧑‍🌾 Nhân vật</Link><Link to="/arcade" className="btn-s">Góc thư giãn</Link><Link to="/path" className="btn-s">Lộ trình 30 ngày</Link>
       </div>
     </Shell>
   );

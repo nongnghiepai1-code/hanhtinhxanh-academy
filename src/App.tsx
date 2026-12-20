@@ -14,6 +14,7 @@ import Quote from './pages/Quote';
 import News from './pages/News';
 import Roleplay from './pages/Roleplay';
 import Path from './pages/Path';
+import AvatarEditor from './pages/AvatarEditor';
 import Rank, { useSync } from './pages/Rank';
 import Rewards from './pages/Rewards';
 import Garden from './pages/Garden';
@@ -48,6 +49,7 @@ export default function App() {
       <Route path="/garden" element={<Garden />} />
       <Route path="/arcade" element={<Arcade />} />
       <Route path="/profile" element={<Profile />} />
+      <Route path="/avatar" element={<AvatarEditor />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="/manager" element={<Manager />} />
       <Route path="/manager/report" element={<Manager />} />

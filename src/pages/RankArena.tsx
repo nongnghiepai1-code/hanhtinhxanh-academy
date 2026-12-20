@@ -23,7 +23,7 @@ function Fighter({ row, me, act, mood, flip, crown, size }: { row?: ArenaRow; me
 // Đấu trường top 3: nhân vật thật của từng nhân viên giành ngôi.
 export function Arena({ top, hide }: { top: ArenaRow[]; hide: boolean }) {
   const [r1, r2, r3] = top; const label = (r?: ArenaRow) => (r ? (hide && r.me ? 'Ẩn danh (bạn)' : r.name.split(' ').slice(-2).join(' ')) : 'Còn trống');
-  const Plate = ({ r, c }: { r?: ArenaRow; c: string }) => <div className="absolute inset-x-0 top-8 text-center leading-tight px-1"><p className="font-black text-[13px] truncate" style={{ color: c }}>{label(r)}</p><p className="text-[11px] font-extrabold opacity-90" style={{ color: c }}>{r ? `${r.score} XP` : '—'}</p></div>;
+  const Plate = ({ r, c, pz }: { r?: ArenaRow; c: string; pz: string }) => <div className="absolute inset-x-0 top-8 text-center leading-tight px-1"><p className="font-black text-[13px] truncate" style={{ color: c }}>{label(r)}</p><p className="text-[11px] font-extrabold opacity-90" style={{ color: c }}>{r ? `${r.score} XP` : '—'}</p><p className="text-[11px] font-black" style={{ color: c }}>💰 {pz}</p></div>;
   const ring = (r?: ArenaRow) => (r?.me ? 'drop-shadow(0 0 6px #FFE08A)' : undefined);
   return (
     <div className="arena" style={{ height: 372 }}>
@@ -32,9 +32,9 @@ export function Arena({ top, hide }: { top: ArenaRow[]; hide: boolean }) {
       <p className="absolute top-3 inset-x-0 text-center text-white/90 font-black tracking-wide text-sm">⚔️ ĐẤU TRƯỜNG TRI THỨC ⚔️</p>
       {/* bục */}
       <div className="absolute bottom-0 inset-x-3 flex items-end justify-center gap-1.5">
-        <div className="relative w-[31%] rounded-t-2xl" style={{ height: 90, background: 'linear-gradient(180deg,#E3E8EE,#9AA6B2)' }}><b className="absolute -top-0 inset-x-0 text-center text-2xl font-black text-white/90" style={{ textShadow: '0 1px 2px #0006' }}>2</b><Plate r={r2} c="#2b3640" /></div>
-        <div className="relative w-[34%] rounded-t-2xl" style={{ height: 124, background: 'linear-gradient(180deg,#FFE08A,#E5A800)' }}><b className="absolute top-0 inset-x-0 text-center text-3xl font-black text-white" style={{ textShadow: '0 1px 2px #0006' }}>1</b><Plate r={r1} c="#5a3b00" /></div>
-        <div className="relative w-[31%] rounded-t-2xl" style={{ height: 72, background: 'linear-gradient(180deg,#E8B07C,#B26B33)' }}><b className="absolute top-0 inset-x-0 text-center text-xl font-black text-white/90" style={{ textShadow: '0 1px 2px #0006' }}>3</b><Plate r={r3} c="#fff" /></div>
+        <div className="relative w-[31%] rounded-t-2xl" style={{ height: 90, background: 'linear-gradient(180deg,#E3E8EE,#9AA6B2)' }}><b className="absolute -top-0 inset-x-0 text-center text-2xl font-black text-white/90" style={{ textShadow: '0 1px 2px #0006' }}>2</b><Plate r={r2} c="#2b3640" pz="300K" /></div>
+        <div className="relative w-[34%] rounded-t-2xl" style={{ height: 124, background: 'linear-gradient(180deg,#FFE08A,#E5A800)' }}><b className="absolute top-0 inset-x-0 text-center text-3xl font-black text-white" style={{ textShadow: '0 1px 2px #0006' }}>1</b><Plate r={r1} c="#5a3b00" pz="500K" /></div>
+        <div className="relative w-[31%] rounded-t-2xl" style={{ height: 72, background: 'linear-gradient(180deg,#E8B07C,#B26B33)' }}><b className="absolute top-0 inset-x-0 text-center text-xl font-black text-white/90" style={{ textShadow: '0 1px 2px #0006' }}>3</b><Plate r={r3} c="#fff" pz="200K" /></div>
       </div>
       {/* nhân vật đứng trên bục */}
       <div className="absolute inset-x-3 bottom-0 flex items-end justify-center gap-1.5 pointer-events-none">
@@ -44,7 +44,7 @@ export function Arena({ top, hide }: { top: ArenaRow[]; hide: boolean }) {
       </div>
       {r2 && <Pow t="BỤP!" c="#E8453C" x="30%" y="38%" d={0.9} />}
       {r3 && <Pow t="CHÁT!" c="#F29A2E" x="58%" y="44%" d={2.5} />}
-      <p className="absolute bottom-1 inset-x-0 text-center text-[11px] font-bold text-white/70 hidden">Hạng 1 nhận thưởng cuối tháng</p>
+      <p className="absolute bottom-1 inset-x-0 text-center text-[11px] font-bold text-white/70 hidden">Thưởng cuối tháng: 500K · 300K · 200K</p>
     </div>
   );
 }

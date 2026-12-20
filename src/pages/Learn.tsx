@@ -17,6 +17,7 @@ export default function Learn() {
   return (
     <Shell bare>
       <div className="flex items-start justify-between pt-4"><div><p className="eyebrow">Hành Tinh Xanh Academy</p><h1 className="text-[34px] font-black text-g-d leading-tight">Học cùng vườn</h1></div><Link to="/profile"><Avatar size={56} /></Link></div>
+      {s.live && <div className="rounded-2xl p-3 border border-[#F0D9A8] bg-[#FFF6DD] space-y-1"><p className="text-[11px] font-extrabold tracking-wider text-[#8a5a00]">CẬP NHẬT {s.live.date.split('-').reverse().join('/')} · ĐÚNG THỜI VỤ</p>{s.live.headline && <p className="font-black text-g-d text-sm">{s.live.headline}</p>}{s.live.season && <p className="text-xs font-semibold text-gray-700">🌱 {s.live.season.stage}: {s.live.season.focus}</p>}{s.live.season?.weather && <p className="text-xs text-gray-600">⛅ {s.live.season.weather}</p>}{s.live.season?.combo && <p className="text-xs text-gray-600">🧺 Combo hợp mùa: <b>{s.live.season.combo}</b></p>}</div>}
       <div className="rounded-3xl p-4 border border-[#D5E8C6]" style={{ background: 'linear-gradient(180deg,#EEF6E4,#E6F1DA)' }}>
         <div className="flex items-center gap-3"><span className="pill bg-white/70 text-g-d"><Ic n="spark" s={18} />Cấp {lv.level}</span><span className="text-xl font-black text-g-d">Tiếp tục hành trình</span></div>
         <div className="xpbar mt-3"><i style={{ width: `${pctXp}%` }} /></div>

@@ -8,7 +8,7 @@ import { Arena, Climb } from './RankArena';
 const Face = ({ a, p, m }: { a?: number[]; p?: string; m?: string }) => <span className="inline-block rounded-full overflow-hidden border-2 border-g-l/60 shrink-0 bg-[#E8F3DE]">{isAvatar(a) ? <Hero cfg={a} photo={p} meta={m} face size={36} /> : <span className="block w-9 h-9" />}</span>;
 
 type Row = { name: string; team: string; score: number; okDays: number; missed: number; eligible: boolean; me: boolean; avatar?: number[]; photo?: string; meta?: string };
-const PRIZE = '500.000đ';
+const PRIZES = ['500.000đ', '300.000đ', '200.000đ'];
 const DEMO: Row[] = [
   { name: 'Thu Hà (mẫu)', team: 'Kinh doanh', score: 820, okDays: 12, missed: 0, eligible: true, me: false, avatar: [0, 2, 1, 4, 3, 1, 1, 1, 1, 2] },
   { name: 'Quốc Bảo (mẫu)', team: 'Kỹ thuật', score: 790, okDays: 12, missed: 0, eligible: true, me: false, avatar: [2, 0, 0, 0, 1, 0, 2, 3, 2, 1] },
@@ -39,7 +39,7 @@ export default function Rank() {
   useEffect(() => { if (!s.token) return; const id = setTimeout(() => api('/api/leaderboard', s.token).then((r) => r.json()).then((d) => setRows(d.rows)).catch(() => setErr(true)), 800); return () => clearTimeout(id); }, [s.token, srv?.score, srv?.day?.xp]);
   if (!s.token) return (
     <Shell bare><div className="pt-4"><p className="eyebrow">Giải đấu tháng</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
-      <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}><span className="text-5xl">🏆</span><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE}</p></div></div>
+      <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}><span className="text-5xl">🏆</span><div><p className="text-sm font-extrabold text-[#8a6410]">Thưởng cuối tháng</p><p className="text-lg font-black text-[#7a5200] leading-snug">🥇 500.000đ · 🥈 300.000đ · 🥉 200.000đ</p></div></div>
       <Arena top={DEMO.slice(0, 3)} hide={false} />
       <Climb rows={DEMO} hide={false} offcut={false} />
       <p className="text-center text-xs font-bold text-gray-500">Hình minh họa với dữ liệu mẫu. Khi đăng nhập, đấu trường dùng nhân vật thật của đồng nghiệp.</p>
@@ -53,7 +53,7 @@ export default function Rank() {
     <Shell bare>
       <div className="pt-4"><p className="eyebrow">Giải đấu tháng {srv?.month.slice(5)}/{srv?.month.slice(0, 4)}</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
       <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}>
-        <MyHero act="idle" mood={ok ? 'proud' : 'cool'} size={52} /><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE} 🏆</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn.</p></div>
+        <MyHero act="idle" mood={ok ? 'proud' : 'cool'} size={52} /><div><p className="text-lg font-black text-[#7a5200] leading-snug">🥇 500K · 🥈 300K · 🥉 200K cuối tháng 🏆</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn.</p></div>
       </div>
       {rows && <Arena top={eligible.slice(0, 3)} hide={!!s.settings.hideRank} />}
       {rows && <Climb rows={eligible} hide={!!s.settings.hideRank} offcut={!!srv && srv.missed > 0} />}
@@ -68,7 +68,7 @@ export default function Rank() {
         <div className="flex items-center justify-between"><b className="text-xl text-g-d">Lịch tháng này</b><span className="font-bold text-gray-500">{srv?.ok ?? 0} ngày đủ</span></div>
         <div className="grid grid-cols-7 gap-1.5">{Array.from({ length: dim }, (_, i) => <div key={i} className={`aspect-square rounded-xl flex items-center justify-center text-sm font-extrabold ${cellCls(cal[i + 1])}`}>{i + 1}</div>)}</div>
         <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold text-gray-500"><span><i className="inline-block w-3 h-3 rounded bg-g mr-1" />Đủ</span><span><i className="inline-block w-3 h-3 rounded bg-[#F6E4DF] mr-1" />Bỏ lỡ</span><span><i className="inline-block w-3 h-3 rounded bg-[#E7EEF5] mr-1" />Nghỉ / phép</span></div>
-        <p className="text-sm font-bold">{!srv ? '' : srv.missed === 0 ? <span className="text-g-d">Bạn đang đủ điều kiện nhận thưởng. Điểm tháng: {srv.score} XP{myRank >= 0 ? ` · hạng ${myRank + 1}` : ''}</span> : <span className="text-coral">Bạn đã bỏ lỡ {srv.missed} ngày nên không còn điều kiện nhận thưởng tháng này. Nếu có lý do chính đáng, nhờ quản lý ghi nhận ngày nghỉ phép.</span>}</p>
+        <p className="text-sm font-bold">{!srv ? '' : srv.missed === 0 ? <span className="text-g-d">Bạn đang đủ điều kiện nhận thưởng. Điểm tháng: {srv.score} XP{myRank >= 0 ? ` · hạng ${myRank + 1}${myRank < 3 ? ` · dự kiến nhận ${PRIZES[myRank]}` : ''}` : ''}</span> : <span className="text-coral">Bạn đã bỏ lỡ {srv.missed} ngày nên không còn điều kiện nhận thưởng tháng này. Nếu có lý do chính đáng, nhờ quản lý ghi nhận ngày nghỉ phép.</span>}</p>
       </div>
       <div className="card space-y-2">
         <b className="text-xl text-g-d">Bảng xếp hạng nhân viên</b>

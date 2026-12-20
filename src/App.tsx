@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { loadLive } from './live';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useStore } from './store';
 import Login from './pages/Login';
@@ -27,6 +28,7 @@ import Admin from './pages/Admin';
 export default function App() {
   const onboarded = useStore((s) => s.onboarded); const rollover = useStore((s) => s.rollover);
   useSync();
+  useEffect(() => { loadLive(); const i = setInterval(loadLive, 30 * 60000); return () => clearInterval(i); }, []);
   useEffect(() => { rollover(); const i = setInterval(rollover, 60000); return () => clearInterval(i); }, [rollover]);
   const loggedIn = useStore((s) => s.loggedIn);
   if (!loggedIn) return <Login />;

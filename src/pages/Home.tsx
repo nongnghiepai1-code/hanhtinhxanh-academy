@@ -28,7 +28,7 @@ export default function Home() {
       {(() => { const d = s.token ? s.srv?.day : s.dayLog[today()]; const ok = !!(d && d.in && d.quiz && d.learn) || !!s.srv?.offToday; return (
         <div className={`rounded-3xl p-4 flex items-center gap-3 border ${ok ? 'border-[#D5E8C6] bg-[#E8F3DE]' : 'border-[#F0DDA0] bg-[#FFF0CC]'}`}>
           <span className="text-4xl">{ok ? '✅' : '🏆'}</span>
-          <div className="flex-1 min-w-0"><p className="font-black text-g-d leading-tight">{s.srv?.offToday ? 'Hôm nay là ngày nghỉ của bạn' : ok ? 'Hôm nay đã được tính điểm' : 'Điểm danh + quiz + 1 module mới được tính điểm'}</p><p className="text-sm font-semibold text-gray-600">Hạng 1 cuối tháng thưởng 500.000đ</p></div>
+          <div className="flex-1 min-w-0"><p className="font-black text-g-d leading-tight">{s.srv?.offToday ? 'Hôm nay là ngày nghỉ của bạn' : ok ? 'Hôm nay đã được tính điểm' : 'Điểm danh + quiz + 1 module mới được tính điểm'}</p><p className="text-sm font-semibold text-gray-600">Cuối tháng: hạng 1 thưởng 500K, hạng 2 thưởng 300K, hạng 3 thưởng 200K</p></div>
           {!d?.in ? <button className="btn-p !px-4 !py-2.5" onClick={() => s.checkIn()}>Điểm danh</button> : <Link to="/rank" className="btn-s !px-4 !py-2.5">Xếp hạng</Link>}
         </div>); })()}
       <div className="flex items-baseline justify-between pt-1"><h3 className="text-2xl font-black text-g-d">Nhiệm vụ hôm nay</h3><span className="font-bold text-gray-500">{doneN}/3</span></div>

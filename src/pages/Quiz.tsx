@@ -11,7 +11,7 @@ function pick(all: Question[], mastery: Record<string, number>, wrong: string[],
   let pool = topic ? all.filter((q) => q.topic === topic) : all;
   if (topic && pool.length < 5) pool = all;
   const n = topic ? 3 : 5;
-  const score = (q: Question) => (mastery[q.topic] ?? 50) + (wrong.includes(q.id) ? -40 : 0) + Math.random() * 40;
+  const score = (q: Question) => (mastery[q.topic] ?? 50) + (wrong.includes(q.id) ? -40 : 0) + (q.id.startsWith('L-') ? -30 : 0) + Math.random() * 40;
   const sorted = [...pool].sort((a, b) => score(a) - score(b));
   return shuffle(sorted.slice(0, Math.min(n + 3, sorted.length))).slice(0, n);
 }

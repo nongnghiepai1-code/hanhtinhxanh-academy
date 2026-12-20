@@ -83,9 +83,23 @@ export default {
         rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || b.okDays - a.okDays);
         return json({ rows });
       }
+      // ---- nội dung học cập nhật hằng ngày (công khai, chỉ đọc) ----
+      if (p === '/api/content' && req.method === 'GET') {
+        const c = await env.LB.get('content:daily'); return new Response(c || '{}', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } });
+      }
       // ---- quản trị (khoá admin) ----
       if (p.startsWith('/api/admin/')) {
         if (!isAdmin(req, env)) return json({ error: 'Khoá quản trị không đúng.' }, 403);
+        if (p === '/api/admin/content' && req.method === 'POST') {
+          const c = (await req.json()) as any; const t = (x: unknown, n: number) => String(x ?? '').slice(0, n);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.date))) return json({ error: 'date không hợp lệ' }, 400);
+          const qs = (Array.isArray(c.questions) ? c.questions : []).slice(0, 40).filter((q: any) => q && Array.isArray(q.options) && q.options.length === 4 && Number.isInteger(q.a) && q.a >= 0 && q.a < 4 && q.stem).map((q: any, i: number) => ({ id: `L-${c.date}-${i + 1}`, topic: ['product', 'stage', 'sales', 'taboo', 'season', 'pricing', 'company'].includes(q.topic) ? q.topic : 'season', crop: ['coffee', 'durian', 'pepper', 'all'].includes(q.crop) ? q.crop : 'all', d: Math.min(3, Math.max(1, Number(q.d) || 1)), stem: t(q.stem, 300), options: q.options.map((o: unknown) => t(o, 200)), a: q.a, exp: t(q.exp, 400), status: 'published' }));
+          const news = (Array.isArray(c.news) ? c.news : []).slice(0, 6).filter((n: any) => n && n.title && Array.isArray(n.body) && Array.isArray(n.qs)).map((n: any, i: number) => ({ id: `ln-${c.date}-${i + 1}`, title: t(n.title, 140), src: t(n.src, 160), body: n.body.slice(0, 6).map((b: unknown) => t(b, 400)), qs: n.qs.slice(0, 3).filter((x: any) => Array.isArray(x.o) && x.o.length >= 2 && Number.isInteger(x.a)).map((x: any) => ({ s: t(x.s, 240), o: x.o.slice(0, 4).map((o: unknown) => t(o, 160)), a: x.a, e: t(x.e, 300) })) }));
+          if (!qs.length && !news.length) return json({ error: 'không có nội dung hợp lệ' }, 400);
+          const season = c.season && typeof c.season === 'object' ? { stage: t(c.season.stage, 120), focus: t(c.season.focus, 400), combo: t(c.season.combo, 120), weather: t(c.season.weather, 300) } : null;
+          const out = { date: c.date, updatedAt: new Date().toISOString(), headline: t(c.headline, 200), season, tips: (Array.isArray(c.tips) ? c.tips : []).slice(0, 5).map((x: unknown) => t(x, 240)), questions: qs, news };
+          await env.LB.put('content:daily', JSON.stringify(out)); return json({ ok: true, questions: qs.length, news: news.length });
+        }
         if (p === '/api/admin/employees' && req.method === 'GET') {
           const list = await env.LB.list({ prefix: 'emp:' });
           const emps = await Promise.all(list.keys.map(async (k) => { const e = (await env.LB.get(k.name, 'json')) as Emp; const s = await status(env, e); return { ...pub(e), todayDate: s.today, offToday: s.offToday, day: s.day, ok: s.ok, missed: s.missed, score: s.score }; }));

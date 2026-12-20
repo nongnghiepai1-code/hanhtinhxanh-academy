@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shell } from '../ui';
-import { Hero, Act, Mood, MOODS, Avatar, SKINS, HAIRS, HAIR_COLORS, HATS, SHIRTS, ACCS, OUTFITS, PANTS, SHOES, TOOLS, clampA, randomAvatar } from '../hero';
+import { Hero, Act, Mood, MOODS, Avatar, SKINS, HAIRS, HAIR_COLORS, HATS, SHIRTS, ACCS, OUTFITS, PANTS, SHOES, TOOLS, GENDERS, BOTTOMS, clampA, randomAvatar } from '../hero';
 import { useStore } from '../store';
 import { cutFace } from '../facecut';
 
@@ -49,6 +49,7 @@ export default function AvatarEditor() {
       <div className="flex gap-2 overflow-x-auto pb-1">{TABS.map((t, i) => <button key={t} onClick={() => { setTab(i); setMood(TAB_MOOD[i]); react('wow'); }} className={`pill shrink-0 ${tab === i ? 'bg-g text-white' : 'bg-white text-g-d border border-[#E7E3CF]'}`}>{t}</button>)}</div>
       <div className="card space-y-4">
         {tab === 0 && <>
+          <Sec t="Giới tính nhân vật"><Chips items={GENDERS} v={a[10]} set={(i) => up(10, i)} /></Sec>
           <Sec t="Ảnh mặt của bạn"><div className="flex items-center gap-3">{photo ? <img src={photo} alt="" className="w-20 h-20 rounded-full object-contain bg-[#E8F3DE] border-4 border-white shadow" /> : <span className="w-20 h-20 rounded-full bg-[#E8F3DE] flex items-center justify-center text-3xl">🙂</span>}
             <div className="space-y-2"><label className="btn-p !py-2.5 !px-4 cursor-pointer inline-flex">📷 Chụp / chọn ảnh<input type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
               {photo && <button className="btn-s !py-2 !px-4 block" onClick={() => setPhoto('')}>Dùng mặt hoạt hình</button>}</div></div>
@@ -59,7 +60,7 @@ export default function AvatarEditor() {
           {!photo && <Sec t="Màu tóc"><div className="flex gap-2">{HAIR_COLORS.map((c, i) => <Sw key={c} c={c} on={a[2] === i} onClick={() => up(2, i)} />)}</div></Sec>}
           <Sec t="Phụ kiện mặt và cổ"><Chips items={ACCS} v={a[5]} set={(i) => up(5, i)} /></Sec></>}
         {tab === 1 && <Sec t="Mũ / khăn đội đầu"><Chips items={HATS} v={a[3]} set={(i) => up(3, i)} /></Sec>}
-        {tab === 2 && <><Sec t="Kiểu trang phục"><Chips items={OUTFITS} v={a[6]} set={(i) => up(6, i)} /></Sec><Sec t="Màu áo"><div className="flex gap-2 flex-wrap">{SHIRTS.map((c, i) => <Sw key={c} c={c} on={a[4] === i} onClick={() => up(4, i)} />)}</div></Sec><Sec t="Màu quần"><div className="flex gap-2 flex-wrap">{PANTS.map((c, i) => <Sw key={c} c={c} on={a[7] === i} onClick={() => up(7, i)} />)}</div></Sec></>}
+        {tab === 2 && <><Sec t="Kiểu trang phục"><Chips items={OUTFITS} v={a[6]} set={(i) => up(6, i)} /></Sec><Sec t="Màu áo"><div className="flex gap-2 flex-wrap">{SHIRTS.map((c, i) => <Sw key={c} c={c} on={a[4] === i} onClick={() => up(4, i)} />)}</div></Sec><Sec t="Quần / váy"><Chips items={BOTTOMS} v={a[11]} set={(i) => up(11, i)} /></Sec><Sec t="Màu quần / váy"><div className="flex gap-2 flex-wrap">{PANTS.map((c, i) => <Sw key={c} c={c} on={a[7] === i} onClick={() => up(7, i)} />)}</div></Sec></>}
         {tab === 3 && <Sec t="Giày dép"><Chips items={SHOES} v={a[8]} set={(i) => up(8, i)} /></Sec>}
         {tab === 4 && <Sec t="Dụng cụ cầm tay"><Chips items={TOOLS} v={a[9]} set={(i) => up(9, i)} /></Sec>}
       </div>

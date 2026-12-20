@@ -66,7 +66,7 @@ export default {
         const b = (await req.json()) as { today?: Partial<Day>; total?: number; avatar?: number[]; photo?: string; meta?: string };
         if (typeof b.meta === 'string') { if (/^#[0-9a-f]{6}\|#[0-9a-f]{6}\|[01]$/.test(b.meta)) e.meta = b.meta; else if (b.meta === '') delete e.meta; }
         if (typeof b.photo === 'string') { if (b.photo === '') delete e.photo; else if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.photo) && b.photo.length < 48000) e.photo = b.photo; }
-        if (Array.isArray(b.avatar) && b.avatar.length >= 6 && b.avatar.length <= 10 && b.avatar.every((x) => Number.isInteger(x) && x >= 0 && x < 10)) e.avatar = b.avatar;
+        if (Array.isArray(b.avatar) && b.avatar.length >= 6 && b.avatar.length <= 12 && b.avatar.every((x) => Number.isInteger(x) && x >= 0 && x < 10)) e.avatar = b.avatar;
         const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
         const prev = rec.days[today] || emptyDay(); const total = Math.max(0, Math.floor(Number(b.total) || 0));
         const delta = e.lastTotal == null ? 0 : Math.max(0, total - e.lastTotal);

@@ -143,3 +143,32 @@ body { background: #FFF9EF; font-family: 'Nunito', system-ui, sans-serif; color:
 @keyframes lungeL{0%,30%,100%{transform:translateX(0)}12%{transform:translateX(-14px)}}
 @keyframes powPop{0%,10%{opacity:0;transform:scale(.3) rotate(-10deg)}16%{opacity:1;transform:scale(1.15) rotate(6deg)}36%{opacity:1;transform:scale(1) rotate(0)}46%,100%{opacity:0;transform:scale(1.25)}}
 .slope-me{transition:left .8s ease,bottom .8s ease}
+
+/* Cảm xúc mở rộng */
+.spin{animation:spinA 1.1s linear infinite}
+.flow{stroke-dasharray:14 6;animation:flowDown .7s linear infinite}.flow.f2{animation-delay:.2s}
+.joy{animation:joyFly .8s ease-out infinite}.joy.j2{animation-delay:.25s}
+.cape{transform-origin:50% 25%;transform-box:fill-box;animation:capeFlap .5s ease-in-out infinite alternate}
+.flagc{animation:flagWave .5s ease-in-out infinite alternate;transform-origin:73px 65px;transform-box:view-box}
+.prop-trophy .hero-armR{transform-origin:73px 90px}
+.hero-idle.mood-laugh .hero-body,.hero-idle.mood-laugh .hero-headwrap{animation:laughShake .22s ease-in-out infinite alternate}
+.hero-idle.mood-laugh .hero-armL{transform:rotate(-26deg)}.hero-idle.mood-laugh .hero-armR{transform:rotate(26deg)}
+.hero-idle.mood-cry .hero-headwrap{animation:sobHead .5s ease-in-out infinite alternate}
+.hero-idle.mood-cry .hero-armL{transform:rotate(-14deg)}.hero-idle.mood-cry .hero-armR{transform:rotate(14deg)}
+.hero-idle.mood-silly .hero-headwrap{animation:sillyTilt .5s ease-in-out infinite alternate}
+.hero-idle.mood-silly .hero-armL{animation:wave .3s ease-in-out infinite alternate}.hero-idle.mood-silly .hero-armR{animation:wave .3s ease-in-out infinite alternate-reverse}
+.hero-idle.mood-dizzy .hero-headwrap{animation:dizzyHead 1.2s ease-in-out infinite}.hero-idle.mood-dizzy .hero-body{animation:dizzyBody 1.2s ease-in-out infinite}
+.hero-idle.mood-relief .hero-armR{transform:rotate(58deg)}.hero-idle.mood-relief .hero-headwrap{animation:slump 2.4s ease-in-out infinite alternate}
+.hero-idle.mood-shock .hero-armL{transform:rotate(138deg)}.hero-idle.mood-shock .hero-armR{transform:rotate(-138deg)}
+.hero-idle.mood-shock .hero-headwrap,.hero-idle.mood-shock .hero-body{animation:shockJolt .18s linear infinite alternate}
+@keyframes spinA{to{transform:rotate(360deg)}}
+@keyframes flowDown{to{stroke-dashoffset:-20}}
+@keyframes joyFly{0%{transform:translate(0,0);opacity:1}100%{transform:translate(var(--jx,6px),-8px);opacity:0}}
+@keyframes capeFlap{from{transform:skewX(-5deg) scaleY(1)}to{transform:skewX(6deg) scaleY(1.06)}}
+@keyframes flagWave{from{transform:skewY(-6deg)}to{transform:skewY(7deg)}}
+@keyframes laughShake{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(-2px) rotate(2deg)}}
+@keyframes sobHead{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(3px) rotate(3deg)}}
+@keyframes sillyTilt{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+@keyframes dizzyHead{0%,100%{transform:rotate(-8deg) translateX(-3px)}50%{transform:rotate(8deg) translateX(3px)}}
+@keyframes dizzyBody{0%,100%{transform:translateX(-1.5px)}50%{transform:translateX(1.5px)}}
+@keyframes shockJolt{from{transform:translateX(-.8px)}to{transform:translateX(.8px)}}

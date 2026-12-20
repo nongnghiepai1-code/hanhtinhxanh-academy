@@ -1,4 +1,4 @@
-import { MyHero } from './hero';
+import { MyHero, Celebrate } from './hero';
 import { ReactNode } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router-dom';
 import { useStore } from './store';
@@ -93,6 +93,6 @@ export const Progress = ({ v, max }: { v: number; max: number }) => <div classNa
 export const Segs = ({ n, cur }: { n: number; cur: number }) => <div className="flex gap-2">{Array.from({ length: n }, (_, i) => <div key={i} className={`seg ${i < cur ? 'done' : i === cur ? 'cur' : ''}`} />)}</div>;
 export const Cu = ({ say, mood }: { say: string; mood?: 'happy' | 'sad' | 'cheer' }) => <div className="flex items-end gap-2"><Mascot size={64} mood={mood} /><div className="bg-white rounded-2xl rounded-bl-none p-3 text-sm font-bold shadow-soft flex-1 border border-[#EFE9D6]">{say}</div></div>;
 export const Done = ({ title, lines, to = '/learn', btn = 'Về trung tâm học' }: { title: string; lines: string[]; to?: string; btn?: string }) => (
-  <div className="card text-center space-y-3 pop"><div className="flex justify-center"><Mascot mood="cheer" size={110} /></div><h2 className="text-2xl font-black text-g-d">{title}</h2>{lines.map((l) => <p key={l} className="font-bold">{l}</p>)}<Link to={to} className="btn-p w-full">{btn}</Link></div>
+  <div className="card text-center space-y-3 pop"><Celebrate size={130} /><h2 className="text-2xl font-black text-g-d">{title}</h2>{lines.map((l) => <p key={l} className="font-bold">{l}</p>)}<Link to={to} className="btn-p w-full">{btn}</Link></div>
 );
 export const Ring = ({ pct, size = 48 }: { pct: number; size?: number }) => { const r = size / 2 - 5; const c = 2 * Math.PI * r; return <svg width={size} height={size}><circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#DDE9D2" strokeWidth="5" /><circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#6DBB5E" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(pct / 100) * c} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} /></svg>; };

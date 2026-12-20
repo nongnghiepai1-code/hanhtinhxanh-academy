@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Shell, Done, Mascot } from '../ui';
+import { Shell, Done } from '../ui';
+import { Celebrate } from '../hero';
 import { TABOO_SETS } from '../data';
 import { useStore } from '../store';
 import { guard } from '../game';
@@ -27,7 +28,7 @@ export default function Taboo() {
     <Shell title={set.title} back>
       <div className="flex justify-between items-center"><span className="text-xl">{'❤️'.repeat(Math.max(0, hearts))}{'🖤'.repeat(3 - Math.max(0, hearts))}</span><span className="text-sm font-bold">Còn {bads - found} câu cấm kỵ</span></div>
       <div className="card space-y-2 bg-white">{set.lines.map((l, i) => <button key={i} onClick={() => tap(i)} className={`w-full text-left rounded-xl p-3 border-2 ${seen[i] ? (l.bad ? 'border-coral bg-coral/10' : 'border-gray-300 bg-gray-100') : 'border-g/15 hover:border-g'}`}>{l.t}{seen[i] && <p className="text-xs mt-1 font-semibold">{l.bad ? '🛑 ' : '✅ Câu này ổn. '}{l.why}</p>}</button>)}</div>
-      {fin && (hearts > 0 ? <Done title="Lá chắn pháp lý!" lines={[`Tìm đủ ${bads} câu cấm kỵ`, mistakes === 0 ? 'Hoàn hảo, không sai câu nào' : `Chạm nhầm ${mistakes} lần`]} to="/learn/taboo" btn="Chọn bài khác" /> : <div className="card text-center space-y-2"><Mascot mood="sad" /><p className="font-bold">Hết tim rồi, thử lại nhé!</p><button className="btn-p w-full" onClick={() => setSi(null)}>Thử lại</button></div>)}
+      {fin && (hearts > 0 ? <Done title="Lá chắn pháp lý!" lines={[`Tìm đủ ${bads} câu cấm kỵ`, mistakes === 0 ? 'Hoàn hảo, không sai câu nào' : `Chạm nhầm ${mistakes} lần`]} to="/learn/taboo" btn="Chọn bài khác" /> : <div className="card text-center space-y-2"><Celebrate tone="lose" size={120} /><p className="font-bold">Hết tim rồi, thử lại nhé!</p><button className="btn-p w-full" onClick={() => setSi(null)}>Thử lại</button></div>)}
     </Shell>
   );
 }

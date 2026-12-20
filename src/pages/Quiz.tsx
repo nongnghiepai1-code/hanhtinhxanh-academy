@@ -4,7 +4,7 @@ import { useStore, allQuestions } from '../store';
 import { QUESTIONS, Question, TOPICS, CROPS } from '../data';
 import { shuffle } from '../game';
 import { Shell, Segs, Mascot, Plant } from '../ui';
-import { MyHero } from '../hero';
+import { MyHero, Celebrate } from '../hero';
 import { Ic } from '../icons';
 
 function pick(all: Question[], mastery: Record<string, number>, wrong: string[], topic?: string) {
@@ -47,7 +47,7 @@ export default function Quiz() {
       <Shell bare hideNav>
         <div className="flex items-center pt-2"><button className="iconbtn" onClick={() => nav('/')} aria-label="Đóng"><Ic n="x" /></button></div>
         <div className="text-center space-y-3 pop -mt-8">
-          <div className="relative mx-auto w-56 h-48 flex items-end justify-center gap-1"><img src="/img/trophy.jpg" alt="Cúp" className="w-36 h-36 rounded-[28px] mix-blend-multiply object-cover" /><MyHero act="cheer" mood={ok / qs.length >= 0.5 ? 'proud' : 'sad'} size={84} /></div>
+          <Celebrate tone={ok / qs.length >= 0.5 ? 'win' : 'lose'} size={120} />
           <div className="flex justify-center items-center gap-2 text-amber text-2xl">{Array.from({ length: 5 }, (_, i) => <span key={i} className={i < stars ? '' : 'opacity-30'}>★</span>)}</div>
           <h2 className="text-[32px] leading-tight font-black text-g-d">{path ? `Xong bài ngày ${path}!` : done.counted ? <>Hôm nay vườn đã<br />được chăm đủ!</> : 'Luyện tập xong!'}</h2>
           <span className="pill bg-[#DDEFD3] text-g-d text-lg !px-6 !py-2.5"><Ic n="check" s={20} />{ok}/{qs.length} câu đúng</span>

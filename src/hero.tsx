@@ -43,10 +43,10 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
     </>
   );
   const head = (
-    <g className="hero-head">
+    <g className="hero-head" transform="translate(50 41) scale(1.34) translate(-50 -42)">
       {hairBack}
       {!photo && <><circle cx="26" cy="46" r="4.5" fill={skin} /><circle cx="74" cy="46" r="4.5" fill={skin} /></>}
-      <circle cx="50" cy="42" r="25" fill={skin} />
+      <circle cx="50" cy="42" r="25" fill={skin} /><ellipse cx="42" cy="30" rx="12" ry="7" fill="#fff" opacity=".18" />
       {photo ? <><defs><clipPath id={uid}><circle cx="50" cy="43" r="25" /></clipPath></defs><image href={photo} x="25" y="18" width="50" height="50" preserveAspectRatio="xMidYMid slice" clipPath={`url(#${uid})`} /><circle cx="50" cy="43" r="25" fill="none" stroke="#fff" strokeWidth="2.2" /></> : <>
         {hairFront}
         <circle cx="41" cy="44" r="2.8" fill={dark} /><circle cx="59" cy="44" r="2.8" fill={dark} /><circle cx="42" cy="43" r="1" fill="#fff" /><circle cx="60" cy="43" r="1" fill="#fff" />
@@ -55,7 +55,7 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
       {headTop}
     </g>
   );
-  if (face) return <svg viewBox="12 6 76 70" width={size} height={size}><circle cx="50" cy="42" r="40" fill="#E8F3DE" />{head}</svg>;
+  if (face) return <svg viewBox="8 0 84 80" width={size} height={size}><circle cx="50" cy="41" r="44" fill="#E8F3DE" />{head}</svg>;
   const boots = shoe === 0; const foot = (x: number) => shoe === 0 ? <><rect x={x - 6} y="108" width="12" height="16" rx="3" fill="#2F6B3B" /><rect x={x - 6.5} y="107" width="13" height="4" rx="2" fill="#3d8a4d" /><ellipse cx={x} cy="125" rx="8.5" ry="4.5" fill="#235230" /></>
     : shoe === 1 ? <><ellipse cx={x} cy="125" rx="8.5" ry="3.8" fill="#F29A2E" /><ellipse cx={x} cy="122" rx="5.5" ry="3.4" fill={skin} /><path d={`M${x - 6} 123Q${x} 117 ${x + 6} 123`} stroke="#F29A2E" strokeWidth="2.4" fill="none" /></>
     : shoe === 2 ? <><ellipse cx={x} cy="124" rx="9" ry="5" fill="#fff" stroke="#c9d1d9" strokeWidth="1.2" /><path d={`M${x - 6} 124h12`} stroke={shirt} strokeWidth="2" /></>
@@ -66,23 +66,26 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
       <ellipse cx="50" cy="130" rx="22" ry="4" fill="#000" opacity=".15" />
       {ac === 5 && <rect x="62" y="62" width="16" height="30" rx="6" fill="#8a5a2b" />}
       <g className="hero-body">
-        <g className="hero-legL"><rect x="37" y="98" width="11" height="26" rx="5" fill={pants} />{foot(42)}</g>
-        <g className="hero-legR"><rect x="52" y="98" width="11" height="26" rx="5" fill={pants} />{foot(58)}</g>
-        <g className="hero-armL"><rect x="22" y="68" width="10" height={outfit === 1 ? 20 : 27} rx="5" fill={outfit === 3 ? '#E8E8E8' : shirt} /><circle cx="27" cy="96" r="5" fill={skin} /></g>
-        <rect x="31" y="64" width="38" height="38" rx="12" fill={shirt} />
-        {outfit === 0 && <path d="M44 64L50 72L56 64" fill="#fff" opacity=".85" />}
+        <g className="hero-legL"><rect x="38" y="100" width="11" height="24" rx="5" fill={pants} /><rect x="37.5" y="112" width="12" height="4" rx="2" fill="#fff" opacity=".35" />{foot(42)}</g>
+        <g className="hero-legR"><rect x="51" y="100" width="11" height="24" rx="5" fill={pants} /><rect x="50.5" y="112" width="12" height="4" rx="2" fill="#fff" opacity=".35" />{foot(57)}</g>
+        <g transform="translate(0 7)"><g className="hero-armL"><rect x="22" y="68" width="10" height={outfit === 1 ? 20 : 27} rx="5" fill={outfit === 3 ? '#E8E8E8' : shirt} /><circle cx="27" cy="96" r="5" fill={skin} /></g></g>
+        <g transform="translate(0 7)">
+        <rect x="33" y="64" width="34" height="38" rx="13" fill={shirt} />
+        {outfit === 0 && <g clipPath={`url(#${uid}t)`}><defs><clipPath id={`${uid}t`}><rect x="33" y="64" width="34" height="38" rx="13" /></clipPath></defs>{[72, 80, 88, 96].map((y) => <rect key={y} x="33" y={y} width="34" height="3.6" fill="#FFF3D6" opacity=".92" />)}</g>}
+        
         {outfit === 1 && <><path d="M45 64L50 69L55 64" fill="none" stroke="#fff" strokeWidth="2" /><g fill="#fff">{[74, 82, 90].map((y) => <circle key={y} cx="50" cy={y} r="1.6" />)}</g></>}
         {outfit === 2 && <><path d="M42 64L50 74L58 64" fill="#fff" /><path d="M57 80c5-6 11-4 12 0-4 5-10 6-12 0z" fill="#C5E1A5" /><rect x="35" y="86" width="12" height="10" rx="2.5" fill="#000" opacity=".12" /></>}
         {outfit === 3 && <><rect x="32" y="66" width="36" height="34" rx="11" fill="#FF8A1F" /><rect x="32" y="78" width="36" height="4.5" fill="#E9F2F5" /><rect x="32" y="89" width="36" height="4.5" fill="#E9F2F5" /><path d="M44 64L50 71L56 64" fill="#fff" opacity=".9" /></>}
         {outfit === 4 && <><rect x="36" y="80" width="28" height="22" rx="6" fill={pants} /><path d="M40 80L38 66M60 80L62 66" stroke={pants} strokeWidth="4" strokeLinecap="round" /><rect x="44" y="86" width="12" height="8" rx="2" fill="#000" opacity=".15" /></>}
         {ac === 2 && accessory}
         {ac === 5 && <path d="M38 66L40 90M62 66L60 90" stroke="#8a5a2b" strokeWidth="3" strokeLinecap="round" />}
-        <g className="hero-armR"><rect x="68" y="68" width="10" height={outfit === 1 ? 20 : 27} rx="5" fill={outfit === 3 ? '#E8E8E8' : shirt} /><circle cx="73" cy="96" r="5" fill={skin} />
+        </g>
+        <g transform="translate(0 7)"><g className="hero-armR"><rect x="68" y="68" width="10" height={outfit === 1 ? 20 : 27} rx="5" fill={outfit === 3 ? '#E8E8E8' : shirt} /><circle cx="73" cy="96" r="5" fill={skin} />
           <Tool tool={workTool} />
           {act === 'water' && <g className="hero-can"><path d="M70 92h20v14c0 3-2 5-5 5H75c-3 0-5-2-5-5z" fill="#4FA3D1" stroke="#2c7aa6" strokeWidth="1.5" /><path d="M90 96l12-6v5l-12 7z" fill="#4FA3D1" stroke="#2c7aa6" strokeWidth="1.5" /><path d="M72 92c0-8 16-8 16 0" fill="none" stroke="#2c7aa6" strokeWidth="2" />{[0, 1, 2].map((i) => <circle key={i} className={`drop d${i}`} cx={101 + i * 3} cy="100" r="1.8" fill="#6EC3F0" />)}</g>}
           {act === 'fert' && <g className="hero-can"><path d="M68 88h20l3 24H66z" fill="#C49A6C" stroke="#8a6a43" strokeWidth="1.5" /><path d="M72 98l6-5 6 5-6 5z" fill="#6FA84B" /></g>}
           {act === 'sun' && <g className="hero-can"><circle cx="86" cy="80" r="7" fill="#FFC83D" />{[0, 45, 90, 135, 180, 225, 270, 315].map((d) => <line key={d} x1="86" y1="80" x2={86 + Math.cos((d * Math.PI) / 180) * 12} y2={80 + Math.sin((d * Math.PI) / 180) * 12} stroke="#FFC83D" strokeWidth="2" strokeLinecap="round" />)}</g>}
-        </g>
+        </g></g>
       </g>
       <g className="hero-headwrap">{head}</g>
     </svg>

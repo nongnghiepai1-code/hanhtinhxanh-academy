@@ -61,7 +61,7 @@ export default function AvatarEditor() {
         {tab === 4 && <Sec t="Dụng cụ cầm tay"><Chips items={TOOLS} v={a[9]} set={(i) => up(9, i)} /></Sec>}
       </div>
       <div className="grid grid-cols-2 gap-3"><button className="btn-s" onClick={() => setA(randomAvatar())}>🎲 Ngẫu nhiên</button><button className="btn-p" onClick={() => { s.setAvatar(a); s.setFace(photo, share, meta); s.toast('Đã lưu nhân vật của bạn!'); nav('/'); }}>Lưu nhân vật</button></div>
-      {src && <Cropper src={src} onCancel={() => setSrc('')} onDone={async (c) => { const r = await cutFace(c); setPhoto(r.url); setMeta(r.skin + '|' + r.hair); setSrc(''); }} />}
+      {src && <Cropper src={src} onCancel={() => setSrc('')} onDone={async (c) => { const r = await cutFace(c); setPhoto(r.url); setMeta(r.skin + '|' + r.hair + '|' + (r.full ? '1' : '0')); setSrc(''); }} />}
     </Shell>
   );
 }

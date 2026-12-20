@@ -13,7 +13,7 @@ function Tool({ tool }: { tool: number }) {
 }
 
 export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false, photo, meta }: { cfg: Avatar; act?: Act; size?: number; flip?: boolean; face?: boolean; photo?: string; meta?: string }) {
-  const a = clampA(cfg); const [sk, h, hc, ht, sh, ac, outfit, pn, shoe, tool] = a; const [mSkin, mHair] = (meta || '').split('|'); const skin = photo && mSkin ? mSkin : SKINS[sk], hair = photo && mHair ? mHair : HAIR_COLORS[hc], shirt = SHIRTS[sh], pants = PANTS[pn];
+  const a = clampA(cfg); const [sk, h, hc, ht, sh, ac, outfit, pn, shoe, tool] = a; const [mSkin, mHair, mFull] = (meta || '').split('|'); const full = !!photo && mFull === '1'; const skin = photo && mSkin ? mSkin : SKINS[sk], hair = photo && mHair ? mHair : HAIR_COLORS[hc], shirt = SHIRTS[sh], pants = PANTS[pn];
   const dark = '#3b2a1e'; const uid = 'c' + useId().replace(/\W/g, '');
   const showHair = !photo;
   const photoHair = <g fill={hair}>{h === 5 ? <path d="M26 28C28 14 72 14 74 28C66 22 34 22 26 28Z" /> : <path d="M22 40C10 -12 90 -12 78 40C73 27 62 16 50 16C38 16 27 27 22 40Z" />}{h === 3 && <circle cx="50" cy="8" r="9" />}{h === 4 && [[30, 16], [40, 10], [50, 8], [60, 10], [70, 16]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="7" />)}</g>;
@@ -41,7 +41,7 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
     null][ac];
   const headTop = (
     <>
-      {accessory && ac !== 2 ? accessory : null}{hat}
+      {accessory && ac !== 2 ? accessory : null}{full ? <g transform="translate(0 -10)">{hat}</g> : hat}
     </>
   );
   const head = (
@@ -50,7 +50,7 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
       {photo && null}
       {!photo && <><circle cx="26" cy="46" r="4.5" fill={skin} /><circle cx="74" cy="46" r="4.5" fill={skin} /></>}
       {!photo && <><circle cx="50" cy="42" r="25" fill={skin} /><ellipse cx="42" cy="30" rx="12" ry="7" fill="#fff" opacity=".18" /></>}
-      {photo ? <>{photoBack}<image href={photo} x="17" y="9" width="66" height="61" preserveAspectRatio="xMidYMax meet" />{photoHair}</> : <>
+      {photo ? <>{!full && photoBack}<image href={photo} x={full ? 8 : 17} y={full ? 1 : 9} width={full ? 84 : 66} height={full ? 69 : 61} preserveAspectRatio="xMidYMax meet" />{!full && photoHair}</> : <>
         {hairFront}
         <circle cx="41" cy="44" r="2.8" fill={dark} /><circle cx="59" cy="44" r="2.8" fill={dark} /><circle cx="42" cy="43" r="1" fill="#fff" /><circle cx="60" cy="43" r="1" fill="#fff" />
         <ellipse cx="35" cy="52" rx="4" ry="2.6" fill="#FF9AA2" opacity=".55" /><ellipse cx="65" cy="52" rx="4" ry="2.6" fill="#FF9AA2" opacity=".55" />

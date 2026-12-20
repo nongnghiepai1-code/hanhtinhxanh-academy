@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { Shell, Mascot } from '../ui';
+import { Shell, Mascot, Avatar } from '../ui';
 import { Ic } from '../icons';
 import { useNavigate } from 'react-router-dom';
 import { NPCS } from '../data';
@@ -75,7 +75,7 @@ export default function Roleplay() {
       <div className="space-y-4">{msgs.map((m, i) => m.who === 'npc' ? (
         <div key={i} className="flex items-end gap-2"><div className="shrink-0">{i >= 0 && av(ni)}</div><div><div className="bg-white border border-[#EFE9D6] rounded-3xl rounded-bl-lg px-4 py-3 text-lg max-w-[300px] shadow-sm">{m.t}</div><span className="text-xs text-gray-400 font-semibold ml-1">{m.at}</span></div></div>
       ) : (
-        <div key={i} className="flex flex-col items-end"><div className="bg-g text-white rounded-3xl rounded-br-lg px-4 py-3 text-lg max-w-[300px] shadow-sm" style={{ boxShadow: '0 3px 0 #1B5E20' }}>{m.t}</div><span className="text-xs text-gray-400 font-semibold mr-1">{m.at} · ✓✓</span></div>))}
+        <div key={i} className="flex items-end justify-end gap-2"><div className="flex flex-col items-end"><div className="bg-g text-white rounded-3xl rounded-br-lg px-4 py-3 text-lg max-w-[300px] shadow-sm" style={{ boxShadow: '0 3px 0 #1B5E20' }}>{m.t}</div><span className="text-xs text-gray-400 font-semibold mr-1">{m.at} · ✓✓</span></div><span className="shrink-0"><Avatar size={48} /></span></div>))}
         {typing && <div className="text-sm text-gray-400 font-semibold">{npc.name} đang gõ…</div>}<div ref={end} /></div>
       <div className="rounded-3xl p-4 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}><p className="font-black text-[#7a5200] flex items-center gap-2"><Ic n="bulb" s={22} />Gợi ý từ Cu Xanh</p><p className="font-semibold text-[#8a6410] mt-1">{HINTS[Math.min(turn, 2) % 3]}</p></div>
       {turn >= 2 && <button className="btn-s w-full" onClick={() => finish(msgs)}>Kết thúc và chấm điểm</button>}

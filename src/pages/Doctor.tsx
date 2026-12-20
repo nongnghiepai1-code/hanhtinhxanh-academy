@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Shell, Done, Plant, Mascot, Segs } from '../ui';
+import { MyHero } from '../hero';
 import { Ic } from '../icons';
 import { DOCTORS } from '../data';
 import { useStore } from '../store';
@@ -29,7 +30,7 @@ export default function Doctor() {
       <div className="rounded-[28px] border border-[#F0E6C4] relative flex items-center justify-center h-[250px] overflow-hidden" style={{ background: '#FFF6D8' }}>
         {d.id === 'd1' ? <img src="/img/coffee-yellow.jpg" alt={d.title} className="h-60 object-contain mix-blend-multiply" /> : <Plant crop={d.crop} stage={3} thirst size={210} />}
         <span className="absolute top-3 left-3 w-12 h-12 rounded-2xl bg-white shadow flex items-center justify-center text-g-d"><Ic n="search" s={26} /></span>
-        <span className="absolute bottom-2 right-2"><Mascot size={72} /></span>
+        <span className="absolute bottom-2 right-2"><MyHero act={fb ? "cheer" : "idle"} size={56} /></span>
       </div>
       <h2 className="text-[32px] leading-[1.15] font-black text-g-d">{d.title}</h2>
       <p className="text-lg font-extrabold">{pr.ask}</p>

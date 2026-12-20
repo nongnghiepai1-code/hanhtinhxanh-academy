@@ -56,3 +56,6 @@ body { background: #FFF9EF; font-family: 'Nunito', system-ui, sans-serif; color:
 @keyframes cheerR{from{transform:rotate(-150deg)}to{transform:rotate(-190deg)}}
 @keyframes hop{from{transform:translateY(0)}to{transform:translateY(-6px)}}
 .reduce .hero *{animation:none!important}
+.hero-dig .hero-armR{transform-origin:50% 5%;animation:digSwing .7s ease-in infinite alternate}
+.hero-harvest .hero-armR{transform-origin:50% 5%;animation:armUp .9s ease-in-out infinite alternate}
+@keyframes digSwing{from{transform:rotate(-70deg)}to{transform:rotate(15deg)}}

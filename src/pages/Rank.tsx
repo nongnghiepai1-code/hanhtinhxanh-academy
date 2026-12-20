@@ -3,17 +3,17 @@ import { Link } from 'react-router-dom';
 import { Shell } from '../ui';
 import { Ic } from '../icons';
 import { useStore } from '../store';
-import { Hero, isAvatar } from '../hero';
-const Face = ({ a }: { a?: number[] }) => <span className="inline-block rounded-full overflow-hidden border-2 border-g-l/60 shrink-0 bg-[#E8F3DE]">{isAvatar(a) ? <Hero cfg={a} face size={36} /> : <span className="block w-9 h-9" />}</span>;
+import { Hero, MyHero, isAvatar } from '../hero';
+const Face = ({ a, p }: { a?: number[]; p?: string }) => <span className="inline-block rounded-full overflow-hidden border-2 border-g-l/60 shrink-0 bg-[#E8F3DE]">{isAvatar(a) ? <Hero cfg={a} photo={p} face size={36} /> : <span className="block w-9 h-9" />}</span>;
 
-type Row = { name: string; team: string; score: number; okDays: number; missed: number; eligible: boolean; me: boolean; avatar?: number[] };
+type Row = { name: string; team: string; score: number; okDays: number; missed: number; eligible: boolean; me: boolean; avatar?: number[]; photo?: string };
 const PRIZE = '500.000đ';
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const api = (path: string, token: string, body?: unknown) => fetch(path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
 
 // Gửi tiến độ lên máy chủ mỗi khi có thay đổi; máy chủ trả lại trạng thái "ngày học" theo ca.
 export function useSync() {
-  const token = useStore((s) => s.token); const setSrv = useStore((s) => s.setSrv); const dayLog = useStore((s) => s.dayLog); const xp = useStore((s) => s.xp); const logout = useStore((s) => s.logout); const avatar = useStore((s) => s.avatar);
+  const token = useStore((s) => s.token); const setSrv = useStore((s) => s.setSrv); const dayLog = useStore((s) => s.dayLog); const xp = useStore((s) => s.xp); const logout = useStore((s) => s.logout); const avatar = useStore((s) => s.avatar); const photo = useStore((s) => (s.sharePhoto ? s.facePhoto : ''));
   const key = Object.values(dayLog).map((d) => `${+d.in}${+d.quiz}${+d.learn}`).join('') + xp;
   useEffect(() => {
     if (!token) return;
@@ -21,8 +21,8 @@ export function useSync() {
     // gộp cờ của 2 ngày lịch gần nhất để ca qua nửa đêm không bị mất
     const prev = dayLog[days[days.length - 2]] || { in: false, quiz: false, learn: false };
     const flags = { in: last.in || prev.in, quiz: last.quiz || prev.quiz, learn: last.learn || prev.learn };
-    api('/api/sync', token, { today: flags, total: xp, avatar }).then(async (r) => { if (r.status === 401) { logout(); return; } setSrv(await r.json()); }).catch(() => {});
-  }, [token, key, avatar.join('')]);
+    api('/api/sync', token, { today: flags, total: xp, avatar, photo }).then(async (r) => { if (r.status === 401) { logout(); return; } setSrv(await r.json()); }).catch(() => {});
+  }, [token, key, avatar.join(''), photo.length]);
   useEffect(() => { if (token) api('/api/me', token).then((r) => (r.ok ? r.json() : null)).then((d) => d && setSrv(d)).catch(() => {}); }, [token]);
 }
 
@@ -42,7 +42,7 @@ export default function Rank() {
     <Shell bare>
       <div className="pt-4"><p className="eyebrow">Giải đấu tháng {srv?.month.slice(5)}/{srv?.month.slice(0, 4)}</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
       <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}>
-        <span className="text-5xl">🏆</span><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE}</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn.</p></div>
+        <MyHero act={ok ? "cheer" : "idle"} size={52} /><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE} 🏆</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn.</p></div>
       </div>
       <div className="card space-y-3">
         <div className="flex items-center justify-between"><b className="text-xl text-g-d">Ngày học hôm nay</b><span className={`pill ${srv?.offToday ? 'bg-[#E7EEF5] text-[#5b7289]' : ok ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#FDECEA] text-coral'}`}>{srv?.offToday ? 'Ngày nghỉ' : ok ? 'Đã tính điểm' : 'Chưa tính điểm'}</span></div>
@@ -62,7 +62,7 @@ export default function Rank() {
         {err && <p className="text-coral text-sm font-bold">Không tải được bảng xếp hạng.</p>}
         {!rows && !err && <p className="text-gray-500 font-semibold">Đang tải…</p>}
         {rows && eligible.length === 0 && <p className="text-gray-500 font-semibold">Chưa có ai đủ điều kiện.</p>}
-        {eligible.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? 'bg-[#EAF3DF] ring-2 ring-g' : i === 0 ? 'bg-[#FFF0CC]' : ''}`}><span className="w-8 text-center text-xl font-black">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span><Face a={r.avatar} /><div className="flex-1 min-w-0"><p className="font-extrabold text-g-d truncate">{s.settings.hideRank && r.me ? 'Ẩn danh (bạn)' : r.name}</p><p className="text-xs text-gray-500 font-semibold">{r.team} · {r.okDays} ngày đủ</p></div><b className="text-g-d">{r.score} XP</b></div>)}
+        {eligible.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? 'bg-[#EAF3DF] ring-2 ring-g' : i === 0 ? 'bg-[#FFF0CC]' : ''}`}><span className="w-8 text-center text-xl font-black">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span><Face a={r.avatar} p={r.photo} /><div className="flex-1 min-w-0"><p className="font-extrabold text-g-d truncate">{s.settings.hideRank && r.me ? 'Ẩn danh (bạn)' : r.name}</p><p className="text-xs text-gray-500 font-semibold">{r.team} · {r.okDays} ngày đủ</p></div><b className="text-g-d">{r.score} XP</b></div>)}
         {rest.length > 0 && <><p className="eyebrow pt-2">Chưa đủ điều kiện nhận thưởng</p>{rest.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 px-3 py-2 opacity-70 ${r.me ? 'font-black' : ''}`}><span className="w-8 text-center">–</span><div className="flex-1"><p className="font-bold truncate">{r.name}{r.me ? ' (bạn)' : ''}</p><p className="text-xs">{r.team} · bỏ lỡ {r.missed} ngày</p></div><span className="font-bold">{r.score} XP</span></div>)}</>}
       </div>
     </Shell>

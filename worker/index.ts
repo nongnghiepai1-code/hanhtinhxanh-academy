@@ -1,7 +1,7 @@
 // Worker: tài khoản nhân viên, đăng nhập, ngày học theo ca, bảng xếp hạng. Dữ liệu trong KV.
 interface Env { LB: KVNamespace; ASSETS: Fetcher; ADMIN_KEY: string }
 type Day = { in: boolean; quiz: boolean; learn: boolean; xp: number };
-type Emp = { code: string; name: string; team: string; shift: number; off: number[]; leave: string[]; from: string; salt: string; hash: string; lastTotal: number | null; avatar?: number[] };
+type Emp = { code: string; name: string; team: string; shift: number; off: number[]; leave: string[]; from: string; salt: string; hash: string; lastTotal: number | null; avatar?: number[]; photo?: string };
 type Rec = { days: Record<string, Day> };
 const DAY_XP_CAP = 400;
 const CONTEST_START = '2026-12-20'; // ngày bắt đầu giải
@@ -63,13 +63,14 @@ export default {
       // ---- đồng bộ điểm ----
       if (p === '/api/sync' && req.method === 'POST') {
         const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
-        const b = (await req.json()) as { today?: Partial<Day>; total?: number; avatar?: number[] };
-        if (Array.isArray(b.avatar) && b.avatar.length === 6 && b.avatar.every((x) => Number.isInteger(x) && x >= 0 && x < 10)) e.avatar = b.avatar;
+        const b = (await req.json()) as { today?: Partial<Day>; total?: number; avatar?: number[]; photo?: string };
+        if (typeof b.photo === 'string') { if (b.photo === '') delete e.photo; else if (/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(b.photo) && b.photo.length < 24000) e.photo = b.photo; }
+        if (Array.isArray(b.avatar) && b.avatar.length >= 6 && b.avatar.length <= 10 && b.avatar.every((x) => Number.isInteger(x) && x >= 0 && x < 10)) e.avatar = b.avatar;
         const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
         const prev = rec.days[today] || emptyDay(); const total = Math.max(0, Math.floor(Number(b.total) || 0));
         const delta = e.lastTotal == null ? 0 : Math.max(0, total - e.lastTotal);
         rec.days[today] = { in: prev.in || !!b.today?.in, quiz: prev.quiz || !!b.today?.quiz, learn: prev.learn || !!b.today?.learn, xp: Math.min(DAY_XP_CAP, prev.xp + delta) };
-        if (e.lastTotal !== total || b.avatar) { e.lastTotal = total; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); }
+        if (e.lastTotal !== total || b.avatar || typeof b.photo === 'string') { e.lastTotal = total; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); }
         await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
         return json({ ok: true, ...(await status(env, e)) });
       }
@@ -77,7 +78,7 @@ export default {
       if (p === '/api/leaderboard') {
         const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401);
         const list = await env.LB.list({ prefix: 'emp:' });
-        const rows = await Promise.all(list.keys.map(async (k) => { const e = (await env.LB.get(k.name, 'json')) as Emp; const s = await status(env, e); return { name: e.name, team: e.team, score: s.score, okDays: s.ok, missed: s.missed, eligible: s.missed === 0, me: e.code === me.code, avatar: e.avatar }; }));
+        const rows = await Promise.all(list.keys.map(async (k) => { const e = (await env.LB.get(k.name, 'json')) as Emp; const s = await status(env, e); return { name: e.name, team: e.team, score: s.score, okDays: s.ok, missed: s.missed, eligible: s.missed === 0, me: e.code === me.code, avatar: e.avatar, photo: e.photo }; }));
         rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || b.okDays - a.okDays);
         return json({ rows });
       }

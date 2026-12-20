@@ -10,7 +10,7 @@ export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipM
 export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; roleBest: number; harvests: number; matches: number; doctors: number; cares: number; practice: number }
 export type DayRec = { in: boolean; quiz: boolean; learn: boolean; xp: number };
 interface S {
-  avatar: Avatar; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun'; plot: number; t: number } | null;
+  avatar: Avatar; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; sharePhoto: boolean; setFace: (p: string, share: boolean) => void;
   token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string }) => void; logout: () => void;
   email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
@@ -52,7 +52,7 @@ interface S {
 }
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
-  avatar: DEFAULT_AVATAR as Avatar, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', sharePhoto: false, act: null as any, token: '', srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
   xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
@@ -70,6 +70,7 @@ export const useStore = create<S>()(persist((set, get) => ({
   ...initial(),
   toast: (msg) => { const id = tid++; set((s) => ({ toasts: [...s.toasts, { id, msg }] })); setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 2600); },
   setAvatar: (a) => set({ avatar: a }),
+  setFace: (p, share) => set({ facePhoto: p, sharePhoto: share }),
   setSrv: (v) => set({ srv: v }),
   setSession: (token, emp) => set((st) => ({ token, loggedIn: true, email: emp.code, name: emp.name, team: emp.team, role: 'employee' as const, srv: null })),
   logout: () => set({ token: '', loggedIn: false, srv: null, email: '' }),
@@ -132,9 +133,10 @@ export const useStore = create<S>()(persist((set, get) => ({
     const ns = stageOf(p.gp + add), os = stageOf(p.gp); if (ns > os) get().toast('🌿 Cây đã lên giai đoạn mới!');
     get().bump('cares'); get().checkBadges();
   },
-  plant: (i, c) => set((s) => { const plots = [...s.plots]; plots[i] = { ...emptyPlot(), crop: c }; return { plots }; }),
+  plant: (i, c) => { set({ act: { kind: 'dig', plot: i, t: Date.now() } }); set((s) => { const plots = [...s.plots]; plots[i] = { ...emptyPlot(), crop: c }; return { plots }; }); },
   harvest: (i) => {
     const p = get().plots[i]; if (!p || stageOf(p.gp) < 5) return;
+    set({ act: { kind: 'harvest', plot: i, t: Date.now() } });
     const c = 50 + Math.min(100, 10 * (p.harvests + 1));
     set((s) => { const plots = [...s.plots]; plots[i] = { ...p, gp: 500, harvests: p.harvests + 1 }; return { plots }; });
     get().award({ coins: c, xp: 30 }, `🧺 Thu hoạch! +${c} hạt`); get().bump('harvests');

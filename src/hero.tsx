@@ -1,6 +1,7 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useStore } from './store';
 import { playMood } from './sfx';
+import { Ride, MyRide } from './vehicles';
 import { Avatar, Act, Mood, Prop, SKINS, HAIR_COLORS, SHIRTS, PANTS, clampA, isAvatar } from './avatar';
 export * from './avatar';
 
@@ -253,6 +254,7 @@ const ACT_MOOD: Partial<Record<Act, Mood>> = { water: 'happy', fert: 'happy', su
 export function GardenHero() {
   const cfg = useStore((s) => s.avatar); const photo = useStore((s) => s.facePhoto); const meta = useStore((s) => s.faceMeta); const act = useStore((s) => s.act);
   const [pos, setPos] = useState<[number, number]>([40, 92]); const [mode, setMode] = useState<Act>('idle'); const [flip, setFlip] = useState(false); const busy = useRef(false); const lastX = useRef(40); const lastAct = useRef(0);
+  const veh = useStore((s) => s.vehicle); const riding = mode === 'walk' || mode === 'idle';
   const go = (to: [number, number]) => { setFlip(to[0] < lastX.current); lastX.current = to[0]; setPos(to); };
   useEffect(() => {
     const id = setInterval(() => { if (busy.current) return; const to = WANDER[Math.floor(Math.random() * WANDER.length)]; setMode('walk'); go(to); setTimeout(() => !busy.current && setMode('idle'), 2300); }, 5200);
@@ -264,7 +266,7 @@ export function GardenHero() {
     const x = setTimeout(() => setMode(act.kind), 2300); const y = setTimeout(() => { setMode('cheer'); }, 5200); const z = setTimeout(() => { setMode('idle'); busy.current = false; }, 6800);
     return () => { clearTimeout(x); clearTimeout(y); clearTimeout(z); };
   }, [act?.t]);
-  return <div className="absolute pointer-events-none" style={{ left: `${pos[0]}%`, top: `${pos[1] * 0.92}%`, transform: 'translate(-50%,-100%)', transition: 'left 2.2s linear, top 2.2s linear', width: '19%' }}><Hero cfg={cfg} photo={photo || undefined} meta={meta} act={mode} mood={ACT_MOOD[mode] || 'neutral'} flip={flip} size={62} /></div>;
+  return <div className="absolute pointer-events-none" style={{ left: `${pos[0]}%`, top: `${pos[1] * 0.92}%`, transform: 'translate(-50%,-100%)', transition: 'left 2.2s linear, top 2.2s linear', width: veh && riding ? '38%' : '19%' }}>{veh && riding ? <Ride v={veh} size={50} go={mode === 'walk'} flip={flip}><Hero cfg={cfg} photo={photo || undefined} meta={meta} act="idle" mood="happy" size={50} /></Ride> : <Hero cfg={cfg} photo={photo || undefined} meta={meta} act={mode} mood={ACT_MOOD[mode] || 'neutral'} flip={flip} size={62} />}</div>;
 }
 export { isAvatar };
 
@@ -288,12 +290,13 @@ const LOSE: Fx[] = [
   { mood: 'shock', act: 'idle', text: 'Trời ơi, sai rồi sao?!' },
 ];
 export function Celebrate({ tone = 'win', size = 150 }: { tone?: 'win' | 'lose'; size?: number }) {
+  const veh = useStore((s) => s.vehicle);
   const [fx] = useState<Fx>(() => { const l = tone === 'win' ? WIN : LOSE; return l[Math.floor(Math.random() * l.length)]; });
   const colors = ['#F2B33D', '#E8453C', '#6DBB5E', '#4FC3F7', '#FF8FA3'];
   return (
     <div className="relative flex flex-col items-center overflow-hidden rounded-2xl" style={{ minHeight: size * 1.7 + 30 }}>
       {tone === 'win' && Array.from({ length: 18 }, (_, i) => <i key={i} className="conf" style={{ left: `${(i * 37) % 100}%`, background: colors[i % 5], animationDelay: `${(i % 6) * 0.35}s` }} />)}
-      <MyHero act={fx.act} mood={fx.mood} prop={fx.prop} size={size} />
+      <MyRide act={fx.act} mood={fx.mood} prop={fx.prop} size={Math.round(size * (veh ? 0.8 : 1))} go={fx.act === 'run'} />
       <p className="font-black text-g-d mt-1 pop">{fx.text}</p>
     </div>
   );

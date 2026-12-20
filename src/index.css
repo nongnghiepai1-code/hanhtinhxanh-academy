@@ -200,3 +200,11 @@ nav a[aria-current=page] svg,nav a.active svg{animation:tabPop .45s ease}
 @keyframes flipPing{0%{transform:scaleX(1)}50%{transform:scaleX(-1)}100%{transform:scaleX(1)}}
 .glow{animation:glowP 1.6s ease-in-out infinite}
 @keyframes glowP{0%,100%{box-shadow:0 8px 24px rgba(27,94,32,.07)}50%{box-shadow:0 0 0 4px rgba(242,179,61,.35),0 8px 24px rgba(242,179,61,.3)}}
+
+.wheel{animation:spinA .55s linear infinite}
+.ridebob{animation:rbob .32s ease-in-out infinite alternate}
+.puff{animation:puffUp 1s ease-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+.trot .bleg1{animation:trotA .5s ease-in-out infinite alternate}.trot .bleg2{animation:trotA .5s ease-in-out infinite alternate-reverse}
+@keyframes rbob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+@keyframes puffUp{0%{opacity:.9;transform:translateY(0) scale(.7)}100%{opacity:0;transform:translateY(-22px) scale(1.5)}}
+@keyframes trotA{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}

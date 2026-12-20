@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { MyHero } from '../hero';
+import { MyRide } from '../vehicles';
 import { today } from '../game';
 import { Shell, Avatar, Ring } from '../ui';
 import { Ic } from '../icons';
@@ -36,7 +36,7 @@ function Guide({ rec }: { rec: string }) {
     <div className="rounded-3xl border border-[#D5E8C6] overflow-hidden" style={{ background: 'linear-gradient(180deg,#F4FAEC,#E4F1D6)' }}>
       <div className="relative h-[92px] overflow-hidden">
         <div className="absolute bottom-0 inset-x-0 h-3" style={{ background: 'repeating-linear-gradient(90deg,#9BCB7E 0 14px,#8CC06E 14px 28px)' }} />
-        <div className="runlane absolute bottom-1 left-0"><div className="runflip"><MyHero act="run" mood={cur ? (late ? 'worry' : 'happy') : 'proud'} size={52} quiet /></div></div>
+        <div className="runlane absolute bottom-1 left-0"><div className="runflip"><MyRide act="run" mood={cur ? (late ? 'worry' : 'happy') : 'proud'} size={s.vehicle ? 38 : 52} go quiet /></div></div>
       </div>
       <div className="p-3 space-y-2 bg-white/60">
         <p className="font-black text-g-d leading-snug">{say}</p>

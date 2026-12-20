@@ -4,16 +4,24 @@ import { Shell } from '../ui';
 import { Ic } from '../icons';
 import { useStore } from '../store';
 import { Hero, MyHero, isAvatar } from '../hero';
+import { Arena, Climb } from './RankArena';
 const Face = ({ a, p, m }: { a?: number[]; p?: string; m?: string }) => <span className="inline-block rounded-full overflow-hidden border-2 border-g-l/60 shrink-0 bg-[#E8F3DE]">{isAvatar(a) ? <Hero cfg={a} photo={p} meta={m} face size={36} /> : <span className="block w-9 h-9" />}</span>;
 
 type Row = { name: string; team: string; score: number; okDays: number; missed: number; eligible: boolean; me: boolean; avatar?: number[]; photo?: string; meta?: string };
 const PRIZE = '500.000đ';
+const DEMO: Row[] = [
+  { name: 'Thu Hà (mẫu)', team: 'Kinh doanh', score: 820, okDays: 12, missed: 0, eligible: true, me: false, avatar: [0, 2, 1, 4, 3, 1, 1, 1, 1, 2] },
+  { name: 'Quốc Bảo (mẫu)', team: 'Kỹ thuật', score: 790, okDays: 12, missed: 0, eligible: true, me: false, avatar: [2, 0, 0, 0, 1, 0, 2, 3, 2, 1] },
+  { name: 'Mai Lan (mẫu)', team: 'CSKH', score: 740, okDays: 12, missed: 0, eligible: true, me: false, avatar: [1, 4, 3, 2, 5, 3, 3, 0, 3, 0] },
+  { name: 'Văn Tài (mẫu)', team: 'Kho vận', score: 655, okDays: 11, missed: 0, eligible: true, me: false, avatar: [3, 5, 5, 3, 0, 0, 4, 2, 0, 3] },
+  { name: 'Bạn (dùng thử)', team: '', score: 600, okDays: 11, missed: 0, eligible: true, me: true },
+];
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const api = (path: string, token: string, body?: unknown) => fetch(path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined });
 
 // Gửi tiến độ lên máy chủ mỗi khi có thay đổi; máy chủ trả lại trạng thái "ngày học" theo ca.
 export function useSync() {
-  const token = useStore((s) => s.token); const setSrv = useStore((s) => s.setSrv); const dayLog = useStore((s) => s.dayLog); const xp = useStore((s) => s.xp); const logout = useStore((s) => s.logout); const avatar = useStore((s) => s.avatar); const photo = useStore((s) => (s.sharePhoto ? s.facePhoto : '')); const meta = useStore((s) => (s.sharePhoto ? s.faceMeta : ''));
+  const token = useStore((s) => s.token); const setSrv = useStore((s) => s.setSrv); const dayLog = useStore((s) => s.dayLog); const xp = useStore((s) => s.xp); const logout = useStore((s) => s.logout); const avatar = useStore((s) => s.avatar); const photo = useStore((s) => (s.sharePhoto ? s.faceThumb || (s.facePhoto.length < 40000 ? s.facePhoto : '') : '')); const meta = useStore((s) => (s.sharePhoto ? s.faceMeta : ''));
   const key = Object.values(dayLog).map((d) => `${+d.in}${+d.quiz}${+d.learn}`).join('') + xp;
   useEffect(() => {
     if (!token) return;
@@ -32,6 +40,9 @@ export default function Rank() {
   if (!s.token) return (
     <Shell bare><div className="pt-4"><p className="eyebrow">Giải đấu tháng</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
       <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}><span className="text-5xl">🏆</span><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE}</p></div></div>
+      <Arena top={DEMO.slice(0, 3)} hide={false} />
+      <Climb rows={DEMO} hide={false} offcut={false} />
+      <p className="text-center text-xs font-bold text-gray-500">Hình minh họa với dữ liệu mẫu. Khi đăng nhập, đấu trường dùng nhân vật thật của đồng nghiệp.</p>
       <div className="card space-y-3 text-center"><p className="font-bold">Bạn đang ở chế độ dùng thử nên không có điểm thi đấu.</p><p className="text-gray-500 font-semibold text-sm">Đăng nhập bằng mã nhân viên do quản lý cấp để điểm danh và tham gia xếp hạng.</p><button className="btn-p w-full" onClick={() => s.logout()}>Đăng nhập bằng mã nhân viên</button></div>
     </Shell>);
   const d = srv?.day; const steps: [string, boolean][] = [['Điểm danh', !!d?.in], ['Quiz hằng ngày', !!d?.quiz], ['Học 1 module', !!d?.learn]]; const ok = !!(d?.in && d?.quiz && d?.learn);
@@ -44,6 +55,8 @@ export default function Rank() {
       <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}>
         <MyHero act="idle" mood={ok ? 'proud' : 'cool'} size={52} /><div><p className="text-xl font-black text-[#7a5200]">Hạng 1 cuối tháng nhận {PRIZE} 🏆</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn.</p></div>
       </div>
+      {rows && <Arena top={eligible.slice(0, 3)} hide={!!s.settings.hideRank} />}
+      {rows && <Climb rows={eligible} hide={!!s.settings.hideRank} offcut={!!srv && srv.missed > 0} />}
       <div className="card space-y-3">
         <div className="flex items-center justify-between"><b className="text-xl text-g-d">Ngày học hôm nay</b><span className={`pill ${srv?.offToday ? 'bg-[#E7EEF5] text-[#5b7289]' : ok ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#FDECEA] text-coral'}`}>{srv?.offToday ? 'Ngày nghỉ' : ok ? 'Đã tính điểm' : 'Chưa tính điểm'}</span></div>
         {srv?.offToday ? <p className="font-semibold text-gray-600">Hôm nay là ngày nghỉ theo lịch ca của bạn nên không bắt buộc. Bạn vẫn có thể học để lấy XP.</p> : <>

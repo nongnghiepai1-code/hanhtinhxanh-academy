@@ -18,7 +18,12 @@ const loadSeg = () => (sg ||= (async () => {
   return mod.ImageSegmenter.createFromOptions(fs, { baseOptions: { modelAssetPath: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite', delegate: 'CPU' }, runningMode: 'IMAGE', outputCategoryMask: true, outputConfidenceMasks: false });
 })().catch((e) => { sg = null; throw e; }));
 
-export type Cut = { url: string; skin: string; hair: string; full: boolean };
+export type Cut = { url: string; thumb: string; skin: string; hair: string; full: boolean };
+const enc = (c: HTMLCanvasElement, q: number) => { const u = c.toDataURL('image/webp', q); return u.startsWith('data:image/webp') ? u : c.toDataURL('image/png'); };
+function pack(out: HTMLCanvasElement) {
+  const th = document.createElement('canvas'); th.height = 128; th.width = Math.max(8, Math.round((out.width * 128) / out.height)); const g = th.getContext('2d')!; g.imageSmoothingQuality = 'high'; g.drawImage(out, 0, 0, th.width, th.height);
+  return { url: enc(out, 0.92), thumb: enc(th, 0.85) };
+}
 const hex = (r: number, g: number, b: number) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
 function sample(src: HTMLCanvasElement, pts: [number, number][], rad: number): [number, number, number] | null {
   const g = src.getContext('2d')!; let r = 0, gg = 0, b = 0, n = 0;
@@ -37,7 +42,7 @@ export async function cutFace(src: HTMLCanvasElement): Promise<Cut> {
     skinPts = [[W * 0.38, H * 0.56], [W * 0.62, H * 0.56]]; hairPt = [W / 2, H * 0.08];
   }
   const xs = poly.map((q) => q[0]), ys = poly.map((q) => q[1]);
-  const sk = sample(src, skinPts, 4) || [240, 200, 160];
+  const rad = Math.max(3, Math.round(W / 100)); const sk = sample(src, skinPts, rad) || [240, 200, 160];
   if (landmarked) {
     try {
       const sgm = await timeout(loadSeg(), 25000); const r = sgm.segment(src); const cm = r.categoryMask; const d: Uint8Array = cm.getAsUint8Array(); const mw = cm.width, mh = cm.height; cm.close?.();
@@ -46,28 +51,26 @@ export async function cutFace(src: HTMLCanvasElement): Promise<Cut> {
       sgx.putImageData(id, 0, 0);
       const fw = Math.max(...xs) - Math.min(...xs); const chin = Math.max(...ys) + H * 0.005; const x0 = Math.min(...xs) - fw * 0.55, x1 = Math.max(...xs) + fw * 0.55;
       const full = document.createElement('canvas'); full.width = W; full.height = H; const fg = full.getContext('2d')!;
-      fg.save(); fg.beginPath(); fg.rect(x0, 0, x1 - x0, chin); fg.clip(); fg.filter = 'blur(1.2px)'; fg.drawImage(small, 0, 0, W, H); fg.restore();
-      fg.filter = 'blur(1px)'; fg.fillStyle = '#000'; fg.beginPath(); poly.forEach(([x, y], i) => (i ? fg.lineTo(x, y) : fg.moveTo(x, y))); fg.closePath(); fg.fill(); fg.filter = 'none';
+      fg.save(); fg.beginPath(); fg.rect(x0, 0, x1 - x0, chin); fg.clip(); fg.filter = `blur(${(W * 0.0032).toFixed(1)}px)`; fg.imageSmoothingQuality = 'high'; fg.drawImage(small, 0, 0, W, H); fg.restore();
+      fg.filter = `blur(${(W * 0.0024).toFixed(1)}px)`; fg.fillStyle = '#000'; fg.beginPath(); poly.forEach(([x, y], i) => (i ? fg.lineTo(x, y) : fg.moveTo(x, y))); fg.closePath(); fg.fill(); fg.filter = 'none';
       const a = fg.getImageData(0, 0, W, H).data; let mnx = W, mny = H, mxx = 0, mxy = 0;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[(y * W + x) * 4 + 3] > 100) { if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (y < mny) mny = y; if (y > mxy) mxy = y; }
       const bw = mxx - mnx + 1, bh = mxy - mny + 1;
       if (bw > fw * 0.9 && bh > (Math.max(...ys) - Math.min(...ys)) * 0.9) {
-        const sc2 = 140 / bh; const ow = Math.round(bw * sc2), oh = 140; const out = document.createElement('canvas'); out.width = ow; out.height = oh; const og = out.getContext('2d')!;
-        og.drawImage(src, mnx, mny, bw, bh, 0, 0, ow, oh); og.globalCompositeOperation = 'destination-in'; og.drawImage(full, mnx, mny, bw, bh, 0, 0, ow, oh);
-        let url = out.toDataURL('image/webp', 0.85); if (!url.startsWith('data:image/webp')) url = out.toDataURL('image/png');
-        return { url, skin: hex(...sk), hair: '#2b1b12', full: true };
+        const oh = Math.min(380, bh); const sc2 = oh / bh; const ow = Math.round(bw * sc2); const out = document.createElement('canvas'); out.width = ow; out.height = oh; const og = out.getContext('2d')!;
+        og.imageSmoothingQuality = 'high'; og.drawImage(src, mnx, mny, bw, bh, 0, 0, ow, oh); og.globalCompositeOperation = 'destination-in'; og.drawImage(full, mnx, mny, bw, bh, 0, 0, ow, oh);
+        return { ...pack(out), skin: hex(...sk), hair: '#2b1b12', full: true };
       }
     } catch { /* quay về cắt oval */ }
   }
   const pad = 2;
   const bx = Math.max(0, Math.min(...xs) - pad), by = Math.max(0, Math.min(...ys) - pad), bw = Math.min(W, Math.max(...xs) + pad) - bx, bh = Math.min(H, Math.max(...ys) + pad) - by;
-  const sc = 128 / bh; const ow = Math.max(8, Math.round(bw * sc)), oh = 128;
+  const oh = Math.min(300, Math.round(bh)); const sc = oh / bh; const ow = Math.max(8, Math.round(bw * sc));
   const mask = document.createElement('canvas'); mask.width = ow; mask.height = oh; const mg = mask.getContext('2d')!;
-  mg.filter = 'blur(1.2px)'; mg.fillStyle = '#000'; mg.beginPath(); poly.forEach(([x, y], i) => (i ? mg.lineTo((x - bx) * sc, (y - by) * sc) : mg.moveTo((x - bx) * sc, (y - by) * sc))); mg.closePath(); mg.fill();
+  mg.filter = `blur(${Math.max(1, oh * 0.006).toFixed(1)}px)`; mg.fillStyle = '#000'; mg.beginPath(); poly.forEach(([x, y], i) => (i ? mg.lineTo((x - bx) * sc, (y - by) * sc) : mg.moveTo((x - bx) * sc, (y - by) * sc))); mg.closePath(); mg.fill();
   const out = document.createElement('canvas'); out.width = ow; out.height = oh; const og = out.getContext('2d')!;
   og.drawImage(src, bx, by, bw, bh, 0, 0, ow, oh); og.globalCompositeOperation = 'destination-in'; og.drawImage(mask, 0, 0);
-  let hc = sample(src, [hairPt], 4);
+  let hc = sample(src, [hairPt], rad);
   const lum = hc ? 0.3 * hc[0] + 0.59 * hc[1] + 0.11 * hc[2] : 255; if (!hc || lum > 110) hc = [43, 27, 18];
-  let url = out.toDataURL('image/webp', 0.82); if (!url.startsWith('data:image/webp')) url = out.toDataURL('image/png');
-  return { url, skin: hex(...sk), hair: hex(...hc), full: false };
+  return { ...pack(out), skin: hex(...sk), hair: hex(...hc), full: false };
 }

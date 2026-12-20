@@ -19,7 +19,7 @@ function Tool({ tool }: { tool: number }) {
   void wood; return null;
 }
 
-export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false, photo, meta, mood = 'neutral' }: { cfg: Avatar; act?: Act; size?: number; flip?: boolean; face?: boolean; photo?: string; meta?: string; mood?: Mood }) {
+export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false, photo, meta, mood = 'neutral', crown = false }: { cfg: Avatar; act?: Act; size?: number; flip?: boolean; face?: boolean; photo?: string; meta?: string; mood?: Mood; crown?: boolean }) {
   const a = clampA(cfg); const [sk, h, hc, ht, sh, ac, outfit, pn, shoe, tool] = a; const [mSkin, mHair, mFull] = (meta || '').split('|'); const full = !!photo && mFull === '1';
   const skin = photo && mSkin ? mSkin : SKINS[sk], hair = photo && mHair ? mHair : HAIR_COLORS[hc], shirt = SHIRTS[sh], pants = PANTS[pn];
   const dark = '#3b2a1e'; const uid = 'c' + useId().replace(/\W/g, '');
@@ -177,6 +177,8 @@ export function Hero({ cfg, act = 'idle', size = 96, flip = false, face = false,
         {arm(73, 'hero-armR', -1, <><Tool tool={workTool} />{gadgets}</>)}
       </g>
       <g className="hero-headwrap">{head}</g>
+      {crown && <g transform={`translate(50 ${photo ? (full ? -12 : -2) : 5})`}><g className="crownw"><path d="M-13 3L-15 -9L-7 -3L0 -13L7 -3L15 -9L13 3Z" fill="#FFC83D" stroke="#C48A00" strokeWidth="1.2" strokeLinejoin="round" /><rect x="-13" y="1" width="26" height="4" rx="1.5" fill="#F0A800" stroke="#C48A00" strokeWidth=".8" /><circle cx="0" cy="-9" r="1.8" fill="#E8453C" /><circle cx="-9" cy="-4" r="1.3" fill="#4FC3F7" /><circle cx="9" cy="-4" r="1.3" fill="#4FC3F7" /></g></g>}
+      {act === 'run' && <g stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity=".85" className="speed"><path d="M-6 70H8M-10 84H6M-4 98H10" /></g>}
       <g className="hero-emote" style={{ flip: undefined } as any}>{emote}</g>
     </svg>
   );

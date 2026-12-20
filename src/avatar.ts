@@ -15,7 +15,7 @@ export const DEFAULT_AVATAR: Avatar = [1, 1, 0, 0, 2, 0, 0, 3, 2, 0];
 export const isAvatar = (a: unknown): a is Avatar => Array.isArray(a) && a.length >= 6 && a.length <= 10 && a.every((x) => Number.isInteger(x) && x >= 0 && x < 10);
 export const clampA = (a: Avatar): Avatar => LEN.map((n, i) => ((a[i] ?? 0) as number) % n);
 export const randomAvatar = (): Avatar => LEN.map((n) => Math.floor(Math.random() * n));
-export type Act = 'walk' | 'water' | 'fert' | 'sun' | 'cheer' | 'idle' | 'dig' | 'harvest';
+export type Act = 'walk' | 'water' | 'fert' | 'sun' | 'cheer' | 'idle' | 'dig' | 'harvest' | 'punch' | 'run' | 'climb';
 
 export type Mood = 'neutral' | 'happy' | 'sad' | 'wow' | 'think' | 'love' | 'sleepy' | 'cool' | 'worry' | 'effort' | 'proud';
 export const MOODS: [Mood, string][] = [['happy', '😀 Vui'], ['sad', '😢 Buồn'], ['wow', '😮 Ngạc nhiên'], ['think', '🤔 Suy nghĩ'], ['love', '😍 Thích'], ['sleepy', '😴 Buồn ngủ'], ['cool', '😎 Ngầu'], ['worry', '😰 Lo lắng'], ['proud', '🥳 Tự hào']];

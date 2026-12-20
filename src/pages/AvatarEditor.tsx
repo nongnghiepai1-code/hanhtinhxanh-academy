@@ -26,7 +26,7 @@ function Cropper({ src, onDone, onCancel }: { src: string; onDone: (c: HTMLCanva
         <div className="absolute inset-0 pointer-events-none rounded-2xl" style={{ background: 'radial-gradient(circle at center, transparent 48%, rgba(0,0,0,.55) 49%)' }} />
       </div>
       <input type="range" min="1" max="3" step="0.02" value={z} onChange={(e) => setZ(+e.target.value)} className="w-full" aria-label="Phóng to" />
-      <div className="grid grid-cols-2 gap-2"><button className="btn-s" disabled={busy} onClick={onCancel}>Huỷ</button><button className="btn-p" disabled={busy} onClick={async () => { setBusy(true); const c = document.createElement('canvas'); c.width = c.height = 400; draw(c, 400); await onDone(c); setBusy(false); }}>{busy ? 'Đang cắt khuôn mặt…' : 'Cắt khuôn mặt'}</button></div>
+      <div className="grid grid-cols-2 gap-2"><button className="btn-s" disabled={busy} onClick={onCancel}>Huỷ</button><button className="btn-p" disabled={busy} onClick={async () => { setBusy(true); const c = document.createElement('canvas'); c.width = c.height = 900; draw(c, 900); await onDone(c); setBusy(false); }}>{busy ? 'Đang cắt khuôn mặt…' : 'Cắt khuôn mặt'}</button></div>
     </div></div>
   );
 }
@@ -36,7 +36,7 @@ export default function AvatarEditor() {
   const s = useStore(); const nav = useNavigate(); const [a, setA] = useState<Avatar>(clampA(s.avatar)); const [act, setAct] = useState<Act>('idle'); const [tab, setTab] = useState(0); const [mood, setMood] = useState<Mood>('happy'); const [pulse, setPulse] = useState<Mood | null>(null); const tm = useRef<any>(null);
   const react = (k: Mood) => { setPulse(k); clearTimeout(tm.current); tm.current = setTimeout(() => setPulse(null), 1700); };
   const TAB_MOOD: Mood[] = ['happy', 'cool', 'proud', 'happy', 'effort'];
-  const [photo, setPhoto] = useState(s.facePhoto); const [meta, setMeta] = useState(s.faceMeta); const [share, setShare] = useState(s.sharePhoto); const [src, setSrc] = useState('');
+  const [photo, setPhoto] = useState(s.facePhoto); const [meta, setMeta] = useState(s.faceMeta); const [thumb, setThumb] = useState(s.faceThumb); const [share, setShare] = useState(s.sharePhoto); const [src, setSrc] = useState('');
   const up = (i: number, v: number) => { setA(a.map((x, k) => (k === i ? v : x))); react('wow'); };
   const pick = (f?: File) => { if (!f) return; const r = new FileReader(); r.onload = () => setSrc(String(r.result)); r.readAsDataURL(f); };
   return (
@@ -63,8 +63,8 @@ export default function AvatarEditor() {
         {tab === 3 && <Sec t="Giày dép"><Chips items={SHOES} v={a[8]} set={(i) => up(8, i)} /></Sec>}
         {tab === 4 && <Sec t="Dụng cụ cầm tay"><Chips items={TOOLS} v={a[9]} set={(i) => up(9, i)} /></Sec>}
       </div>
-      <div className="grid grid-cols-2 gap-3"><button className="btn-s" onClick={() => setA(randomAvatar())}>🎲 Ngẫu nhiên</button><button className="btn-p" onClick={() => { s.setAvatar(a); s.setFace(photo, share, meta); s.toast('Đã lưu nhân vật của bạn!'); nav('/'); }}>Lưu nhân vật</button></div>
-      {src && <Cropper src={src} onCancel={() => setSrc('')} onDone={async (c) => { const r = await cutFace(c); setPhoto(r.url); setMeta(r.skin + '|' + r.hair + '|' + (r.full ? '1' : '0')); setSrc(''); }} />}
+      <div className="grid grid-cols-2 gap-3"><button className="btn-s" onClick={() => setA(randomAvatar())}>🎲 Ngẫu nhiên</button><button className="btn-p" onClick={() => { s.setAvatar(a); s.setFace(photo, share, meta, thumb); s.toast('Đã lưu nhân vật của bạn!'); nav('/'); }}>Lưu nhân vật</button></div>
+      {src && <Cropper src={src} onCancel={() => setSrc('')} onDone={async (c) => { const r = await cutFace(c); setPhoto(r.url); setThumb(r.thumb); setMeta(r.skin + '|' + r.hair + '|' + (r.full ? '1' : '0')); setSrc(''); }} />}
     </Shell>
   );
 }

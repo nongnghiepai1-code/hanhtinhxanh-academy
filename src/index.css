@@ -106,3 +106,40 @@ body { background: #FFF9EF; font-family: 'Nunito', system-ui, sans-serif; color:
 @keyframes shakeHead{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 @keyframes proudLift{from{transform:translateY(0)}to{transform:translateY(-2px)}}
 .hero .hero-armL{transform-origin:80% 6%}.hero .hero-armR{transform-origin:20% 6%}
+
+/* Chiến đấu / leo hạng */
+.hero-punch .hero-legL{transform:rotate(14deg)}.hero-punch .hero-legR{transform:rotate(-14deg)}
+.hero-punch .hero-armR{animation:punchR .6s ease-in-out infinite}
+.hero-punch .hero-armL{animation:punchL .6s ease-in-out infinite .3s}
+.hero-punch .hero-body,.hero-punch .hero-headwrap{animation:lunge .6s ease-in-out infinite}
+.hero-run .hero-legL{animation:legA .26s ease-in-out infinite alternate}.hero-run .hero-legR{animation:legA .26s ease-in-out infinite alternate-reverse}
+.hero-run .hero-armL{animation:legA .26s ease-in-out infinite alternate-reverse}.hero-run .hero-armR{animation:legA .26s ease-in-out infinite alternate}
+.hero-run .hero-body,.hero-run .hero-headwrap{animation:bob .26s ease-in-out infinite}
+.speed{animation:speedL .3s linear infinite}
+.hero-climb .hero-armL{animation:climbL .8s ease-in-out infinite alternate}
+.hero-climb .hero-armR{animation:climbR .8s ease-in-out infinite alternate}
+.hero-climb .hero-legL{animation:climbLeg .8s ease-in-out infinite alternate}.hero-climb .hero-legR{animation:climbLeg .8s ease-in-out infinite alternate-reverse}
+.hero-climb .hero-body,.hero-climb .hero-headwrap{animation:bob .8s ease-in-out infinite}
+.crownw{animation:bob .9s ease-in-out infinite}
+@keyframes punchR{0%,55%,100%{transform:rotate(25deg)}22%{transform:rotate(-98deg)}}
+@keyframes punchL{0%,55%,100%{transform:rotate(-30deg)}22%{transform:rotate(-95deg)}}
+@keyframes lunge{0%,55%,100%{transform:translateX(0)}22%{transform:translateX(4px)}}
+@keyframes speedL{from{transform:translateX(4px);opacity:.2}to{transform:translateX(-6px);opacity:.9}}
+@keyframes climbL{from{transform:rotate(172deg)}to{transform:rotate(128deg)}}
+@keyframes climbR{from{transform:rotate(-128deg)}to{transform:rotate(-172deg)}}
+@keyframes climbLeg{from{transform:rotate(-8deg) translateY(0)}to{transform:rotate(26deg) translateY(-3px)}}
+/* Đấu trường xếp hạng */
+.arena{background:radial-gradient(ellipse at 50% 0%,#3d7a52 0%,#1f4a33 55%,#143222 100%);position:relative;overflow:hidden;border-radius:28px}
+.arena .beam{position:absolute;top:-20px;width:120px;height:280px;background:linear-gradient(180deg,rgba(255,244,190,.35),rgba(255,244,190,0));clip-path:polygon(40% 0,60% 0,100% 100%,0 100%);animation:beam 4s ease-in-out infinite alternate}
+.conf{position:absolute;top:-10px;width:7px;height:11px;border-radius:2px;animation:confFall 4.5s linear infinite;opacity:.9}
+.a1{animation:hitOne 3.2s ease-in-out infinite}
+.a2{animation:lungeR 3.2s ease-in-out infinite .6s}
+.a3{animation:lungeL 3.2s ease-in-out infinite 2.2s}
+.pow{position:absolute;opacity:0;animation:powPop 3.2s ease-out infinite}
+@keyframes beam{from{transform:rotate(-8deg)}to{transform:rotate(8deg)}}
+@keyframes confFall{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(330px) rotate(540deg)}}
+@keyframes hitOne{0%,12%,40%,56%,100%{transform:rotate(0)}18%{transform:rotate(-7deg) translateX(3px)}24%{transform:rotate(5deg)}30%{transform:rotate(-3deg)}62%{transform:rotate(6deg) translateX(-3px)}68%{transform:rotate(-4deg)}74%{transform:rotate(2deg)}}
+@keyframes lungeR{0%,30%,100%{transform:translateX(0)}12%{transform:translateX(14px)}}
+@keyframes lungeL{0%,30%,100%{transform:translateX(0)}12%{transform:translateX(-14px)}}
+@keyframes powPop{0%,10%{opacity:0;transform:scale(.3) rotate(-10deg)}16%{opacity:1;transform:scale(1.15) rotate(6deg)}36%{opacity:1;transform:scale(1) rotate(0)}46%,100%{opacity:0;transform:scale(1.25)}}
+.slope-me{transition:left .8s ease,bottom .8s ease}

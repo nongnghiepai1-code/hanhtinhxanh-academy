@@ -254,8 +254,11 @@ const NOSYNC = new Set(['toasts', 'flash', 'evt', 'act', 'rankUp', 'live', 'toke
 export const gameInitial = () => { const i: any = initial(); const o: any = {}; for (const k of Object.keys(i)) if (!NOSYNC.has(k)) o[k] = i[k]; return o; };
 const snap = (st: any) => { const o: any = {}; for (const k of Object.keys(gameInitial())) o[k] = st[k]; return o; };
 let ready = false; let lastJson = ''; let timer: any = 0;
-const sendState = (keep = false) => {
+// Gói Cloudflare miễn phí chỉ cho ghi 1000 lần/ngày: chỉ gửi khi nội dung thật sự đổi và cách lần trước >= 2 phút (trừ khi đăng xuất).
+let sentSig = ''; let sentAt = 0;
+const sendState = (keep = false, force = false) => {
   const st = useStore.getState(); if (!st.token || !ready) return Promise.resolve();
+  const { savedAt: _s, ...rest } = snap(st) as any; const sig = JSON.stringify(rest); if (!force && sig === sentSig) return Promise.resolve(); if (!force && Date.now() - sentAt < 120000) { clearTimeout(timer); timer = setTimeout(() => void sendState(), 120000 - (Date.now() - sentAt) + 500); return Promise.resolve(); } sentSig = sig; sentAt = Date.now();
   return fetch('/api/state', { method: 'PUT', keepalive: keep, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + st.token }, body: JSON.stringify({ state: snap(st), savedAt: st.savedAt || Date.now() }) }).catch(() => {});
 };
 // Gọi khi có token (đăng nhập hoặc mở lại trang): lấy bản lưu trên máy chủ, dùng bản mới hơn, rồi bắt đầu lưu tự động.
@@ -273,7 +276,7 @@ export async function restoreState(): Promise<void> {
 }
 useStore.subscribe((st) => {
   if (!st.token || !ready) return; const j = JSON.stringify(snap(st)); if (j === lastJson) return; lastJson = j;
-  useStore.setState({ savedAt: Date.now() }); clearTimeout(timer); timer = setTimeout(() => void sendState(), 30000);
+  useStore.setState({ savedAt: Date.now() }); clearTimeout(timer); timer = setTimeout(() => void sendState(), 120000);
 });
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); void sendState(true); } });
-export const flushState = () => { clearTimeout(timer); return sendState(); };
+export const flushState = () => { clearTimeout(timer); return sendState(false, true); };

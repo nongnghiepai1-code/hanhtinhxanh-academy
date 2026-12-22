@@ -1,8 +1,8 @@
 // Chạy máy chủ thật với KV giả và đồng hồ giả: kiểm tra điểm danh đúng/ngoài giờ và bảng chấm công.
 import assert from 'node:assert/strict';
 const store = new Map<string, string>();
-let puts = 0;
-const LB = { get: async (k: string, t?: string) => { const v = store.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k: string, v: string) => { puts++; store.set(k, v); }, delete: async (k: string) => { store.delete(k); }, list: async ({ prefix }: { prefix: string }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
+let puts = 0; let quotaOff = false;
+const LB = { get: async (k: string, t?: string) => { const v = store.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k: string, v: string) => { if (quotaOff) throw new Error('KV PUT failed: 400 Bad Request: your account has reached the free usage limit for this operation for today [code: 10048]'); puts++; store.set(k, v); }, delete: async (k: string) => { store.delete(k); }, list: async ({ prefix }: { prefix: string }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
 const env: any = { LB, ADMIN_KEY: 'k', ASSETS: { fetch: async () => new Response('x') } };
 let now = Date.UTC(2026, 11, 20, 18, 0); /* 01:00 VN ngày 21/12, lúc tạo nhân viên */ const RealDate = Date;
 (globalThis as any).Date = class extends RealDate { constructor(...a: any[]) { super(...(a.length ? (a as [any]) : [now])); } static now() { return now; } };
@@ -70,6 +70,10 @@ const body = { v: 2, today: { in: false, quiz: true, learn: false }, total: 40, 
 assert.equal((await call('/api/sync', { body }, lg.token)).status, 200); const p0 = puts;
 for (let i = 0; i < 5; i++) await call('/api/sync', { body }, lg.token);
 assert.equal(puts, p0, 'gửi lại cùng dữ liệu không được ghi thêm vào KV');
+// Hết hạn mức ghi miễn phí trong ngày: phải báo rõ nguyên nhân, không báo chung chung
+quotaOff = true; const qn = await call('/api/name', { body: { name: 'Tên Mới' } }, lg.token); quotaOff = false;
+assert.equal(qn.status, 503, 'hết hạn mức ghi trả 503'); assert.equal(qn.body.quota, true); assert.match(qn.body.error, /7h sáng/);
+assert.equal((await call('/api/name', { body: { name: 'Tên Mới' } }, lg.token)).status, 200, 'có lại hạn mức thì đổi tên được');
 // Trần XP mỗi ngày: dù client báo tổng XP tăng vọt, điểm ngày vẫn tối đa 100
 const big = await call('/api/sync', { body: { ...body, total: 5000 } }, lg.token); assert.equal(big.body.day.xp, 500, 'điểm ngày tối đa 500');
 const big2 = await call('/api/sync', { body: { ...body, total: 9000 } }, lg.token); assert.equal(big2.body.day.xp, 500, 'làm thêm cũng không vượt 500');

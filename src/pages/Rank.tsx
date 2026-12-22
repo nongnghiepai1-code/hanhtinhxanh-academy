@@ -32,7 +32,7 @@ export function useSync() {
     // gộp cờ của 2 ngày lịch gần nhất để ca qua nửa đêm không bị mất
     const prev = dayLog[days[days.length - 2]] || { in: false, quiz: false, learn: false };
     const flags = { in: last.in || prev.in, quiz: last.quiz || prev.quiz, learn: last.learn || prev.learn };
-    const id = setTimeout(() => { api('/api/sync', token, { v: 2, today: flags, total: xp, avatar, photo, meta }).then(async (r) => { if (r.status === 401) { logout(); return; } setSrv(await r.json()); }).catch(() => {}); }, 8000); return () => clearTimeout(id);
+    const id = setTimeout(() => { api('/api/sync', token, { v: 2, today: flags, total: xp, avatar, photo, meta }).then(async (r) => { if (r.status === 401) { logout(); return; } setSrv(await r.json()); }).catch(() => {}); }, 90000); return () => clearTimeout(id);
   }, [token, stReady, key, avatar.join(''), photo.length, meta]);
   // Ảnh cũ chưa có bản thu nhỏ: tạo một lần để gửi lên máy chủ (bảng xếp hạng cần bản nhỏ).
   const facePhoto = useStore((x) => x.facePhoto); const faceThumb = useStore((x) => x.faceThumb);

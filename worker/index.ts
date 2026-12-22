@@ -225,6 +225,6 @@ export default {
         if (p === '/api/admin/delete') { await env.LB.delete(`emp:${code}`); return json({ ok: true }); }
       }
       return json({ error: 'not found' }, 404);
-    } catch (err) { console.error('api error', p, String((err as Error)?.message || err)); return json({ error: 'Lỗi máy chủ.' }, 500); }
+    } catch (err) { console.error('api error', p, String((err as Error)?.message || err)); const m = String((err as Error)?.message || err); if (/10048|free usage limit|limit for this operation/i.test(m)) return json({ error: 'Hôm nay hệ thống đã hết lượt lưu miễn phí, sẽ tự mở lại lúc 7h sáng mai. Bạn thử lại sau nhé.', quota: true }, 503); return json({ error: 'Lỗi máy chủ.' }, 500); }
   },
 };

@@ -53,3 +53,13 @@ export function pickFresh<T extends { id: string }>(pool: T[], n: number, seen: 
   const top = ordered.slice(0, Math.min(ordered.length, fresh.length >= n ? Math.min(fresh.length, n + 3) : n));
   return shuffle(top).slice(0, n);
 }
+
+// ===== Bảng XP cố định mỗi ngày (tổng 100). Làm lại chỉ để ôn luyện, không cộng thêm XP. =====
+export const XP_CAPS: Record<string, number> = {
+  in: 10, quiz: 15, news: 6, season: 6, match: 6, doctor: 6, taboo: 6, role: 6, quote: 6, memory: 6, tf: 6, garden: 6, chest: 5, quest: 10,
+};
+export const DAY_XP_MAX = Object.values(XP_CAPS).reduce((a, b) => a + b, 0); // 100
+/** Số XP thực sự được cộng cho một nguồn, theo phần còn lại của hạn mức ngày. Nguồn lạ = 0. */
+export const capXp = (src: string | undefined, by: Record<string, number> | undefined, want: number) => Math.max(0, Math.min(Math.floor(want), (XP_CAPS[src || ''] ?? 0) - ((by || {})[src || ''] || 0)));
+/** Suy ra nguồn XP từ trang đang mở (HashRouter): /learn/roleplay -> role ... */
+export const srcFromHash = (h: string) => { const p = h.replace(/^#/, '').split('?')[0]; if (p.startsWith('/quiz') || p.startsWith('/path')) return 'quiz'; if (p.startsWith('/garden')) return 'garden'; const m = p.match(/^\/learn\/(\w+)/); if (!m) return undefined; return m[1] === 'roleplay' ? 'role' : m[1]; };

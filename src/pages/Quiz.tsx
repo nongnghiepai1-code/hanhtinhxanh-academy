@@ -33,7 +33,7 @@ export default function Quiz() {
   useEffect(() => { if (!s.settings.timer || checked || done) return; if (t <= 0) { check(-1); return; } const id = setTimeout(() => setT((x) => x - 1), 1000); return () => clearTimeout(id); }, [t, checked, done]);
   function check(pickIdx: number | null = sel) {
     if (checked) return; const choice = pickIdx ?? -1; setSel(choice); setChecked(true); const good = choice === q.a; s.answer(q, good);
-    if (good) { setOk((x) => x + 1); s.award({ xp: 10 + 2 * (q.d - 1) + (20 - t >= 12 ? 2 : 0), water: 1 }); } else setWrongList((w) => [...w, q]);
+    if (good) { setOk((x) => x + 1); s.award({ water: 1 }); } else setWrongList((w) => [...w, q]);
   }
   function next() {
     if (k + 1 < qs.length) { setK(k + 1); setSel(null); setChecked(false); setT(20); return; }

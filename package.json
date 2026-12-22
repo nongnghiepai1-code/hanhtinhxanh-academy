@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "deploy": "npm run build && wrangler deploy",
-    "test": "tsx tests/attendance.test.ts && tsx tests/report.test.ts && tsx tests/worker.test.ts && tsx tests/profile.test.ts && tsx tests/state.test.ts",
+    "test": "tsx tests/attendance.test.ts && tsx tests/report.test.ts && tsx tests/worker.test.ts && tsx tests/profile.test.ts && tsx tests/xp.test.ts && tsx tests/state.test.ts",
     "check": "tsc --noEmit && npm test && vite build"
   },
   "dependencies": {

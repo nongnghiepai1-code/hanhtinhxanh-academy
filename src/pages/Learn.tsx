@@ -5,7 +5,7 @@ import { Shell, Avatar, Ring } from '../ui';
 import { Ic } from '../icons';
 import { useStore } from '../store';
 import { TOPICS } from '../data';
-import { levelOf } from '../game';
+import { levelOf, DAY_XP_MAX } from '../game';
 
 type M = [string, string, string, string, string, string]; // to, id, label, bg, color, icon|img
 const mods: M[] = [
@@ -50,6 +50,7 @@ function Guide({ rec }: { rec: string }) {
 
 export default function Learn() {
   const s = useStore(); const lv = levelOf(s.xp);
+  const dayXpNow = Math.max(s.dayLog[today()]?.xp || 0, s.srv?.day?.xp || 0);
   const fresh = s.daily.date === today(); const played: string[] = fresh ? (s.daily as any).played || [] : []; const ciDone = !!(s.token ? s.srv?.day?.in : s.dayLog[today()]?.in);
   const doneToday = (id: string) => (id === 'quiz' ? fresh && s.daily.quiz : id === 'checkin' ? ciDone : played.includes(id)); const doneN = mods.filter((m) => doneToday(m[1])).length; const doy = Math.floor(Date.now() / 864e5);
   const order = s.live ? ['news', ...ROT.filter((x) => x !== 'news')] : [...ROT.slice(doy % ROT.length), ...ROT.slice(0, doy % ROT.length)];
@@ -58,7 +59,7 @@ export default function Learn() {
   return (
     <Shell bare>
       <div className="flex items-start justify-between pt-4"><div><p className="eyebrow">Hành Tinh Xanh Academy</p><h1 className="text-[34px] font-black text-g-d leading-tight">Học cùng vườn</h1></div><Link to="/profile"><Avatar size={56} /></Link></div>
-      <div className="rounded-2xl px-4 py-2.5 font-extrabold text-g-d bg-[#E4F1D6] border border-[#D5E8C6]">Hôm nay bạn đã làm {doneN}/{mods.length} mục. Tiến độ được lưu theo tài khoản, đăng nhập lại lúc nào cũng làm tiếp được.</div>
+      <div className="rounded-2xl px-4 py-2.5 font-extrabold text-g-d bg-[#E4F1D6] border border-[#D5E8C6]">Hôm nay bạn đã làm {doneN}/{mods.length} mục. Điểm hôm nay: {Math.min(DAY_XP_MAX, dayXpNow)}/{DAY_XP_MAX} XP. Mỗi mục chỉ tính điểm 1 lần/ngày, làm lại để ôn luyện. Tiến độ lưu theo tài khoản.<div className="h-2 rounded-full bg-white mt-1.5 overflow-hidden"><div className="h-full bg-g" style={{ width: `${Math.min(100, dayXpNow)}%` }} /></div></div>
       <Guide rec={rec} />
       {s.live && <div className="rounded-2xl p-3 border border-[#F0D9A8] bg-[#FFF6DD] space-y-1"><p className="text-[11px] font-extrabold tracking-wider text-[#8a5a00]">CẬP NHẬT {s.live.date.split('-').reverse().join('/')} · ĐÚNG THỜI VỤ</p>{s.live.headline && <p className="font-black text-g-d text-sm">{s.live.headline}</p>}{s.live.season && <p className="text-xs font-semibold text-gray-700">🌱 {s.live.season.stage}: {s.live.season.focus}</p>}{s.live.season?.weather && <p className="text-xs text-gray-600">⛅ {s.live.season.weather}</p>}{s.live.season?.combo && <p className="text-xs text-gray-600">🧺 Combo hợp mùa: <b>{s.live.season.combo}</b></p>}</div>}
       <div className="rounded-3xl p-4 border border-[#D5E8C6]" style={{ background: 'linear-gradient(180deg,#EEF6E4,#E6F1DA)' }}>

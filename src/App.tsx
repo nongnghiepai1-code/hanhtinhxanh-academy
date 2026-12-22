@@ -5,6 +5,7 @@ import { playUi } from './sfx';
 import { RANKS } from './game';
 import { Celebrate } from './hero';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import DayGate from './DayGate';
 import { useStore } from './store';
 import Login from './pages/Login';
 import Home from './pages/Home';
@@ -49,19 +50,19 @@ export default function App() {
     {rankUp && <RankUpOverlay title={rankUp} onClose={() => useStore.setState({ rankUp: null } as any)} />}
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/quiz" element={<Quiz />} />
+      <Route path="/quiz" element={<DayGate><Quiz /></DayGate>} />
       <Route path="/learn" element={<Learn />} />
-      <Route path="/learn/match" element={<Match />} />
-      <Route path="/learn/doctor" element={<Doctor />} />
-      <Route path="/learn/taboo" element={<Taboo />} />
-      <Route path="/learn/season" element={<Season />} />
-      <Route path="/learn/quote" element={<Quote />} />
-      <Route path="/learn/news" element={<News />} />
-      <Route path="/learn/roleplay" element={<Roleplay />} />
-      <Route path="/path" element={<Path />} />
+      <Route path="/learn/match" element={<DayGate><Match /></DayGate>} />
+      <Route path="/learn/doctor" element={<DayGate><Doctor /></DayGate>} />
+      <Route path="/learn/taboo" element={<DayGate><Taboo /></DayGate>} />
+      <Route path="/learn/season" element={<DayGate><Season /></DayGate>} />
+      <Route path="/learn/quote" element={<DayGate><Quote /></DayGate>} />
+      <Route path="/learn/news" element={<DayGate><News /></DayGate>} />
+      <Route path="/learn/roleplay" element={<DayGate><Roleplay /></DayGate>} />
+      <Route path="/path" element={<DayGate><Path /></DayGate>} />
       <Route path="/checkin" element={<Checkin />} />
-      <Route path="/learn/memory" element={<Memory />} />
-      <Route path="/learn/tf" element={<TrueFalse />} />
+      <Route path="/learn/memory" element={<DayGate><Memory /></DayGate>} />
+      <Route path="/learn/tf" element={<DayGate><TrueFalse /></DayGate>} />
       <Route path="/rank" element={<Rank />} />
       <Route path="/rewards" element={<Rewards />} />
       <Route path="/garden" element={<Garden />} />

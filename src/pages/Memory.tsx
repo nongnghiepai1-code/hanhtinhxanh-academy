@@ -14,7 +14,7 @@ export default function Memory() {
     if (o.length === 2) {
       setMoves(moves + 1); setLock(true); const [a, b] = o.map((x) => cards.find((c) => c.id === x)!);
       setTimeout(() => {
-        if (a.k === b.k) { const g = [...got, a.k]; setGot(g); s.react('ok'); s.award({ xp: 4 }); if (g.length === 6) { s.markModule('memory'); s.award({ xp: Math.max(10, 24 - moves), coins: 5 }); setFin(true); } } else s.react('bad');
+        if (a.k === b.k) { const g = [...got, a.k]; setGot(g); s.react('ok');  if (g.length === 6) { s.markModule('memory'); s.award({ xp: Math.max(10, 24 - moves), coins: 5 }); setFin(true); } } else s.react('bad');
         setOpen([]); setLock(false);
       }, 750);
     }

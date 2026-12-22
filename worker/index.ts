@@ -6,7 +6,7 @@ interface Env { LB: KVNamespace; ASSETS: Fetcher; ADMIN_KEY: string }
 type Day = { in: boolean; quiz: boolean; learn: boolean; xp: number; inAt?: string; inCa?: Ca; out?: boolean };
 type Emp = { code: string; name: string; team: string; shift: number; ca?: Ca; off: number[]; leave: string[]; from: string; salt: string; hash: string; lastTotal: number | null; avatar?: number[]; photo?: string; meta?: string };
 type Rec = { days: Record<string, Day> };
-const DAY_XP_CAP = 400;
+const DAY_XP_CAP = 100; // tổng XP tối đa mỗi người mỗi ngày (khớp DAY_XP_MAX ở src/game.ts)
 const CONTEST_START = '2026-12-20'; // ngày bắt đầu giải
 const BANK_KEY = 'bank:daily'; const BANK_MAX = 6000;
 const loadBank = async (env: Env) => ((await env.LB.get(BANK_KEY, 'json')) as Q[] | null) || [];

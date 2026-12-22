@@ -5,7 +5,7 @@ import { persist } from 'zustand/middleware';
 import { playUi } from './sfx';
 import { floatText } from './fx';
 import { Crop, Question, QUESTIONS, BADGES, ITEMS, REWARDS, TOPICS } from './data';
-import { levelOf, stageOf, today, dayDiff, weekKey, rankOf, streakMult } from './game';
+import { levelOf, stageOf, today, dayDiff, weekKey, rankOf, streakMult, capXp, srcFromHash, DAY_XP_MAX } from './game';
 
 export interface Plot { crop: Crop | null; gp: number; thirst: boolean; harvests: number; careDate: string; careToday: number }
 export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipMin: number; shipFee: number }
@@ -19,7 +19,7 @@ interface S {
   xp: number; weekXp: number; week: string; coins: number; streak: number; longest: number; freeze: number; lastQuiz: string; lastSeen: string;
   water: number; fert: number; sun: number; plots: Plot[]; items: string[]; badges: string[];
   mastery: Record<string, number>; wrong: string[]; stats: Stats;
-  daily: { date: string; quiz: boolean; module: boolean; care: number; claimed: string[] };
+  daily: { date: string; quiz: boolean; module: boolean; care: number; claimed: string[]; xpBy?: Record<string, number> };
   arcade: { date: string; coins: number; plays: number };
   path: number; custom: Question[]; hidden: string[]; rewardReq: { id: string; reward: string; cost: number; status: 'pending' | 'approved' | 'rejected'; date: string }[];
   pricing: PricingRules; settings: { timer: boolean; hideRank: boolean; reduceMotion: boolean };
@@ -29,7 +29,7 @@ interface S {
   onboard: (name: string, team: string, crop: Crop) => void;
   rollover: () => void;
   toast: (msg: string) => void;
-  award: (a: { xp?: number; coins?: number; water?: number; fert?: number; sun?: number }, why?: string) => void;
+  award: (a: { xp?: number; coins?: number; water?: number; fert?: number; sun?: number }, why?: string, src?: string) => void;
   answer: (q: Question, ok: boolean) => void;
   finishQuiz: (correct: number, total: number, practice: boolean) => { counted: boolean };
   markModule: (id?: string) => void;
@@ -60,7 +60,7 @@ const initial = () => ({
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
   stats: { quizzes: 0, quotes: 0, tabooPerfect: 0, roleBest: 0, harvests: 0, matches: 0, doctors: 0, cares: 0, practice: 0 },
-  daily: { date: today(), quiz: false, module: false, care: 0, claimed: [] as string[] },
+  daily: { date: today(), quiz: false, module: false, care: 0, claimed: [] as string[], xpBy: {} as Record<string, number> },
   arcade: { date: today(), coins: 0, plays: 0 }, path: 0, custom: [] as Question[], hidden: [] as string[], rewardReq: [] as S['rewardReq'],
   pricing: { tiers: [{ min: 1000000, pct: 3 }, { min: 2000000, pct: 5 }], freeShipMin: 1500000, shipFee: 30000 },
   settings: { timer: true, hideRank: false, reduceMotion: false }, toasts: [] as { id: number; msg: string }[],
@@ -79,7 +79,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, 'spin'] } }));
     setTimeout(() => {
       if (idx === 0) get().award({ coins: 10 }, '🎡 Trúng 10 hạt'); else if (idx === 1) get().award({ coins: 25 }, '🎡 Trúng 25 hạt'); else if (idx === 2) get().award({ water: 3, coins: 2 }, '🎡 Trúng 3 nước');
-      else if (idx === 3) get().award({ fert: 2, coins: 2 }, '🎡 Trúng 2 phân bón'); else if (idx === 4) get().award({ xp: 20, coins: 2 }, '🎡 Trúng 20 XP');
+      else if (idx === 3) get().award({ fert: 2, coins: 2 }, '🎡 Trúng 2 phân bón'); else if (idx === 4) get().award({ coins: 20 }, '🎡 Trúng 20 hạt');
       else if (idx === 5) { set((s) => ({ freeze: Math.min(2, s.freeze + 1) })); get().toast('🎡 Trúng khiên giữ chuỗi!'); playUi('badge'); }
       else get().toast('🎡 Chúc bạn may mắn lần sau!');
     }, 3300);
@@ -108,7 +108,7 @@ export const useStore = create<S>()(persist((set, get) => ({
   onboard: (name, team, crop) => set((s) => { const plots = [...s.plots]; plots[0] = { ...emptyPlot(), crop }; return { onboarded: true, name: name || 'Bạn', team, plots }; }),
   rollover: () => set((s) => {
     const t = today(); let { streak, freeze, plots, daily, week, weekXp, arcade } = s;
-    if (daily.date !== t) daily = { date: t, quiz: false, module: false, care: 0, claimed: [] };
+    if (daily.date !== t) daily = { date: t, quiz: false, module: false, care: 0, claimed: [], xpBy: {} };
     if (arcade.date !== t) arcade = { date: t, coins: 0, plays: 0 };
     if (week !== weekKey()) { week = weekKey(); weekXp = 0; }
     if (s.lastQuiz) {
@@ -121,7 +121,14 @@ export const useStore = create<S>()(persist((set, get) => ({
     }
     return { streak, freeze, plots, daily, week, weekXp, arcade, lastSeen: t };
   }),
-  award: (a, why) => {
+  award: (a, why, src) => {
+    if (a.xp) { // XP chỉ được cộng theo hạn mức từng mục mỗi ngày (tổng 100), làm lại chỉ để ôn luyện
+      const t = today(); const d = get().daily; const by = d.date === t ? d.xpBy || {} : {}; const key = src ?? srcFromHash(typeof location !== 'undefined' ? location.hash : '');
+      const g = capXp(key, by, a.xp);
+      if (g > 0 && key) set((st) => ({ daily: { ...st.daily, xpBy: { ...(st.daily.date === t ? st.daily.xpBy || {} : {}), [key]: (by[key] || 0) + g } } }));
+      if (g < a.xp && Date.now() - ((globalThis as any).__xpFullToast || 0) > 20000) { (globalThis as any).__xpFullToast = Date.now(); get().toast(g === 0 ? '📚 Mục này đã đủ điểm hôm nay. Chơi tiếp để ôn luyện, không cộng thêm XP.' : '✅ Đủ điểm mục này hôm nay rồi!'); }
+      a = { ...a, xp: g };
+    }
     const m = streakMult(get().streak); if (m > 1 && a.coins) { const b = Math.max(1, Math.round(a.coins * (m - 1))); a = { ...a, coins: a.coins + b }; }
     const before = levelOf(get().xp).level;
     set((s) => ({ dayLog: patchDay(s.dayLog, today(), {}, a.xp || 0), xp: s.xp + (a.xp || 0), weekXp: s.weekXp + (a.xp || 0), coins: s.coins + (a.coins || 0), water: Math.min(30, s.water + (a.water || 0)), fert: Math.min(15, s.fert + (a.fert || 0)), sun: Math.min(10, s.sun + (a.sun || 0)) }));
@@ -144,7 +151,7 @@ export const useStore = create<S>()(persist((set, get) => ({
       if ([7, 21, 50, 100].includes(streak) && freeze < 2) freeze++;
       if ([7, 14, 30].includes(streak)) bonus = streak === 7 ? 30 : streak === 14 ? 60 : 150;
       set((st) => ({ streak, longest: Math.max(st.longest, streak), freeze, lastQuiz: t, dayLog: patchDay(st.dayLog, t, { in: true, quiz: true }), daily: { ...st.daily, quiz: true }, plots: st.plots.map((p) => ({ ...p, thirst: false })) }));
-      get().award({ xp: Math.min(30, streak) + (correct === total ? 20 : 0), coins: 5 + bonus, sun: 1, water: 1 });
+      get().award({ xp: Math.round((15 * correct) / Math.max(1, total)), coins: 5 + bonus, sun: 1, water: 1 }, undefined, 'quiz');
     } else get().bump('practice');
     if (correct === total) get().award({ fert: 1 });
     get().bump('quizzes'); get().markModule('quiz'); get().checkBadges();
@@ -171,7 +178,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     set({ act: { kind: 'harvest', plot: i, t: Date.now() } });
     const c = 50 + Math.min(100, 10 * (p.harvests + 1));
     set((s) => { const plots = [...s.plots]; plots[i] = { ...p, gp: 500, harvests: p.harvests + 1 }; return { plots }; });
-    get().award({ coins: c, xp: 30 }, `🧺 Thu hoạch! +${c} hạt`); get().bump('harvests');
+    get().award({ coins: c, xp: 6 }, `🧺 Thu hoạch! +${c} hạt`, 'garden'); get().bump('harvests');
   },
   rescue: (i) => set((s) => { const plots = [...s.plots]; plots[i] = { ...plots[i], thirst: false }; return { plots }; }),
   buy: (id) => {
@@ -194,13 +201,13 @@ export const useStore = create<S>()(persist((set, get) => ({
     set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, 'chest'] } }));
     const lv = levelOf(get().xp).level; const r = Math.random(); const big = lv >= 10 ? 15 : 0;
     playUi('unlock');
-    if (r < 0.1) { set((s) => ({ freeze: Math.min(2, s.freeze + 1) })); get().award({ coins: 25 + big }, '🎁 Rương hiếm! Nhận 1 khiên giữ chuỗi + hạt'); }
-    else if (r < 0.45) get().award({ coins: 20 + big, water: 3 }, '🎁 Rương hôm nay: hạt + 3 nước');
-    else if (r < 0.75) get().award({ coins: 25 + big, fert: 2 }, '🎁 Rương hôm nay: hạt + 2 phân bón');
-    else get().award({ coins: 30 + big, xp: 20 }, '🎁 Rương hôm nay: hạt + 20 XP');
+    if (r < 0.1) { set((s) => ({ freeze: Math.min(2, s.freeze + 1) })); get().award({ coins: 25 + big, xp: 5 }, '🎁 Rương hiếm! Nhận 1 khiên giữ chuỗi + hạt', 'chest'); }
+    else if (r < 0.45) get().award({ coins: 20 + big, water: 3, xp: 5 }, '🎁 Rương hôm nay: hạt + 3 nước', 'chest');
+    else if (r < 0.75) get().award({ coins: 25 + big, fert: 2, xp: 5 }, '🎁 Rương hôm nay: hạt + 2 phân bón', 'chest');
+    else get().award({ coins: 30 + big, xp: 5 }, '🎁 Rương hôm nay: hạt + 5 XP', 'chest');
     get().flashMood('wow');
   },
-  claim: (id, coins) => { if (get().daily.claimed.includes(id)) return; set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, id] } })); get().award({ coins, xp: 10 }, `+${coins} hạt nhiệm vụ`); },
+  claim: (id, coins) => { if (get().daily.claimed.includes(id)) return; set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, id] } })); get().award({ coins, xp: 4 }, `+${coins} hạt nhiệm vụ`, 'quest'); },
   arcadeEnd: (score) => {
     const s = get(); const room = Math.max(0, 20 - s.arcade.coins); const counted = s.arcade.plays < 3;
     const c = counted ? Math.min(room, Math.floor(score / 10)) : 0;
@@ -235,7 +242,7 @@ export async function pushCheckin() {
     if (r.status === 401) { st.logout(); return; }
     if (!r.ok) { st.toast('Chưa điểm danh được, thử lại nhé.'); return; }
     const d = await r.json(); const was = !!st.srv?.day?.in; st.setSrv(d);
-    if (d.counted) { const t = today(); if (!st.dayLog[t]?.in) { playUi('checkin'); st.flashMood('happy'); useStore.setState((x) => ({ dayLog: patchDay(x.dayLog, t, { in: true }) })); st.award({ xp: 5, coins: 2 }, '✅ Điểm danh thành công! Đã tính công.'); } else if (!was) st.toast('✅ Đã tính công hôm nay.'); }
+    if (d.counted) { const t = today(); if (!st.dayLog[t]?.in) { playUi('checkin'); st.flashMood('happy'); useStore.setState((x) => ({ dayLog: patchDay(x.dayLog, t, { in: true }) })); st.award({ xp: 10, coins: 2 }, '✅ Điểm danh thành công! Đã tính công.', 'in'); } else if (!was) st.toast('✅ Đã tính công hôm nay.'); }
     else st.toast('⛔ ' + (d.reason || 'Điểm danh ngoài giờ, không tính công.'));
   } catch { st.toast('Chưa có mạng, hãy bấm điểm danh lại khi có mạng.'); }
 }

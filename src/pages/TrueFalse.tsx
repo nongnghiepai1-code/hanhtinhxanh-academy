@@ -1,3 +1,4 @@
+import { playFx } from '../sfx';
 import { useMemo, useState, useEffect } from 'react';
 import { Shell, Done } from '../ui';
 import { QUESTIONS } from '../data';
@@ -11,8 +12,8 @@ export default function TrueFalse() {
   const [k, setK] = useState(0); const [ok, setOk] = useState(0); const [t, setT] = useState(8); const [fb, setFb] = useState<null | boolean>(null); const [fin, setFin] = useState(false); const [combo, setCombo] = useState(0);
   useEffect(() => { if (fb !== null || fin) return; if (t <= 0) { ans(null); return; } const id = setTimeout(() => setT(t - 1), 1000); return () => clearTimeout(id); }, [t, fb, fin]);
   const ans = (v: boolean | null) => {
-    if (fb !== null) return; const good = v === items[k].truth; setFb(good); if (good) { setOk(ok + 1); setCombo(combo + 1); s.react('ok');  } else { setCombo(0); s.react('bad'); }
-    setTimeout(() => { if (k + 1 < items.length) { setK(k + 1); setFb(null); setT(8); } else { setFin(true); s.markModule('tf'); s.award({ xp: ok + (good ? 1 : 0) >= 8 ? 20 : 8, coins: 4 }); } }, 1500);
+    if (fb !== null) return; const good = v === items[k].truth; setFb(good); if (good) { playFx(combo >= 2 ? 'combo' : 'pop'); setOk(ok + 1); setCombo(combo + 1); s.react('ok');  } else { setCombo(0); s.react('bad'); }
+    setTimeout(() => { if (k + 1 < items.length) { setK(k + 1); setFb(null); setT(8); } else { setFin(true); s.markModule('tf'); s.award({ xp: ok + (good ? 1 : 0) >= 8 ? 30 : 12, coins: 4 }); } }, 1500);
   };
   if (fin) return <Shell title="Đúng hay Sai?" back><Done title="Hết giờ rồi!" lines={[`Đúng ${ok}/${items.length} câu`, ok >= 8 ? 'Nhà vườn thông thái!' : 'Ôn thêm rồi chơi lại nhé']} to="/learn/tf" btn="Chơi lại" /></Shell>;
   const it = items[k];

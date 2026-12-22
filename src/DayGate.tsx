@@ -1,12 +1,15 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from './store';
 import { today, DAY_XP_MAX } from './game';
 
-/** Đủ 100% XP trong ngày thì khoá các mục học/thi. Chỉ kiểm tra lúc mở trang, để người đang làm dở vẫn xem được kết quả. */
+/** Đủ 100% XP trong ngày thì khoá các mục học/thi. Chỉ khoá lúc mở trang (kể cả điểm về chậm vài giây), để người đang làm dở vẫn xem được kết quả. */
 export function dayXp() { const s = useStore.getState(); return Math.max(s.dayLog[today()]?.xp || 0, s.srv?.day?.xp || 0); }
 export default function DayGate({ children }: { children: ReactNode }) {
-  const [locked] = useState(() => dayXp() >= DAY_XP_MAX);
+  const [locked, setLocked] = useState(() => dayXp() >= DAY_XP_MAX);
+  const xp = useStore((s) => Math.max(s.dayLog[today()]?.xp || 0, s.srv?.day?.xp || 0)); const [t0] = useState(() => Date.now());
+  // Điểm từ máy chủ có thể về sau vài giây: trong 4 giây đầu vẫn cập nhật khoá. Sau đó, điểm tăng do chính lượt làm này thì không khoá giữa chừng.
+  useEffect(() => { if (xp >= DAY_XP_MAX && Date.now() - t0 < 4000) setLocked(true); }, [xp, t0]);
   if (!locked) return <>{children}</>;
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-[#F4FAEC]">

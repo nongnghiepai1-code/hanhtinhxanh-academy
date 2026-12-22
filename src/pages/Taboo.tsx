@@ -21,7 +21,7 @@ export default function Taboo() {
   const set = TABOO_SETS[si]; const bads = set.lines.filter((l) => l.bad).length; const found = set.lines.filter((l, i) => l.bad && seen[i]).length;
   const tap = (i: number) => {
     if (seen[i] || fin) return; setSeen({ ...seen, [i]: true });
-    if (set.lines[i].bad) { if (found + 1 === bads) { setFin(true); s.markModule('taboo'); if (mistakes === 0) s.bump('tabooPerfect'); s.award({ xp: 8 * bads, coins: 5 }); } }
+    if (set.lines[i].bad) { if (found + 1 === bads) { setFin(true); s.markModule('taboo'); if (mistakes === 0) s.bump('tabooPerfect'); s.award({ xp: Math.min(30, 12 * bads), coins: 5 }); } }
     else { s.react('bad'); setHearts(hearts - 1); setMistakes(mistakes + 1); if (hearts - 1 <= 0) setFin(true); }
   };
   return (

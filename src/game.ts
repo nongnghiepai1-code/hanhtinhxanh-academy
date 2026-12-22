@@ -54,11 +54,11 @@ export function pickFresh<T extends { id: string }>(pool: T[], n: number, seen: 
   return shuffle(top).slice(0, n);
 }
 
-// ===== Bảng XP cố định mỗi ngày (tổng 100). Làm lại chỉ để ôn luyện, không cộng thêm XP. =====
+// ===== Bảng XP cố định mỗi ngày (tổng 500). Làm lại chỉ để ôn luyện, không cộng thêm XP. =====
 export const XP_CAPS: Record<string, number> = {
-  in: 10, quiz: 15, news: 6, season: 6, match: 6, doctor: 6, taboo: 6, role: 6, quote: 6, memory: 6, tf: 6, garden: 6, chest: 5, quest: 10,
+  in: 50, quiz: 75, news: 30, season: 30, match: 30, doctor: 30, taboo: 30, role: 30, quote: 30, memory: 30, tf: 30, garden: 30, chest: 25, quest: 50,
 };
-export const DAY_XP_MAX = Object.values(XP_CAPS).reduce((a, b) => a + b, 0); // 100
+export const DAY_XP_MAX = Object.values(XP_CAPS).reduce((a, b) => a + b, 0); // 500
 /** Số XP thực sự được cộng cho một nguồn, theo phần còn lại của hạn mức ngày. Nguồn lạ = 0. */
 export const capXp = (src: string | undefined, by: Record<string, number> | undefined, want: number) => Math.max(0, Math.min(Math.floor(want), (XP_CAPS[src || ''] ?? 0) - ((by || {})[src || ''] || 0)));
 /** Suy ra nguồn XP từ trang đang mở (HashRouter): /learn/roleplay -> role ... */

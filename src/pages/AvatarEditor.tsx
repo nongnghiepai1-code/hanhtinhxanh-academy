@@ -1,4 +1,4 @@
-import { setSound, soundOn, playMood, playUi } from '../sfx';
+import { setSound, soundOn, playMood, playUi, voiceOn, setVoice, animalSound, say } from '../sfx';
 import { Ride, VEHICLES, VEH_ICON } from '../vehicles';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -35,7 +35,7 @@ function Cropper({ src, onDone, onCancel }: { src: string; onDone: (c: HTMLCanva
 
 const TABS = ['Khuôn mặt', 'Tóc & mũ', 'Quần áo', 'Giày dép', 'Dụng cụ', 'Phương tiện'];
 export default function AvatarEditor() {
-  const s = useStore(); const [snd, setSnd] = useState(soundOn()); const [veh, setVeh] = useState(useStore.getState().vehicle || 0); const nav = useNavigate(); const [a, setA] = useState<Avatar>(clampA(s.avatar)); const [act, setAct] = useState<Act>('idle'); const [tab, setTab] = useState(0); const [mood, setMood] = useState<Mood>('happy'); const [pulse, setPulse] = useState<Mood | null>(null); const tm = useRef<any>(null);
+  const s = useStore(); const [snd, setSnd] = useState(soundOn()); const [vc, setVc] = useState(voiceOn()); const [veh, setVeh] = useState(useStore.getState().vehicle || 0); const nav = useNavigate(); const [a, setA] = useState<Avatar>(clampA(s.avatar)); const [act, setAct] = useState<Act>('idle'); const [tab, setTab] = useState(0); const [mood, setMood] = useState<Mood>('happy'); const [pulse, setPulse] = useState<Mood | null>(null); const tm = useRef<any>(null);
   const react = (k: Mood) => { setPulse(k); clearTimeout(tm.current); tm.current = setTimeout(() => setPulse(null), 1700); };
   const TAB_MOOD: Mood[] = ['happy', 'cool', 'proud', 'happy', 'effort', 'happy'];
   const [photo, setPhoto] = useState(s.facePhoto); const [meta, setMeta] = useState(s.faceMeta); const [thumb, setThumb] = useState(s.faceThumb); const [share, setShare] = useState(true); const [nm, setNm] = useState(s.name); const [nmMsg, setNmMsg] = useState('');
@@ -48,7 +48,7 @@ export default function AvatarEditor() {
       <div className="rounded-[28px] border border-[#D5E8C6] flex flex-col items-center py-5 gap-3" style={{ background: 'linear-gradient(180deg,#EEF6E4,#DCEBCB)' }}>
         {veh ? <Ride v={veh} size={86} go={act === 'walk'}><Hero cfg={a} photo={photo || undefined} meta={meta} act={act === 'cheer' ? 'cheer' : 'idle'} mood={pulse || mood} size={86} /></Ride> : <Hero cfg={a} photo={photo || undefined} meta={meta} act={act} mood={pulse || mood} size={150} />}
         <div className="flex gap-2 flex-wrap justify-center px-2">{([['walk', 'Đi bộ'], ['water', 'Tưới cây'], ['fert', 'Bón phân'], ['sun', 'Phơi nắng'], ['dig', 'Cuốc đất'], ['harvest', 'Thu hoạch'], ['cheer', 'Ăn mừng'], ['idle', 'Đứng']] as [Act, string][]).map(([k, n]) => <button key={k} onClick={() => setAct(k)} className={`pill !py-1.5 ${act === k ? 'bg-g text-white' : 'bg-white text-g-d'}`}>{n}</button>)}</div>
-        <div className="flex gap-1.5 flex-wrap justify-center px-2"><button onClick={() => { setSound(!snd); setSnd(!snd); }} className="pill !py-1 !text-sm bg-white text-g-d">{snd ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}</button>{MOODS.map(([k, n]) => <button key={k} onClick={() => { setMood(k); setAct('idle'); playMood(k); }} className={`pill !py-1 !text-sm ${mood === k ? 'bg-amber text-white' : 'bg-white text-g-d'}`}>{n}</button>)}</div>
+        <div className="flex gap-1.5 flex-wrap justify-center px-2"><button onClick={() => { setSound(!snd); setSnd(!snd); }} className="pill !py-1 !text-sm bg-white text-g-d">{snd ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}</button><button onClick={() => { setVoice(!vc); setVc(!vc); if (!vc) say(`Xin chào ${useStore.getState().name || 'bạn'}!`, true); }} className="pill !py-1 !text-sm bg-white text-g-d">{vc ? '🗣️ Giọng đọc tên: Bật' : '🤐 Giọng đọc tên: Tắt'}</button>{MOODS.map(([k, n]) => <button key={k} onClick={() => { setMood(k); setAct('idle'); playMood(k); }} className={`pill !py-1 !text-sm ${mood === k ? 'bg-amber text-white' : 'bg-white text-g-d'}`}>{n}</button>)}</div>
       </div>
       <div className="flex gap-2 overflow-x-auto pb-1">{TABS.map((t, i) => <button key={t} onClick={() => { setTab(i); setMood(TAB_MOOD[i]); react('wow'); }} className={`pill shrink-0 ${tab === i ? 'bg-g text-white' : 'bg-white text-g-d border border-[#E7E3CF]'}`}>{t}</button>)}</div>
       <div className="card space-y-4">
@@ -67,7 +67,7 @@ export default function AvatarEditor() {
         {tab === 1 && <Sec t="Mũ / khăn đội đầu"><Chips items={HATS} v={a[3]} set={(i) => up(3, i)} /></Sec>}
         {tab === 2 && <><Sec t="Kiểu trang phục"><Chips items={OUTFITS} v={a[6]} set={(i) => up(6, i)} /></Sec><Sec t="Màu áo"><div className="flex gap-2 flex-wrap">{SHIRTS.map((c, i) => <Sw key={c} c={c} on={a[4] === i} onClick={() => up(4, i)} />)}</div></Sec><Sec t="Quần / váy"><Chips items={BOTTOMS} v={a[11]} set={(i) => up(11, i)} /></Sec><Sec t="Màu quần / váy"><div className="flex gap-2 flex-wrap">{PANTS.map((c, i) => <Sw key={c} c={c} on={a[7] === i} onClick={() => up(7, i)} />)}</div></Sec></>}
         {tab === 3 && <Sec t="Giày dép"><Chips items={SHOES} v={a[8]} set={(i) => up(8, i)} /></Sec>}
-        {tab === 5 && <Sec t="Phương tiện nông nghiệp (nhân vật cưỡi đi khắp phần mềm)"><div className="flex gap-2 flex-wrap">{VEHICLES.map((n, i) => <button key={n} onClick={() => { setVeh(i); react('happy'); playUi(i ? 'whoosh' : 'tap'); }} className={`pill !py-2 ${veh === i ? 'bg-g text-white' : 'bg-white text-g-d'}`}>{VEH_ICON[i]} {n}</button>)}</div><p className="text-xs text-gray-500 mt-2">Bấm "Đi bộ" ở hàng nút phía trên để xem bánh xe quay.</p></Sec>}
+        {tab === 5 && <Sec t="Phương tiện nông nghiệp (nhân vật cưỡi đi khắp phần mềm)"><div className="flex gap-2 flex-wrap">{VEHICLES.map((n, i) => <button key={n} onClick={() => { setVeh(i); animalSound(i); react('happy'); playUi(i ? 'whoosh' : 'tap'); }} className={`pill !py-2 ${veh === i ? 'bg-g text-white' : 'bg-white text-g-d'}`}>{VEH_ICON[i]} {n}</button>)}</div><p className="text-xs text-gray-500 mt-2">Bấm "Đi bộ" ở hàng nút phía trên để xem bánh xe quay.</p></Sec>}
         {tab === 4 && <Sec t="Dụng cụ cầm tay"><Chips items={TOOLS} v={a[9]} set={(i) => up(9, i)} /></Sec>}
       </div>
       <div className="grid grid-cols-2 gap-3"><button className="btn-s" onClick={() => setA(randomAvatar())}>🎲 Ngẫu nhiên</button><button className="btn-p" onClick={() => { s.setAvatar(a); s.setVehicle(veh); s.setFace(photo, share, meta, thumb); s.toast('Đã lưu nhân vật của bạn! Bảng xếp hạng sẽ cập nhật.'); nav('/'); }}>Lưu nhân vật</button></div>

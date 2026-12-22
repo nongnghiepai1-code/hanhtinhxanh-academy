@@ -65,3 +65,81 @@ export function playUi(k: Ui) {
     case 'unlock': tone(c, { f: 400, f2: 1200, d: .25, type: 'sine', v: .12 }); tone(c, { f: 1568, t: .25, d: .4, type: 'triangle', v: .1 }); break;
   }
 }
+
+// ===== Âm thanh vui nhộn cho vườn, học, giải trí =====
+export type Fx2 = 'water' | 'fert' | 'sun' | 'plant' | 'dig' | 'harvest' | 'pop' | 'combo' | 'fanfare' | 'spin' | 'chest' | 'streak' | 'page' | 'flip' | 'match' | 'tick' | 'chirp' | 'cricket' | 'cow' | 'pig' | 'rooster' | 'frog' | 'elephant' | 'turtle';
+let lastFx = 0;
+export function playFx(k: Fx2) {
+  if (!soundOn()) return;
+  const now = Date.now(); if ((k === 'page' || k === 'flip' || k === 'tick') && now - lastFx < 90) return; lastFx = now;
+  const c = AC(); if (!c) return;
+  switch (k) {
+    case 'water': noise(c, { d: .7, f: 2500, f2: 900, v: .18, q: .7 }); for (let i = 0; i < 5; i++) tone(c, { f: 700 + i * 90, f2: 400, t: .1 + i * .09, d: .09, type: 'sine', v: .07 }); break; // nước chảy, giọt tí tách
+    case 'fert': for (let i = 0; i < 7; i++) noise(c, { t: i * .06, d: .08, f: 3200 + (i % 3) * 600, v: .12, q: 2 }); tone(c, { f: 523, t: .4, d: .25, type: 'triangle', v: .08 }); break; // rắc phân
+    case 'sun': [784, 988, 1175, 1568].forEach((f, i) => tone(c, { f, t: i * .07, d: .5, type: 'sine', v: .07 })); noise(c, { t: .1, d: .6, f: 7000, v: .03 }); break; // lấp lánh nắng
+    case 'plant': noise(c, { d: .18, f: 200, f2: 120, v: .35, q: .8 }); tone(c, { f: 180, f2: 90, d: .2, type: 'sine', v: .16 }); tone(c, { f: 659, t: .2, d: .15, type: 'triangle', v: .1 }); break; // xúc đất, gieo hạt
+    case 'dig': noise(c, { d: .16, f: 260, f2: 120, v: .4, q: .7 }); noise(c, { t: .22, d: .16, f: 240, f2: 110, v: .4, q: .7 }); break;
+    case 'harvest': tone(c, { f: 300, f2: 900, d: .12, type: 'sine', v: .16 }); [784, 988, 1175, 1568].forEach((f, i) => tone(c, { f, t: .12 + i * .08, d: .35, type: 'triangle', v: .12 })); for (let i = 0; i < 4; i++) tone(c, { f: 1319, t: .5 + i * .07, d: .08, type: 'square', v: .05 }); break; // bật ra, leng keng hạt vàng
+    case 'pop': tone(c, { f: 300, f2: 1000, d: .08, type: 'sine', v: .18 }); break;
+    case 'combo': [523, 659, 784, 1047, 1319].forEach((f, i) => tone(c, { f, t: i * .06, d: .16, type: 'square', v: .06 })); break;
+    case 'fanfare': [392, 392, 392, 523, 659, 523, 659, 784].forEach((f, i) => tone(c, { f, t: i * .11, d: i > 5 ? .5 : .12, type: 'square', v: .08 })); [523, 659, 784].forEach((f) => tone(c, { f, t: .95, d: .9, type: 'triangle', v: .1 })); noise(c, { t: .9, d: 1, f: 6000, v: .07 }); for (let i = 0; i < 8; i++) noise(c, { t: 1 + i * .1, d: .06, f: 4000, v: .1, q: 2 }); break; // kèn mừng + pháo giấy
+    case 'spin': for (let i = 0; i < 14; i++) tone(c, { f: 900 + (i % 2) * 120, t: i * (.05 + i * .008), d: .04, type: 'square', v: .06 }); break; // vòng quay tích tắc chậm dần
+    case 'chest': tone(c, { f: 120, f2: 80, d: .25, type: 'sawtooth', v: .12 }); noise(c, { t: .15, d: .4, f: 600, f2: 3000, v: .1 }); [659, 880, 1175, 1568].forEach((f, i) => tone(c, { f, t: .35 + i * .08, d: .4, type: 'triangle', v: .11 })); break;
+    case 'streak': [440, 554, 659, 880, 1109].forEach((f, i) => tone(c, { f, t: i * .08, d: .3, type: 'sawtooth', v: .06 })); tone(c, { f: 1760, t: .45, d: .6, type: 'sine', v: .08 }); break;
+    case 'page': noise(c, { d: .14, f: 800, f2: 2800, v: .07, q: .5 }); break;
+    case 'flip': tone(c, { f: 500, f2: 900, d: .06, type: 'triangle', v: .09 }); break;
+    case 'match': tone(c, { f: 880, d: .08, type: 'triangle', v: .12 }); tone(c, { f: 1319, t: .08, d: .2, type: 'triangle', v: .12 }); tone(c, { f: 1760, t: .16, d: .25, type: 'sine', v: .07 }); break;
+    case 'tick': tone(c, { f: 1000, d: .03, type: 'square', v: .05 }); break;
+    case 'chirp': for (let i = 0; i < 3; i++) tone(c, { f: 2600 + i * 200, f2: 3600, t: i * .13, d: .07, type: 'sine', v: .05 }); break; // chim hót
+    case 'cricket': for (let i = 0; i < 6; i++) tone(c, { f: 4300, t: i * .05, d: .03, type: 'square', v: .02 }); break; // dế
+    case 'cow': tone(c, { f: 130, f2: 95, d: .9, type: 'sawtooth', v: .12, vib: 6, vibHz: 5 }); tone(c, { f: 260, f2: 190, d: .9, type: 'triangle', v: .06 }); break; // trâu ò
+    case 'pig': for (let i = 0; i < 3; i++) { tone(c, { f: 380, f2: 240, t: i * .16, d: .12, type: 'sawtooth', v: .1 }); noise(c, { t: i * .16, d: .1, f: 900, v: .1 }); } break; // ụt ịt
+    case 'rooster': [600, 800, 700, 1000].forEach((f, i) => tone(c, { f, f2: f * 1.25, t: i * .13, d: i === 3 ? .6 : .12, type: 'sawtooth', v: .09, vib: i === 3 ? 25 : 0, vibHz: 18 })); break; // ò ó o o
+    case 'frog': for (let i = 0; i < 2; i++) tone(c, { f: 200, f2: 120, t: i * .2, d: .18, type: 'square', v: .09, vib: 30, vibHz: 28 }); break; // ộp ộp
+    case 'elephant': tone(c, { f: 400, f2: 1100, d: .7, type: 'sawtooth', v: .12, vib: 12, vibHz: 14 }); noise(c, { d: .6, f: 1200, v: .08 }); break; // voi rống
+    case 'turtle': tone(c, { f: 330, f2: 300, d: .35, type: 'triangle', v: .08, vib: 4, vibHz: 4 }); tone(c, { f: 310, f2: 270, t: .45, d: .4, type: 'triangle', v: .08 }); break; // rùa khò khè
+  }
+}
+const ANIMALS: Fx2[] = ['cow', 'pig', 'rooster', 'frog', 'elephant', 'turtle'];
+/** Tiếng kêu của con vật đang cưỡi: vehicle 5=Trâu, 6=Heo, 7=Gà, 8=Ếch, 9=Voi, 10=Rùa */
+export const animalSound = (veh: number) => { if (veh >= 5 && veh <= 10) playFx(ANIMALS[veh - 5]); };
+
+// ===== Giọng đọc chúc mừng bằng tên nhân vật (trình duyệt đọc tiếng Việt, nếu máy có giọng) =====
+export const voiceOn = () => localStorage.getItem('htx-voice') !== '0';
+export const setVoice = (v: boolean) => localStorage.setItem('htx-voice', v ? '1' : '0');
+let lastSay = 0;
+export function say(text: string, force = false) {
+  try {
+    if (!voiceOn() || !soundOn() || typeof speechSynthesis === 'undefined') return;
+    const now = Date.now(); if (!force && now - lastSay < 3500) return; lastSay = now;
+    const clean = text.replace(/[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}]/gu, '').replace(/\s+/g, ' ').trim(); if (!clean) return;
+    const u = new SpeechSynthesisUtterance(clean); u.lang = 'vi-VN'; u.rate = 1.02; u.pitch = 1.15;
+    const v = speechSynthesis.getVoices().find((x) => /^vi/i.test(x.lang)); if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch { /* máy không hỗ trợ giọng đọc thì bỏ qua */ }
+}
+const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+export type SayKind = 'win' | 'perfect' | 'try' | 'checkin' | 'level' | 'full' | 'harvest' | 'streak' | 'hello';
+export const congrats = (kind: SayKind, name: string, n?: number | string) => {
+  const nm = (name || 'bạn').trim().slice(0, 20);
+  const L: Record<SayKind, string[]> = {
+    win: [`Giỏi lắm ${nm}!`, `${nm} làm tốt lắm!`, `Hoan hô ${nm}!`, `${nm} đỉnh quá!`],
+    perfect: [`Tuyệt đối ${nm}! Điểm mười luôn!`, `Quá xuất sắc ${nm}! Không sai câu nào!`, `${nm} ơi, bạn là cao thủ!`],
+    try: [`Không sao ${nm} ơi, thử lại nào!`, `Cố lên ${nm}, lần sau sẽ tốt hơn!`, `${nm} đừng buồn, ôn lại một chút là được!`],
+    checkin: [`Chào ${nm}! Điểm danh thành công, chúc một ngày làm việc vui vẻ!`, `Xin chào ${nm}, đã tính công hôm nay!`],
+    level: [`Chúc mừng ${nm} lên cấp ${n}!`, `${nm} lên cấp ${n} rồi, giỏi quá!`],
+    full: [`Chúc mừng ${nm}! Hôm nay bạn đã đạt tối đa điểm kinh nghiệm!`, `${nm} hoàn thành toàn bộ nhiệm vụ hôm nay!`],
+    harvest: [`${nm} thu hoạch được rồi, bội thu!`, `Trúng mùa rồi ${nm} ơi!`],
+    streak: [`${nm} giữ chuỗi ${n} ngày liên tiếp, tuyệt vời!`],
+    hello: [`Chào ${nm}, hôm nay mình học gì nào?`],
+  };
+  say(pick(L[kind]));
+};
+
+// ===== Âm thanh nền vườn: chim hót ban ngày, dế ban đêm =====
+let amb: number | undefined;
+export function stopAmbient() { if (amb) { clearInterval(amb); amb = undefined; } }
+export function startAmbient() {
+  stopAmbient();
+  amb = window.setInterval(() => { if (document.hidden || !soundOn()) return; const h = new Date().getHours(); if (Math.random() < 0.5) playFx(h >= 6 && h < 18 ? 'chirp' : 'cricket'); }, 7000);
+}

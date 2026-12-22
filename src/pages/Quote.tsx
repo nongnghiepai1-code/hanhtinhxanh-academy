@@ -11,7 +11,7 @@ export default function Quote() {
   const pct = [...r.tiers].sort((a, b) => b.min - a.min).find((t) => sub >= t.min)?.pct ?? 0;
   const disc = Math.round((sub * pct) / 100); const ship = sub >= r.freeShipMin ? 0 : r.shipFee; const total = sub - disc + ship;
   const [v, setV] = useState(''); const [done, setDone] = useState<boolean | null>(null);
-  const check = () => { const ok = Number(v.replace(/\D/g, '')) === total; setDone(ok); s.markModule('quote'); if (ok) { s.bump('quotes'); s.award({ xp: 25, coins: 5 }); } else s.award({ xp: 3 }); };
+  const check = () => { const ok = Number(v.replace(/\D/g, '')) === total; setDone(ok); s.markModule('quote'); if (ok) { s.bump('quotes'); s.award({ xp: 30, coins: 5 }); } else s.award({ xp: 3 }); };
   return (
     <Shell title="Thử thách báo giá" back>
       <div className="card text-sm bg-amber/20"><b>Quy tắc demo (admin chỉnh trong CMS):</b> {r.tiers.map((t) => `đơn từ ${fmt(t.min)} giảm ${t.pct}%`).join('; ')}. Miễn phí ship từ {fmt(r.freeShipMin)}, dưới mức đó phí ship {fmt(r.shipFee)}.</div>

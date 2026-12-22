@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { loadLive } from './live';
 import { useReminders } from './reminders';
-import { playUi } from './sfx';
+import { playUi, playFx } from './sfx';
 import { RANKS } from './game';
 import { Celebrate } from './hero';
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import DayGate from './DayGate';
 import { useStore } from './store';
 import Login from './pages/Login';
@@ -34,6 +34,7 @@ import Memory from './pages/Memory';
 import TrueFalse from './pages/TrueFalse';
 
 export default function App() {
+  const loc = useLocation(); useEffect(() => { playFx('page'); }, [loc.pathname]);
   const onboarded = useStore((s) => s.onboarded); const rollover = useStore((s) => s.rollover);
   useSync(); useReminders();
   useEffect(() => { const f = (e: MouseEvent) => { const t = (e.target as HTMLElement)?.closest?.('button,a,.opt,.iconbtn'); if (t) playUi('tap'); }; document.addEventListener('click', f, true); return () => document.removeEventListener('click', f, true); }, []);

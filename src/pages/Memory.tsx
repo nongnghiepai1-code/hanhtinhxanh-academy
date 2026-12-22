@@ -1,3 +1,4 @@
+import { playFx } from '../sfx';
 import { useMemo, useState, useEffect } from 'react';
 import { Shell, Done } from '../ui';
 import { PRODUCTS } from '../data';
@@ -14,7 +15,7 @@ export default function Memory() {
     if (o.length === 2) {
       setMoves(moves + 1); setLock(true); const [a, b] = o.map((x) => cards.find((c) => c.id === x)!);
       setTimeout(() => {
-        if (a.k === b.k) { const g = [...got, a.k]; setGot(g); s.react('ok');  if (g.length === 6) { s.markModule('memory'); s.award({ xp: Math.max(10, 24 - moves), coins: 5 }); setFin(true); } } else s.react('bad');
+        if (a.k === b.k) { playFx('match'); const g = [...got, a.k]; setGot(g); s.react('ok');  if (g.length === 6) { s.markModule('memory'); s.award({ xp: Math.min(30, Math.max(12, 42 - moves)), coins: 5 }); setFin(true); } } else s.react('bad');
         setOpen([]); setLock(false);
       }, 750);
     }

@@ -71,6 +71,6 @@ assert.equal((await call('/api/sync', { body }, lg.token)).status, 200); const p
 for (let i = 0; i < 5; i++) await call('/api/sync', { body }, lg.token);
 assert.equal(puts, p0, 'gửi lại cùng dữ liệu không được ghi thêm vào KV');
 // Trần XP mỗi ngày: dù client báo tổng XP tăng vọt, điểm ngày vẫn tối đa 100
-const big = await call('/api/sync', { body: { ...body, total: 5000 } }, lg.token); assert.equal(big.body.day.xp, 100, 'điểm ngày tối đa 100');
-const big2 = await call('/api/sync', { body: { ...body, total: 9000 } }, lg.token); assert.equal(big2.body.day.xp, 100, 'làm thêm cũng không vượt 100');
+const big = await call('/api/sync', { body: { ...body, total: 5000 } }, lg.token); assert.equal(big.body.day.xp, 500, 'điểm ngày tối đa 500');
+const big2 = await call('/api/sync', { body: { ...body, total: 9000 } }, lg.token); assert.equal(big2.body.day.xp, 500, 'làm thêm cũng không vượt 500');
 console.log('worker.test: tất cả đạt');

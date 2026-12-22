@@ -1,3 +1,4 @@
+import { playFx } from '../sfx';
 import { useMemo, useState, useEffect } from 'react';
 import { Shell, Done } from '../ui';
 import { PRODUCTS } from '../data';
@@ -12,7 +13,7 @@ export default function Match() {
   const [sel, setSel] = useState<string | null>(null); const [matched, setMatched] = useState<string[]>([]); const [bad, setBad] = useState(0); const [fin, setFin] = useState(false); const [wrongKey, setWrongKey] = useState('');
   const tryR = (code: string) => {
     if (!sel) return s.toast('Chọn sản phẩm bên trái trước nhé.');
-    if (sel === code) { const m = [...matched, code]; setMatched(m); setSel(null);  if (m.length === pairs.length) { s.bump('matches'); s.markModule('match'); s.award({ xp: 15, coins: 5, water: 2 }); setFin(true); } }
+    if (sel === code) { playFx('match'); const m = [...matched, code]; setMatched(m); setSel(null);  if (m.length === pairs.length) { s.bump('matches'); s.markModule('match'); s.award({ xp: 30, coins: 5, water: 2 }); setFin(true); } }
     else { s.react('bad'); setBad(bad + 1); setWrongKey(code); setTimeout(() => setWrongKey(''), 400); if (bad + 1 >= 3) s.toast(`💡 Gợi ý: ${PRODUCTS.find((p) => p.code === sel)!.group}`); }
   };
   if (fin) return <Shell title="Ghép đôi" back><Done title="Ghép xong!" lines={[`Sai ${bad} lần`, '+XP · +5 hạt · +2 nước']} /><button className="btn-s w-full" onClick={() => { setRound(round + 1); setMatched([]); setBad(0); setSel(null); setFin(false); }}>Chơi lượt mới</button></Shell>;

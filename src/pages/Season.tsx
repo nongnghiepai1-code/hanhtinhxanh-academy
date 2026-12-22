@@ -8,7 +8,7 @@ export default function Season() {
   const s = useStore(); const [round, setRound] = useState(0);
   const items = useMemo(() => shuffle(SEASON_COFFEE.map((t, i) => ({ t, i }))), [round]);
   const [placed, setPlaced] = useState<number[]>([]); const [res, setRes] = useState<number | null>(null);
-  const check = () => { const c = placed.filter((v, i) => v === i).length; setRes(c); s.markModule('season'); s.award({ xp: c * 8, coins: c === 6 ? 10 : 2, water: c >= 5 ? 1 : 0 }); };
+  const check = () => { const c = placed.filter((v, i) => v === i).length; setRes(c); s.markModule('season'); s.award({ xp: c * 5, coins: c === 6 ? 10 : 2, water: c >= 5 ? 1 : 0 }); };
   if (res !== null) return (
     <Shell title="Lịch mùa vụ" back><Done title={res === 6 ? 'Chuẩn cả chu kỳ!' : `Đúng ${res}/6 vị trí`} lines={[]} to="/learn" />
       <div className="card space-y-1 text-sm"><b className="text-g-d">Thứ tự đúng và combo gợi ý</b>{SEASON_COFFEE.map((t, i) => <p key={i}>{i + 1}. {t} <span className="text-g font-semibold">→ {SEASON_COMBO[i]}</span></p>)}<p className="text-xs text-gray-500 pt-2">Lưu ý: không xịt Nano Đồng khi cà phê đang nở bông.</p></div>

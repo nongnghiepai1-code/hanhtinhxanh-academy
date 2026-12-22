@@ -1,6 +1,6 @@
 import { ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useStore } from './store';
-import { playMood } from './sfx';
+import { playMood, playFx, playUi, animalSound, startAmbient, stopAmbient, congrats } from './sfx';
 import { Ride, MyRide } from './vehicles';
 import { Avatar, Act, Mood, Prop, SKINS, HAIR_COLORS, SHIRTS, PANTS, clampA, isAvatar } from './avatar';
 export * from './avatar';
@@ -256,8 +256,9 @@ export function GardenHero() {
   const [pos, setPos] = useState<[number, number]>([40, 92]); const [mode, setMode] = useState<Act>('idle'); const [flip, setFlip] = useState(false); const busy = useRef(false); const lastX = useRef(40); const lastAct = useRef(0);
   const veh = useStore((s) => s.vehicle); const riding = mode === 'walk' || mode === 'idle';
   const go = (to: [number, number]) => { setFlip(to[0] < lastX.current); lastX.current = to[0]; setPos(to); };
+  useEffect(() => { startAmbient(); return () => stopAmbient(); }, []);
   useEffect(() => {
-    const id = setInterval(() => { if (busy.current) return; const to = WANDER[Math.floor(Math.random() * WANDER.length)]; setMode('walk'); go(to); setTimeout(() => !busy.current && setMode('idle'), 2300); }, 5200);
+    const id = setInterval(() => { if (busy.current) return; const to = WANDER[Math.floor(Math.random() * WANDER.length)]; setMode('walk'); go(to); if (useStore.getState().vehicle >= 5 && Math.random() < 0.4) animalSound(useStore.getState().vehicle); setTimeout(() => !busy.current && setMode('idle'), 2300); }, 5200);
     return () => clearInterval(id);
   }, []);
   useEffect(() => {
@@ -292,6 +293,8 @@ const LOSE: Fx[] = [
 export function Celebrate({ tone = 'win', size = 150 }: { tone?: 'win' | 'lose'; size?: number }) {
   const veh = useStore((s) => s.vehicle);
   const [fx] = useState<Fx>(() => { const l = tone === 'win' ? WIN : LOSE; return l[Math.floor(Math.random() * l.length)]; });
+  const nm = useStore((s) => s.name);
+  useEffect(() => { if (tone === 'win') { playFx('fanfare'); const id = setTimeout(() => congrats('win', nm), 1300); return () => clearTimeout(id); } playUi('bad'); const id = setTimeout(() => congrats('try', nm), 700); return () => clearTimeout(id); }, []); // eslint-disable-line
   const colors = ['#F2B33D', '#E8453C', '#6DBB5E', '#4FC3F7', '#FF8FA3'];
   return (
     <div className="relative flex flex-col items-center overflow-hidden rounded-2xl" style={{ minHeight: size * 1.7 + 30 }}>

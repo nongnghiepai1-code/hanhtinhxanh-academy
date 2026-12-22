@@ -40,7 +40,7 @@ const HINTS = ['Hỏi rõ nguyên nhân, tư vấn phù hợp với tình trạn
 export default function Roleplay() {
   const s = useStore(); const nav = useNavigate(); const [ni, setNi] = useState<number | null>(null); const [msgs, setMsgs] = useState<(Msg & { at: string })[]>([]); const [txt, setTxt] = useState(''); const [turn, setTurn] = useState(0); const [res, setRes] = useState<ReturnType<typeof grade> | null>(null); const [typing, setTyping] = useState(false);
   const end = useRef<HTMLDivElement>(null); useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [msgs, typing]);
-  const finish = (m: Msg[]) => { setTyping(true); setTimeout(() => { setTyping(false); const g = grade(m); setRes(g); s.markModule('role'); s.award({ xp: Math.round((g.total / 100) * 80), coins: 5 }); if (g.total > s.stats.roleBest) useStore.setState((st) => ({ stats: { ...st.stats, roleBest: g.total } })); s.checkBadges(); }, 700); };
+  const finish = (m: Msg[]) => { setTyping(true); setTimeout(() => { setTyping(false); const g = grade(m); setRes(g); s.markModule('role'); s.award({ xp: Math.round((g.total / 100) * 30), coins: 5 }); if (g.total > s.stats.roleBest) useStore.setState((st) => ({ stats: { ...st.stats, roleBest: g.total } })); s.checkBadges(); }, 700); };
   if (ni === null) return (
     <Shell title="Đại lý ảo" back>
       <div className="card text-sm bg-[#FFF1CC] font-bold">Bản demo chấm điểm bằng bộ quy tắc trong trình duyệt. Bản đầy đủ nối Claude API để khách ảo tự do hội thoại và chấm theo bảng 6 tiêu chí.</div>

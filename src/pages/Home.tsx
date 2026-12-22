@@ -48,7 +48,7 @@ export default function Home() {
       <div className="flex items-baseline justify-between pt-1"><h3 className="text-2xl font-black text-g-d">Nhiệm vụ hôm nay</h3><span className="font-bold text-gray-500">{doneN}/3</span></div>
       <div className="card !p-3 flex items-center gap-3">
         <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-g-d shrink-0" style={{ background: '#E3F1DA' }}><Ic n="book" s={34} /></span>
-        <div className="flex-1"><p className="text-lg font-black text-g-d whitespace-nowrap">Quiz 5 phút</p><p className="text-gray-500 font-semibold text-sm whitespace-nowrap">+15 XP · +3 nước</p></div>
+        <div className="flex-1"><p className="text-lg font-black text-g-d whitespace-nowrap">Quiz 5 phút</p><p className="text-gray-500 font-semibold text-sm whitespace-nowrap">+75 XP · +3 nước</p></div>
         <Link to="/quiz" className="btn-p !px-4 !py-3 whitespace-nowrap">{s.daily.quiz ? 'Luyện thêm' : 'Bắt đầu'}</Link>
       </div>
       {tasks.slice(1).map(([id, t, ok, c]) => (

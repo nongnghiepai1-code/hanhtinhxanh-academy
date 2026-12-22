@@ -39,7 +39,7 @@ export default function App() {
   useEffect(() => { const f = (e: MouseEvent) => { const t = (e.target as HTMLElement)?.closest?.('button,a,.opt,.iconbtn'); if (t) playUi('tap'); }; document.addEventListener('click', f, true); return () => document.removeEventListener('click', f, true); }, []);
   useEffect(() => { loadLive(); const i = setInterval(loadLive, 30 * 60000); return () => clearInterval(i); }, []);
   useEffect(() => { rollover(); const i = setInterval(rollover, 60000); return () => clearInterval(i); }, [rollover]);
-  const loggedIn = useStore((s) => s.loggedIn);
+  const loggedIn = useStore((s) => s.loggedIn && !!s.token); // bắt buộc đăng nhập bằng tài khoản do quản lý cấp
   const rankUp = useStore((s) => s.rankUp);
   useEffect(() => { if (rankUp) playUi('level'); }, [rankUp]);
   if (!loggedIn) return <Login />;

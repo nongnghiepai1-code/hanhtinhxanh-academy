@@ -21,10 +21,9 @@ export default function Login() {
         <div className="text-right"><button type="button" onClick={() => useStore.getState().toast('Liên hệ quản lý để được cấp lại mật khẩu.')} className="font-extrabold text-g">Quên mật khẩu?</button></div>
         {err && <p className="text-coral font-bold text-sm">{err}</p>}
         <button disabled={busy} className="btn-p w-full text-lg !py-4">{busy ? 'Đang vào…' : 'Đăng nhập'}</button>
-        <button type="button" onClick={() => login('demo')} className="btn-s w-full">Dùng thử (không tính điểm thi đấu)</button>
       </form>
       <p className="text-center text-gray-500 font-semibold mt-6">Phát Triển Hành Tinh Xanh</p>
-      <p className="text-center text-xs text-gray-400 mt-1 mb-6 px-8">Nhân viên đăng nhập bằng mã và mật khẩu do quản lý cấp. Chế độ dùng thử chỉ lưu trên máy này.</p>
+      <p className="text-center text-xs text-gray-400 mt-1 mb-6 px-8">Nhân viên đăng nhập bằng mã và mật khẩu do quản lý cấp.</p>
     </div>
   );
 }

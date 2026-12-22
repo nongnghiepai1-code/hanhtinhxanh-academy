@@ -28,8 +28,16 @@ const PRIZES = [500000, 300000, 200000];
 const withProfile = (e: Emp) => ({ ...pub(e), avatar: e.avatar, photo: e.photo, meta: e.meta });
 const pub = (e: Emp) => ({ code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, leave: e.leave, from: e.from, ca: e.ca || '', director: DIRECTORS.includes(e.code) });
 
+// Token ký số (không cần ghi KV khi đăng nhập): s.<mã>.<hạn>.<chữ ký>. Chữ ký gồm cả dấu vết mật khẩu nên đổi mật khẩu là token cũ hết hiệu lực.
+const hmac = async (secret: string, msg: string) => { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return hex(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg))); };
+const mkToken = async (env: Env, e: Emp) => { const exp = Math.floor(Date.now() / 1000) + 30 * 86400; return `s.${e.code}.${exp}.${await hmac(env.ADMIN_KEY, `${e.code}.${exp}.${e.hash.slice(0, 16)}`)}`; };
 async function auth(req: Request, env: Env): Promise<Emp | null> {
   const t = (req.headers.get('authorization') || '').replace(/^Bearer /, ''); if (!t) return null;
+  if (t.startsWith('s.')) {
+    const [, code, exp, sig] = t.split('.'); if (!code || !exp || !sig || Number(exp) < Date.now() / 1000) return null;
+    const e = (await env.LB.get(`emp:${code}`, 'json')) as Emp | null; if (!e) return null;
+    return (await hmac(env.ADMIN_KEY, `${code}.${exp}.${e.hash.slice(0, 16)}`)) === sig ? e : null;
+  }
   const code = await env.LB.get(`tok:${t}`); return code ? ((await env.LB.get(`emp:${code}`, 'json')) as Emp | null) : null;
 }
 const CHECKIN_PTS = 20; // mỗi ngày điểm danh được cộng thẳng vào điểm xếp hạng tháng
@@ -92,7 +100,7 @@ export default {
         const b = (await req.json()) as { code?: string; password?: string }; const code = normCode(b.code);
         const e = (await env.LB.get(`emp:${code}`, 'json')) as Emp | null;
         if (!e || (await hashPw(String(b.password || ''), e.salt)) !== e.hash) return json({ error: 'Sai mã nhân viên hoặc mật khẩu.' }, 401);
-        const token = hex(rand(24).buffer as ArrayBuffer); await env.LB.put(`tok:${token}`, code, { expirationTtl: 30 * 86400 });
+        const token = await mkToken(env, e);
         return json({ token, emp: withProfile(e) });
       }
       if (p === '/api/password' && req.method === 'POST') {

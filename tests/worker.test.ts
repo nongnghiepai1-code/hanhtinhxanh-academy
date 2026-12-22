@@ -57,9 +57,17 @@ const lg = (await call('/api/login', { body: { code: 'nv003', password: pw2 } })
 assert.equal(lg.emp.photo, TH); assert.deepEqual(lg.emp.avatar, AV); assert.equal(lg.emp.meta, '#dda3a3|#2b1b12|1');
 assert.equal((await call('/api/me', {}, lg.token)).body.emp.photo, TH);
 const lb = (await call('/api/leaderboard', {}, lg.token)).body; assert.equal(lb.rows.find((r: any) => r.name === 'NV nv003').photo, TH, 'bảng xếp hạng phải có ảnh');
+// Đăng nhập không ghi KV; token sai chữ ký / hết hạn / sau khi đổi mật khẩu bị từ chối
+const pa = puts; const lg2 = (await call('/api/login', { body: { code: 'nv003', password: pw2 } })).body; assert.equal(puts, pa, 'đăng nhập không được ghi KV'); assert.ok(lg2.token.startsWith('s.'));
+assert.equal((await call('/api/me', {}, lg2.token)).status, 200);
+assert.equal((await call('/api/me', {}, lg2.token.slice(0, -2) + '00')).status, 401, 'chữ ký sai');
+assert.equal((await call('/api/me', {}, 's.nv003.1.' + lg2.token.split('.')[3])).status, 401, 'hết hạn/sai hạn');
+await call('/api/admin/employee', { admin: true, body: { code: 'nv003', name: 'NV nv003', team: 'KD', shift: 8, off: [], resetPassword: true } });
+assert.equal((await call('/api/me', {}, lg2.token)).status, 401, 'đổi mật khẩu thì token cũ vô hiệu');
+const pw3 = (await call('/api/admin/employee', { admin: true, body: { code: 'nv003', name: 'NV nv003', team: 'KD', shift: 8, off: [], resetPassword: true } })).body.password; lg.token = (await call('/api/login', { body: { code: 'nv003', password: pw3 } })).body.token;
 // Tiết kiệm lần ghi KV (gói miễn phí chỉ 1000 lần/ngày): gửi lại y hệt thì không ghi thêm
 const body = { v: 2, today: { in: false, quiz: true, learn: false }, total: 40, avatar: AV, photo: TH, meta: '#dda3a3|#2b1b12|1' };
-await call('/api/sync', { body }, lg.token); const p0 = puts;
+assert.equal((await call('/api/sync', { body }, lg.token)).status, 200); const p0 = puts;
 for (let i = 0; i < 5; i++) await call('/api/sync', { body }, lg.token);
 assert.equal(puts, p0, 'gửi lại cùng dữ liệu không được ghi thêm vào KV');
 console.log('worker.test: tất cả đạt');

@@ -110,18 +110,25 @@ export default {
         if (n.length < 2) return json({ error: 'Tên cần từ 2 ký tự trở lên.' }, 400);
         e.name = n; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); return json({ ok: true, name: n });
       }
+      // ---- điểm danh: máy chủ ghi ngày và giờ thật ----
+      if (p === '/api/checkin' && req.method === 'POST') {
+        const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
+        const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code); const prev = rec.days[today] || emptyDay();
+        if (!prev.in) { rec.days[today] = { ...prev, in: true, inAt: new Date().toISOString() }; await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 }); }
+        return json({ ok: true, ...(await status(env, e)) });
+      }
       // ---- đồng bộ điểm ----
       if (p === '/api/sync' && req.method === 'POST') {
         const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
-        const b = (await req.json()) as { today?: Partial<Day>; total?: number; avatar?: number[]; photo?: string; meta?: string };
+        const b = (await req.json()) as { today?: Partial<Day>; total?: number; avatar?: number[]; photo?: string; meta?: string; v?: number };
         if (typeof b.meta === 'string') { if (/^#[0-9a-f]{6}\|#[0-9a-f]{6}\|[01]$/.test(b.meta)) e.meta = b.meta; else if (b.meta === '') delete e.meta; }
         if (typeof b.photo === 'string') { if (b.photo === '') delete e.photo; else if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.photo) && b.photo.length < 48000) e.photo = b.photo; }
         if (Array.isArray(b.avatar) && b.avatar.length >= 6 && b.avatar.length <= 12 && b.avatar.every((x) => Number.isInteger(x) && x >= 0 && x < 10)) e.avatar = b.avatar;
         const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
         const prev = rec.days[today] || emptyDay(); const total = Math.max(0, Math.floor(Number(b.total) || 0));
         const delta = e.lastTotal == null ? 0 : Math.max(0, total - e.lastTotal);
-        rec.days[today] = { in: prev.in || !!b.today?.in, quiz: prev.quiz || !!b.today?.quiz, learn: prev.learn || !!b.today?.learn, xp: Math.min(DAY_XP_CAP, prev.xp + delta) };
-        if (prev.inAt) rec.days[today].inAt = prev.inAt; else if (b.today?.in) rec.days[today].inAt = new Date().toISOString(); // giờ điểm danh do máy chủ ghi
+        rec.days[today] = { in: prev.in || (b.v === 2 ? false : !!b.today?.in), quiz: prev.quiz || !!b.today?.quiz, learn: prev.learn || !!b.today?.learn, xp: Math.min(DAY_XP_CAP, prev.xp + delta) };
+        if (prev.inAt) rec.days[today].inAt = prev.inAt; else if (b.v !== 2 && b.today?.in) rec.days[today].inAt = new Date().toISOString(); // máy cũ: giờ do máy chủ ghi
         if (e.lastTotal !== total || b.avatar || typeof b.photo === 'string' || typeof b.meta === 'string') { e.lastTotal = total; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); }
         await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
         return json({ ok: true, ...(await status(env, e)) });

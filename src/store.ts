@@ -13,7 +13,7 @@ export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; 
 export type DayRec = { in: boolean; quiz: boolean; learn: boolean; xp: number };
 interface S {
   avatar: Avatar; ciClaimed: string[]; spin: () => number; claimMilestone: (n: number, coins: number) => void; evt: { k: 'ok' | 'bad' | 'done'; t: number } | null; react: (k: 'ok' | 'bad' | 'done') => void; vehicle: number; setVehicle: (v: number) => void; live: any; rankUp: string | null; openChest: () => void; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
-  token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string; director?: boolean }) => void; director: boolean; logout: () => void; setName: (n: string) => void; seenQ: Record<string, number>; seenN: number; markSeen: (ids: string[]) => void;
+  token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string; director?: boolean }) => void; director: boolean; ciPending: boolean; logout: () => void; setName: (n: string) => void; seenQ: Record<string, number>; seenN: number; markSeen: (ids: string[]) => void;
   email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
   xp: number; weekXp: number; week: string; coins: number; streak: number; longest: number; freeze: number; lastQuiz: string; lastSeen: string;
@@ -54,7 +54,7 @@ interface S {
 }
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
-  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, ciClaimed: [] as string[], evt: null as any, vehicle: 0, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', director: false, seenQ: {} as Record<string, number>, seenN: 0, srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, ciClaimed: [] as string[], evt: null as any, vehicle: 0, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', director: false, ciPending: false, seenQ: {} as Record<string, number>, seenN: 0, srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
   xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
@@ -140,7 +140,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     get().bump('quizzes'); get().markModule('quiz'); get().checkBadges();
     return { counted };
   },
-  checkIn: () => { const t = today(); if (get().dayLog[t]?.in) return; playUi('checkin'); get().flashMood('happy'); set((s) => ({ dayLog: patchDay(s.dayLog, t, { in: true }) })); get().award({ xp: 5, coins: 2 }, '✅ Điểm danh thành công!'); },
+  checkIn: () => { const t = today(); const st = get(); if (st.dayLog[t]?.in) { if (st.token && !st.srv?.day?.in) { set({ ciPending: true }); void pushCheckin(); } return; } playUi('checkin'); get().flashMood('happy'); set((x) => ({ dayLog: patchDay(x.dayLog, t, { in: true }), ciPending: !!x.token })); get().award({ xp: 5, coins: 2 }, '✅ Điểm danh thành công!'); void pushCheckin(); },
   markModule: (id) => set((s) => ({ dayLog: id && id !== 'quiz' ? patchDay(s.dayLog, today(), { in: true, learn: true }) : s.dayLog, daily: { ...s.daily, module: s.daily.module || (!!id && id !== 'quiz'), played: id ? Array.from(new Set([...((s.daily as any).played || []), id])) : (s.daily as any).played }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })),
   bump: (k, n = 1) => set((s) => ({ stats: { ...s.stats, [k]: s.stats[k] + n } })),
   care: (i, kind) => {
@@ -216,3 +216,9 @@ export const questionCode = (q: Question, idx: number) => 'Q-' + String(q.id.sta
 export const allQuestions = (s: { custom: Question[]; hidden: string[] }, _base?: Question[]) => mergeQuestions(s.custom).filter((q) => (q.status ?? 'published') === 'published').filter((q) => !s.hidden.includes(q.id));
 export { TOPICS };
 if ((import.meta as any).env?.DEV) (window as any).__s = useStore;
+
+// Gửi điểm danh lên máy chủ: máy chủ ghi ngày và giờ thật để tính công. Lỗi mạng thì giữ cờ ciPending để thử lại.
+export async function pushCheckin() {
+  const st = useStore.getState(); if (!st.token) return;
+  try { const r = await fetch('/api/checkin', { method: 'POST', headers: { authorization: 'Bearer ' + st.token } }); if (r.status === 401) { st.logout(); return; } if (r.ok) { st.setSrv(await r.json()); useStore.setState({ ciPending: false }); } } catch { /* thử lại sau */ }
+}

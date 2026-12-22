@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Shell } from '../ui';
 import { Ic } from '../icons';
-import { useStore } from '../store';
+import { useStore, pushCheckin } from '../store';
 import { Hero, MyHero, isAvatar } from '../hero';
 import { Arena, Climb } from './RankArena';
 import { downloadAttendance } from '../attendance';
@@ -30,8 +30,10 @@ export function useSync() {
     // gộp cờ của 2 ngày lịch gần nhất để ca qua nửa đêm không bị mất
     const prev = dayLog[days[days.length - 2]] || { in: false, quiz: false, learn: false };
     const flags = { in: last.in || prev.in, quiz: last.quiz || prev.quiz, learn: last.learn || prev.learn };
-    api('/api/sync', token, { today: flags, total: xp, avatar, photo, meta }).then(async (r) => { if (r.status === 401) { logout(); return; } setSrv(await r.json()); }).catch(() => {});
+    api('/api/sync', token, { v: 2, today: flags, total: xp, avatar, photo, meta }).then(async (r) => { if (r.status === 401) { logout(); return; } setSrv(await r.json()); }).catch(() => {});
   }, [token, key, avatar.join(''), photo.length, meta]);
+  const ciPending = useStore((x) => x.ciPending);
+  useEffect(() => { if (token && ciPending) void pushCheckin(); const on = () => { if (useStore.getState().ciPending) void pushCheckin(); }; window.addEventListener('online', on); return () => window.removeEventListener('online', on); }, [token, ciPending]);
   useEffect(() => { if (token) api('/api/me', token).then((r) => (r.ok ? r.json() : null)).then((d) => d && setSrv(d)).catch(() => {}); }, [token]);
 }
 

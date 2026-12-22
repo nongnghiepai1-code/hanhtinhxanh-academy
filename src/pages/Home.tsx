@@ -15,6 +15,9 @@ export default function Home() {
   const doneN = tasks.filter((t) => t[2]).length;
   return (
     <Shell home>
+      {(() => { const logged = !!s.token; const done = logged ? !!s.srv?.day?.in : !!s.dayLog[today()]?.in; const at = s.srv?.day?.inAt ? new Date(new Date(s.srv.day.inAt).getTime() + 7 * 3600e3) : null; if (logged && !s.srv) return null;
+        return done ? <div className="rounded-2xl px-4 py-2.5 flex items-center gap-2 bg-[#DDEFD3] text-g-d font-extrabold">✅ Đã điểm danh hôm nay{at ? ` lúc ${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}` : ''}</div>
+          : <div className="rounded-3xl p-4 space-y-2 border-2 border-[#F0B429]" style={{ background: '#FFF0CC' }}><p className="text-xl font-black text-[#7a5200]">📍 Điểm danh vào ca ngay</p><p className="text-sm font-bold text-[#8a6410]">Điểm danh là chấm công trong ngày, dùng để tính lương tháng. Bấm ngay khi vừa đăng nhập.</p><button className="btn-p w-full text-xl !py-4 wiggle" onClick={() => s.checkIn()}>✅ ĐIỂM DANH NGAY</button></div>; })()}
       {(() => { const rk = rankOf(lv); const m = streakMult(s.streak); const xpToNext = rk.next ? null : null; void xpToNext; return (
         <div className="rounded-2xl p-3 flex items-center gap-3 border" style={{ background: rk.color + '14', borderColor: rk.color + '55' }}>
           <span className="text-4xl wiggle">{rk.icon}</span>

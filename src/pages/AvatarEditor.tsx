@@ -41,6 +41,7 @@ export default function AvatarEditor() {
   const [photo, setPhoto] = useState(s.facePhoto); const [meta, setMeta] = useState(s.faceMeta); const [thumb, setThumb] = useState(s.faceThumb); const [share, setShare] = useState(s.sharePhoto); const [nm, setNm] = useState(s.name); const [nmMsg, setNmMsg] = useState('');
   const saveName = async () => { const n = nm.trim(); if (n.length < 2) { setNmMsg('Tên cần từ 2 ký tự trở lên.'); return; } try { const r = await fetch('/api/name', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + s.token }, body: JSON.stringify({ name: n }) }); const d = await r.json(); if (r.ok) { s.setName(d.name); setNm(d.name); setNmMsg('✅ Đã đổi tên!'); } else setNmMsg(d.error || 'Không đổi được tên.'); } catch { setNmMsg('Không kết nối được máy chủ.'); } }; const [src, setSrc] = useState('');
   const up = (i: number, v: number) => { setA(a.map((x, k) => (k === i ? v : x))); react('wow'); };
+  useEffect(() => { const id = setTimeout(() => { s.setAvatar(a); s.setVehicle(veh); s.setFace(photo, share, meta, thumb); }, 400); return () => clearTimeout(id); }, [a.join(','), veh, photo, share, meta, thumb]); // tự lưu để bảng xếp hạng luôn đúng nhân vật
   const pick = (f?: File) => { if (!f) return; const r = new FileReader(); r.onload = () => setSrc(String(r.result)); r.readAsDataURL(f); };
   return (
     <Shell title="Nhân vật của tôi" back>
@@ -69,8 +70,8 @@ export default function AvatarEditor() {
         {tab === 5 && <Sec t="Phương tiện nông nghiệp (nhân vật cưỡi đi khắp phần mềm)"><div className="flex gap-2 flex-wrap">{VEHICLES.map((n, i) => <button key={n} onClick={() => { setVeh(i); react('happy'); playUi(i ? 'whoosh' : 'tap'); }} className={`pill !py-2 ${veh === i ? 'bg-g text-white' : 'bg-white text-g-d'}`}>{VEH_ICON[i]} {n}</button>)}</div><p className="text-xs text-gray-500 mt-2">Bấm "Đi bộ" ở hàng nút phía trên để xem bánh xe quay.</p></Sec>}
         {tab === 4 && <Sec t="Dụng cụ cầm tay"><Chips items={TOOLS} v={a[9]} set={(i) => up(9, i)} /></Sec>}
       </div>
-      <div className="grid grid-cols-2 gap-3"><button className="btn-s" onClick={() => setA(randomAvatar())}>🎲 Ngẫu nhiên</button><button className="btn-p" onClick={() => { s.setAvatar(a); s.setVehicle(veh); s.setFace(photo, share, meta, thumb); s.toast('Đã lưu nhân vật của bạn!'); nav('/'); }}>Lưu nhân vật</button></div>
-      {src && <Cropper src={src} onCancel={() => setSrc('')} onDone={async (c) => { const r = await cutFace(c); setPhoto(r.url); setThumb(r.thumb); setMeta(r.skin + '|' + r.hair + '|' + (r.full ? '1' : '0')); setSrc(''); }} />}
+      <div className="grid grid-cols-2 gap-3"><button className="btn-s" onClick={() => setA(randomAvatar())}>🎲 Ngẫu nhiên</button><button className="btn-p" onClick={() => { s.setAvatar(a); s.setVehicle(veh); s.setFace(photo, share, meta, thumb); s.toast('Đã lưu nhân vật của bạn! Bảng xếp hạng sẽ cập nhật.'); nav('/'); }}>Lưu nhân vật</button></div>
+      {src && <Cropper src={src} onCancel={() => setSrc('')} onDone={async (c) => { const r = await cutFace(c); setPhoto(r.url); setThumb(r.thumb); setMeta(r.skin + '|' + r.hair + '|' + (r.full ? '1' : '0')); if (!photo) setShare(true); setSrc(''); }} />}
     </Shell>
   );
 }

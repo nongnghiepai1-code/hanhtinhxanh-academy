@@ -37,4 +37,6 @@ const r = await (await worker.fetch(new Request('https://x/api/state', { method:
 assert.equal(JSON.parse(kv.get('st:nvb')!).state.mods.quote, 1);
 // Phiên đăng nhập cũ (trước bản này) chưa có chủ sở hữu: /api/me gán chủ để lần đổi tài khoản sau không bị lẫn
 useStore.setState({ stateOwner: '' }); S().applyProfile(A.emp); assert.equal(S().stateOwner, 'nva');
+// Phản hồi lỗi của máy chủ không được lưu vào giao diện (từng làm trắng trang xếp hạng)
+useStore.setState({ srv: null }); S().setSrv({ error: 'Lỗi máy chủ.' }); assert.equal(S().srv, null); S().setSrv({ month: '2026-12', day: {}, cal: {} }); assert.equal(S().srv.month, '2026-12');
 console.log('state.test: tất cả đạt');

@@ -90,8 +90,8 @@ export const useStore = create<S>()(persist((set, get) => ({
   setVehicle: (v) => set({ vehicle: v }),
   flashMood: (k) => set({ flash: { k, t: Date.now() } }),
   setFace: (p, share, meta, thumb) => set({ facePhoto: p, sharePhoto: share, faceMeta: p ? (meta ?? get().faceMeta) : '', faceThumb: p ? (thumb ?? get().faceThumb) : '' }),
-  setSrv: (v) => set({ srv: v }),
-  setSession: (token, emp) => { const st = get(); const other = !!st.stateOwner && st.stateOwner !== emp.code; const fresh: any = other ? { ...gameInitial(), stateOwner: emp.code, savedAt: 0, onboarded: true } : { stateOwner: emp.code }; set({ ...fresh, director: !!emp.director, token, loggedIn: true, email: emp.code, name: emp.name, team: emp.team, role: 'employee' as const, srv: null }); get().applyProfile(emp); },
+  setSrv: (v) => { if (v && typeof v.month === 'string' && v.day) set({ srv: v }); }, // bỏ qua phản hồi lỗi để không làm sập giao diện
+  setSession: (token, emp) => { const st = get(); const other = !!st.stateOwner && st.stateOwner !== emp.code; const fresh: any = other ? { ...gameInitial(), stateOwner: emp.code, savedAt: 0 } : { stateOwner: emp.code }; set({ ...fresh, director: !!emp.director, token, loggedIn: true, email: emp.code, name: emp.name, team: emp.team, role: 'employee' as const, srv: null }); if (!get().onboarded) get().onboard(emp.name, emp.team, 'coffee'); get().applyProfile(emp); },
   // Nhân vật và ảnh mặt được lưu trên máy chủ: đăng nhập lại hay đổi máy vẫn có. Không lẫn ảnh giữa hai tài khoản dùng chung một máy.
   applyProfile: (emp: any) => set((st) => {
     const hasSrvAvatar = isAvatar(emp.avatar); const mine = !st.faceOwner || st.faceOwner === emp.code; const out: any = { faceOwner: emp.code }; if (!st.stateOwner) out.stateOwner = emp.code;
@@ -220,7 +220,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     chk('b5', s.stats.tabooPerfect >= 3); chk('b6', s.stats.roleBest >= 80); chk('b7', s.stats.harvests >= 3); chk('b8', s.stats.matches >= 3); chk('b9', s.stats.doctors >= 3); chk('b10', s.stats.cares >= 30);
     if (add.length) { set({ badges: [...s.badges, ...add] }); get().flashMood('shock'); playUi('badge'); add.forEach((id) => get().toast(`🏅 Huy hiệu mới: ${BADGES.find((b) => b.id === id)!.name}`)); }
   },
-}), { name: 'htx-academy-v1', version: 3, migrate: (st: any, v: number) => { if (v < 3 && !st?.faceMeta) { st.facePhoto = ''; st.faceMeta = ''; } if (v < 2 && Array.isArray(st?.avatar) && st.avatar[3] === 1) { st.avatar = [...st.avatar]; st.avatar[3] = 0; } return st; }, partialize: (s) => { const { toasts, flash, stReady, ...rest } = s as any; return rest; } }));
+}), { name: 'htx-academy-v1', version: 3, migrate: (st: any, v: number) => { if (v < 3 && !st?.faceMeta) { st.facePhoto = ''; st.faceMeta = ''; } if (v < 2 && Array.isArray(st?.avatar) && st.avatar[3] === 1) { st.avatar = [...st.avatar]; st.avatar[3] = 0; } return st; }, partialize: (s) => { const { toasts, flash, stReady, srv, ...rest } = s as any; return rest; } }));
 export const mergeQuestions = (custom: Question[]) => [...QUESTIONS.filter((b) => !custom.some((c) => c.id === b.id)), ...custom];
 export const questionCode = (q: Question, idx: number) => 'Q-' + String(q.id.startsWith('q') ? Number(q.id.slice(1)) : 100 + idx).padStart(4, '0');
 export const allQuestions = (s: { custom: Question[]; hidden: string[] }, _base?: Question[]) => mergeQuestions(s.custom).filter((q) => (q.status ?? 'published') === 'published').filter((q) => !s.hidden.includes(q.id));

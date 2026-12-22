@@ -7,7 +7,6 @@ import { Celebrate } from './hero';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useStore } from './store';
 import Login from './pages/Login';
-import Onboarding from './pages/Onboarding';
 import Home from './pages/Home';
 import Quiz from './pages/Quiz';
 import Learn from './pages/Learn';
@@ -42,8 +41,9 @@ export default function App() {
   const loggedIn = useStore((s) => s.loggedIn && !!s.token); // bắt buộc đăng nhập bằng tài khoản do quản lý cấp
   const rankUp = useStore((s) => s.rankUp);
   useEffect(() => { if (rankUp) playUi('level'); }, [rankUp]);
+  useEffect(() => { const st = useStore.getState(); if (st.loggedIn && st.token && !st.onboarded) st.onboard(st.name, st.team, 'coffee'); }, [loggedIn, onboarded]);
   if (!loggedIn) return <Login />;
-  if (!onboarded) return <Onboarding />;
+  if (!onboarded) return null; // nhân viên vào thẳng vườn; setSession đã tạo vườn mặc định
   return (
     <>
     {rankUp && <RankUpOverlay title={rankUp} onClose={() => useStore.setState({ rankUp: null } as any)} />}

@@ -15,6 +15,7 @@ export default function Profile() {
         {!s.token && <div className="grid grid-cols-3 gap-2">{([['employee', 'Nhân viên'], ['manager', 'Quản lý'], ['admin', 'Admin']] as const).map(([r, n]) => <button key={r} onClick={() => s.setRole(r)} className={s.role === r ? 'btn-p !px-2' : 'btn-s !px-2'}>{n}</button>)}</div>}
         <div className="mt-3 grid grid-cols-2 gap-2">{(s.role === 'manager' || s.role === 'admin') && <Link to="/manager" className="btn-a">📊 Dashboard đội</Link>}{s.role === 'admin' && <Link to="/admin" className="btn-a">🛠️ Admin / CMS</Link>}</div></div>
       <div className="card divide-y"><h3 className="font-extrabold text-g-d pb-2">Cài đặt</h3><T k="timer" label="Đồng hồ đếm ngược khi làm quiz" /><T k="reduceMotion" label="Giảm chuyển động" /><T k="hideRank" label="Ẩn tên tôi trong xếp hạng" /></div>
+      {(s.director || s.srv?.emp?.director) && <Link to="/director" className="btn-a w-full">📋 Bảng chấm công & xuất file cho kế toán</Link>}
       <Link to="/path" className="btn-s w-full">🗺️ Lộ trình 30 ngày</Link>
       <button className="btn-s w-full" onClick={() => s.logout()}>Đăng xuất</button>
       <button className="btn-s w-full !text-coral" onClick={() => { if (confirm('Xoá toàn bộ tiến độ và bắt đầu lại?')) { s.reset(); } }}>Xoá dữ liệu demo</button>

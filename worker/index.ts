@@ -1,7 +1,7 @@
 import { dedupe, type Q } from './dedupe';
 // Worker: tài khoản nhân viên, đăng nhập, ngày học theo ca, bảng xếp hạng. Dữ liệu trong KV.
 interface Env { LB: KVNamespace; ASSETS: Fetcher; ADMIN_KEY: string }
-type Day = { in: boolean; quiz: boolean; learn: boolean; xp: number };
+type Day = { in: boolean; quiz: boolean; learn: boolean; xp: number; inAt?: string };
 type Emp = { code: string; name: string; team: string; shift: number; off: number[]; leave: string[]; from: string; salt: string; hash: string; lastTotal: number | null; avatar?: number[]; photo?: string; meta?: string };
 type Rec = { days: Record<string, Day> };
 const DAY_XP_CAP = 400;
@@ -21,7 +21,9 @@ const newPw = () => Array.from(rand(8), (x) => 'abcdefghjkmnpqrstuvwxyz23456789'
 // "ngày học" của nhân viên: 24 giờ tính từ giờ vào ca (giờ Việt Nam)
 const shiftDate = (shift: number, now = Date.now()) => new Date(now + 7 * 3600e3 - shift * 3600e3).toISOString().slice(0, 10);
 const weekday = (date: string) => new Date(date + 'T00:00:00Z').getUTCDay();
-const pub = (e: Emp) => ({ code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, leave: e.leave, from: e.from });
+const DIRECTORS = ['gd']; // mã tài khoản Giám đốc: được xem và xuất bảng chấm công
+const PRIZES = [500000, 300000, 200000];
+const pub = (e: Emp) => ({ code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, leave: e.leave, from: e.from, director: DIRECTORS.includes(e.code) });
 
 async function auth(req: Request, env: Env): Promise<Emp | null> {
   const t = (req.headers.get('authorization') || '').replace(/^Bearer /, ''); if (!t) return null;
@@ -45,6 +47,35 @@ async function status(env: Env, e: Emp) {
   return { today, month, dom, day: rec.days[today] || emptyDay(), offToday: exempt(e, today), score, ok, missed, cal, checkins: ci, ciPts: ci * CHECKIN_PTS };
 }
 
+// Bảng chấm công một tháng cho Giám đốc. st: ok = đủ 3 việc, in = có điểm danh nhưng chưa đủ 3 việc, miss = vắng,
+// todo = hôm nay chưa điểm danh (chưa tính vắng), leave = nghỉ phép, off = nghỉ tuần, pre = chưa vào làm/trước giải, '' = chưa tới ngày.
+async function monthReport(env: Env, month: string) {
+  const [Y, M] = month.split('-').map(Number); const last = new Date(Date.UTC(Y, M, 0)).getUTCDate();
+  const list = await env.LB.list({ prefix: 'emp:' });
+  const emps = ((await Promise.all(list.keys.map((k) => env.LB.get(k.name, 'json')))) as Emp[]).filter((e) => e && !DIRECTORS.includes(e.code));
+  const rows = await Promise.all(emps.map(async (e) => {
+    const rec = await getRec(env, month, e.code); const today = shiftDate(e.shift);
+    const dom = month < today.slice(0, 7) ? last + 1 : month === today.slice(0, 7) ? Number(today.slice(8)) : 0;
+    let congChuan = 0, congThuc = 0, vang = 0, chuaDu = 0, phep = 0, nghiTuan = 0, okDays = 0, score = 0; const days: { d: number; st: string; at?: string }[] = [];
+    for (let d = 1; d <= last; d++) {
+      const date = `${month}-${String(d).padStart(2, '0')}`; const day = rec.days[date]; const good = !!day && day.in && day.quiz && day.learn;
+      if (d > dom) { days.push({ d, st: '' }); continue; }
+      if (date < CONTEST_START || date < e.from) { days.push({ d, st: 'pre' }); continue; }
+      if (e.leave.includes(date)) { phep++; days.push({ d, st: 'leave' }); continue; }
+      if (e.off.includes(weekday(date))) { nghiTuan++; days.push({ d, st: 'off' }); continue; }
+      if (day?.in) { congChuan++; congThuc++; score += CHECKIN_PTS; } else if (d < dom) { congChuan++; vang++; }
+      if (good) { okDays++; score += day.xp; days.push({ d, st: 'ok', at: day.inAt }); }
+      else if (day?.in) { if (d < dom) chuaDu++; days.push({ d, st: 'in', at: day.inAt }); }
+      else if (d < dom) { chuaDu++; days.push({ d, st: 'miss' }); } else days.push({ d, st: 'todo' });
+    }
+    return { code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, from: e.from, days, congChuan, congThuc, vang, chuaDu3Viec: chuaDu, phep, nghiTuan, okDays, score, eligible: chuaDu === 0, rank: 0, prize: 0 };
+  }));
+  rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || b.okDays - a.okDays || a.name.localeCompare(b.name, 'vi'));
+  let n = 0; rows.forEach((r, i) => { r.rank = i + 1; if (r.eligible && n < PRIZES.length) r.prize = PRIZES[n++]; });
+  const nowMonth = shiftDate(0).slice(0, 7);
+  return { month, daysInMonth: last, provisional: month >= nowMonth, generatedAt: new Date().toISOString(), prizes: PRIZES, rows, totalPrize: rows.reduce((t, r) => t + r.prize, 0) };
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url); const p = url.pathname;
@@ -65,6 +96,12 @@ export default {
         if (String(b.next || '').length < 6) return json({ error: 'Mật khẩu mới tối thiểu 6 ký tự.' }, 400);
         e.salt = hex(rand(16).buffer as ArrayBuffer); e.hash = await hashPw(String(b.next), e.salt); await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); return json({ ok: true });
       }
+      // ---- bảng chấm công: chỉ tài khoản Giám đốc ----
+      if (p === '/api/director/attendance' && req.method === 'GET') {
+        const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401); if (!DIRECTORS.includes(me.code)) return json({ error: 'Chỉ Giám đốc được xem bảng chấm công.' }, 403);
+        const m = url.searchParams.get('month') || shiftDate(0).slice(0, 7); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return json({ error: 'month không hợp lệ' }, 400);
+        return json(await monthReport(env, m));
+      }
       // ---- đổi tên nhân vật ----
       if (p === '/api/name' && req.method === 'POST') {
         const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
@@ -84,6 +121,7 @@ export default {
         const prev = rec.days[today] || emptyDay(); const total = Math.max(0, Math.floor(Number(b.total) || 0));
         const delta = e.lastTotal == null ? 0 : Math.max(0, total - e.lastTotal);
         rec.days[today] = { in: prev.in || !!b.today?.in, quiz: prev.quiz || !!b.today?.quiz, learn: prev.learn || !!b.today?.learn, xp: Math.min(DAY_XP_CAP, prev.xp + delta) };
+        if (prev.inAt) rec.days[today].inAt = prev.inAt; else if (b.today?.in) rec.days[today].inAt = new Date().toISOString(); // giờ điểm danh do máy chủ ghi
         if (e.lastTotal !== total || b.avatar || typeof b.photo === 'string' || typeof b.meta === 'string') { e.lastTotal = total; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); }
         await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
         return json({ ok: true, ...(await status(env, e)) });

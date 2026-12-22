@@ -25,6 +25,7 @@ const shiftDate = (shift: number, now = Date.now()) => new Date(now + 7 * 3600e3
 const weekday = (date: string) => new Date(date + 'T00:00:00Z').getUTCDay();
 const DIRECTORS = ['gd']; // mã tài khoản Giám đốc: được xem và xuất bảng chấm công
 const PRIZES = [500000, 300000, 200000];
+const withProfile = (e: Emp) => ({ ...pub(e), avatar: e.avatar, photo: e.photo, meta: e.meta });
 const pub = (e: Emp) => ({ code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, leave: e.leave, from: e.from, ca: e.ca || '', director: DIRECTORS.includes(e.code) });
 
 async function auth(req: Request, env: Env): Promise<Emp | null> {
@@ -92,7 +93,7 @@ export default {
         const e = (await env.LB.get(`emp:${code}`, 'json')) as Emp | null;
         if (!e || (await hashPw(String(b.password || ''), e.salt)) !== e.hash) return json({ error: 'Sai mã nhân viên hoặc mật khẩu.' }, 401);
         const token = hex(rand(24).buffer as ArrayBuffer); await env.LB.put(`tok:${token}`, code, { expirationTtl: 30 * 86400 });
-        return json({ token, emp: pub(e) });
+        return json({ token, emp: withProfile(e) });
       }
       if (p === '/api/password' && req.method === 'POST') {
         const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
@@ -145,7 +146,7 @@ export default {
         await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
         return json({ ok: true, ...(await status(env, e)) });
       }
-      if (p === '/api/me') { const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401); return json({ emp: pub(e), ...(await status(env, e)) }); }
+      if (p === '/api/me') { const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401); return json({ emp: withProfile(e), ...(await status(env, e)) }); }
       if (p === '/api/leaderboard') {
         const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401);
         const list = await env.LB.list({ prefix: 'emp:' });

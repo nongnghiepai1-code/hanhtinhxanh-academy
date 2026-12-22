@@ -48,4 +48,12 @@ assert.equal(R.nv005.congThuc, 1);
 assert.equal(R.nv002.ca, 'chieu'); assert.ok(rep.windows.sang[0] === '06:00' && rep.windows.chieu[1] === '16:00');
 // tiêu chí thưởng: nv004 mất điều kiện
 assert.equal(R.nv004.eligible, false);
+// Ảnh + nhân vật lưu trên máy chủ và trả lại khi đăng nhập lại
+const TH = 'data:image/jpeg;base64,/9j/4AAQ'; const AV = [1, 3, 0, 0, 2, 0, 0, 3, 2, 0, 1, 0];
+await call('/api/sync', { body: { v: 2, today: { in: false, quiz: false, learn: false }, total: 0, avatar: AV, photo: TH, meta: '#dda3a3|#2b1b12|1' } }, both);
+const pw2 = (await call('/api/admin/employee', { admin: true, body: { code: 'nv003', name: 'NV nv003', team: 'KD', shift: 8, off: [], resetPassword: true } })).body.password;
+const lg = (await call('/api/login', { body: { code: 'nv003', password: pw2 } })).body;
+assert.equal(lg.emp.photo, TH); assert.deepEqual(lg.emp.avatar, AV); assert.equal(lg.emp.meta, '#dda3a3|#2b1b12|1');
+assert.equal((await call('/api/me', {}, lg.token)).body.emp.photo, TH);
+const lb = (await call('/api/leaderboard', {}, lg.token)).body; assert.equal(lb.rows.find((r: any) => r.name === 'NV nv003').photo, TH, 'bảng xếp hạng phải có ảnh');
 console.log('worker.test: tất cả đạt');

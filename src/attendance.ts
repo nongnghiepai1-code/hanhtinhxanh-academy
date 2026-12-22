@@ -1,46 +1,100 @@
-export type Day = { d: number; st: string; at?: string };
-export type Row = { code: string; name: string; team: string; shift: number; off: number[]; from: string; days: Day[]; congChuan: number; congThuc: number; vang: number; chuaDu3Viec: number; phep: number; nghiTuan: number; okDays: number; score: number; eligible: boolean; rank: number; prize: number };
-export type Report = { month: string; daysInMonth: number; provisional: boolean; generatedAt: string; prizes: number[]; rows: Row[]; totalPrize: number };
+export type Day = { d: number; st: string; at?: string; ca?: string };
+export type Row = { code: string; name: string; team: string; ca: string; congSang: number; congChieu: number; ngoaiGio: number; off: number[]; from: string; days: Day[]; congChuan: number; congThuc: number; vang: number; chuaDu3Viec: number; phep: number; nghiTuan: number; okDays: number; score: number; eligible: boolean; rank: number; prize: number };
+export type Report = { windows?: { sang: string[]; chieu: string[] }; month: string; daysInMonth: number; provisional: boolean; generatedAt: string; prizes: number[]; rows: Row[]; totalPrize: number };
 
 export const vnd = (n: number) => (n ? n.toLocaleString('vi-VN') + 'đ' : '');
 export const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-export const SYM: Record<string, string> = { ok: 'X', in: 'X', miss: 'V', leave: 'P', off: 'N', pre: '-', todo: '?', '': '' };
-export const COLOR: Record<string, string> = { ok: '#DDEFD3', in: '#FFF0CC', miss: '#F6E4DF', leave: '#E1F2FA', off: '#EEEEEE', pre: '#FAFAFA', todo: '#FFFFFF', '': '#FFFFFF' };
+export const SYM: Record<string, string> = { ok: 'X', in: 'X', out: '!', miss: 'V', leave: 'P', off: 'N', pre: '-', todo: '?', '': '' };
+export const COLOR: Record<string, string> = { ok: '#DDEFD3', in: '#FFF0CC', miss: '#F6E4DF', out: '#FF0000', leave: '#E1F2FA', off: '#EEEEEE', pre: '#FAFAFA', todo: '#FFFFFF', '': '#FFFFFF' };
 export const hhmm = (iso?: string) => { if (!iso) return ''; const d = new Date(new Date(iso).getTime() + 7 * 3600e3); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 export const curMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
 
-export async function exportXlsx(r: Report) {
-  const XLSX = await import('xlsx'); const [Y, M] = r.month.split('-').map(Number); const wb = XLSX.utils.book_new();
+export const CA_LABEL: Record<string, string> = { sang: 'Ca sáng', chieu: 'Ca chiều', '': 'Cả 2 ca' };
+const FULL = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+const dmy = (Y: number, M: number, d: number) => `${String(d).padStart(2, '0')}/${String(M).padStart(2, '0')}/${Y}`;
+
+// Dựng sổ Excel (xlsx-js-style để có màu). Tách riêng khỏi việc ghi file để kiểm thử được.
+export function buildWorkbook(XLSX: any, r: Report) {
+  const [Y, M] = r.month.split('-').map(Number); const wb = XLSX.utils.book_new();
+  const W = r.windows || { sang: ['06:00', '08:00'], chieu: ['14:00', '16:00'] };
   const title = `BẢNG CHẤM CÔNG THÁNG ${String(M).padStart(2, '0')}/${Y} - CÔNG TY TNHH PHÁT TRIỂN HÀNH TINH XANH`;
   const note = r.provisional ? 'Số liệu TẠM TÍNH (tháng chưa kết thúc). Xuất lại sau ngày cuối tháng để có số chính thức.' : 'Số liệu chính thức cuối tháng.';
-  const head = ['STT', 'Mã NV', 'Họ tên', 'Nhóm', 'Công chuẩn', 'Công thực tế', 'Vắng', 'Nghỉ phép', 'Nghỉ tuần', 'Chưa đủ 3 việc', 'Điểm', 'Thứ hạng', 'Đủ điều kiện thưởng', 'Thưởng (đ)', 'Ghi chú'];
-  const sum: (string | number)[][] = [[title], [note], [`Xuất lúc: ${new Date(r.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`], [], head];
-  r.rows.forEach((x, i) => sum.push([i + 1, x.code, x.name, x.team, x.congChuan, x.congThuc, x.vang, x.phep, x.nghiTuan, x.chuaDu3Viec, x.score, x.rank, x.eligible ? 'Có' : 'Không', x.prize, '']));
-  sum.push([], ['', '', 'TỔNG', '', r.rows.reduce((t, x) => t + x.congChuan, 0), r.rows.reduce((t, x) => t + x.congThuc, 0), r.rows.reduce((t, x) => t + x.vang, 0), r.rows.reduce((t, x) => t + x.phep, 0), r.rows.reduce((t, x) => t + x.nghiTuan, 0), '', '', '', '', r.totalPrize, '']);
-  const s1 = XLSX.utils.aoa_to_sheet(sum); s1['!cols'] = [6, 10, 24, 18, 11, 12, 8, 10, 10, 14, 8, 10, 18, 14, 24].map((w) => ({ wch: w })); XLSX.utils.book_append_sheet(wb, s1, 'Tổng hợp');
+  const rule = `Quy định: ca sáng điểm danh ${W.sang[0]}–${W.sang[1]}, ca chiều ${W.chieu[0]}–${W.chieu[1]} (giờ Việt Nam, giờ do máy chủ ghi). Điểm danh ngoài giờ KHÔNG được tính công ngày đó (tô ĐỎ).`;
+  const bd = { top: { style: 'thin', color: { rgb: 'BFBFBF' } }, bottom: { style: 'thin', color: { rgb: 'BFBFBF' } }, left: { style: 'thin', color: { rgb: 'BFBFBF' } }, right: { style: 'thin', color: { rgb: 'BFBFBF' } } };
+  const ST = {
+    title: { font: { bold: true, sz: 14, color: { rgb: '1B5E20' } } }, note: { font: { italic: true, color: { rgb: '555555' } } }, rule: { font: { bold: true, color: { rgb: '9C0006' } } },
+    head: { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { patternType: 'solid', fgColor: { rgb: '2E7D32' } }, alignment: { horizontal: 'center', vertical: 'center', wrapText: true }, border: bd },
+    cell: { border: bd, alignment: { vertical: 'center' } }, num: { border: bd, alignment: { horizontal: 'center', vertical: 'center' } },
+    red: { font: { bold: true, color: { rgb: 'FFFFFF' } }, fill: { patternType: 'solid', fgColor: { rgb: 'FF0000' } }, border: bd, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } },
+    pink: { font: { bold: true, color: { rgb: '9C0006' } }, fill: { patternType: 'solid', fgColor: { rgb: 'FFC7CE' } }, border: bd, alignment: { horizontal: 'center', vertical: 'center', wrapText: true } },
+    ok: { fill: { patternType: 'solid', fgColor: { rgb: 'DDEFD3' } }, border: bd, alignment: { horizontal: 'center' } }, part: { fill: { patternType: 'solid', fgColor: { rgb: 'FFF0CC' } }, border: bd, alignment: { horizontal: 'center' } },
+    leave: { fill: { patternType: 'solid', fgColor: { rgb: 'E1F2FA' } }, border: bd, alignment: { horizontal: 'center' } }, off: { fill: { patternType: 'solid', fgColor: { rgb: 'EEEEEE' } }, border: bd, alignment: { horizontal: 'center' } },
+    total: { font: { bold: true }, fill: { patternType: 'solid', fgColor: { rgb: 'FFF8E1' } }, border: bd, alignment: { horizontal: 'center' } },
+  } as Record<string, any>;
+  type C = { v: string | number; s?: string };
+  const sheet = (name: string, rows: (C | string | number | undefined)[][], cols: number[], opts: { freeze?: [number, number]; merge?: number } = {}) => {
+    const ws: any = {}; let maxC = 0;
+    rows.forEach((row, ri) => row.forEach((c, ci) => { if (c === undefined || c === '') return; const cell: C = typeof c === 'object' ? c : { v: c }; const t: any = { v: cell.v, t: typeof cell.v === 'number' ? 'n' : 's' }; if (cell.s) t.s = ST[cell.s]; ws[XLSX.utils.encode_cell({ r: ri, c: ci })] = t; maxC = Math.max(maxC, ci); }));
+    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: rows.length - 1, c: Math.max(maxC, cols.length - 1) } }); ws['!cols'] = cols.map((w) => ({ wch: w }));
+    ws['!merges'] = [0, 1, 2].filter((i) => rows[i]?.length === 1 || (opts.merge && i < 3)).map((i) => ({ s: { r: i, c: 0 }, e: { r: i, c: Math.max(5, opts.merge || 5) } }));
+    if (opts.freeze) ws['!views'] = [{ state: 'frozen', xSplit: opts.freeze[0], ySplit: opts.freeze[1] }];
+    XLSX.utils.book_append_sheet(wb, ws, name); return ws;
+  };
+  const H = (a: string[]): C[] => a.map((v) => ({ v, s: 'head' }));
+  const top = (t = title): C[][] => [[{ v: t, s: 'title' }], [{ v: note, s: 'note' }], [{ v: rule, s: 'rule' }], []];
+  const sum = (k: (x: Row) => number) => r.rows.reduce((t, x) => t + k(x), 0);
 
+  // 1. TỔNG HỢP CÔNG THÁNG (trang kế toán xem đầu tiên)
+  const a1: (C | string | number)[][] = [...top(), [{ v: `Xuất lúc: ${new Date(r.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`, s: 'note' }], [],
+    H(['STT', 'Mã NV', 'Họ tên', 'Nhóm', 'Ca', 'Công chuẩn\n(ngày phải đi làm)', 'Công thực tế\n(hợp lệ)', 'Công\nca sáng', 'Công\nca chiều', 'Vắng', 'Điểm danh\nNGOÀI GIỜ', 'Nghỉ phép', 'Nghỉ tuần', 'Tỷ lệ công', 'Ghi chú cho kế toán'])];
+  r.rows.forEach((x, i) => {
+    const rate = x.congChuan ? Math.round((x.congThuc / x.congChuan) * 100) : 100; const flag = x.ngoaiGio > 0 || x.vang > 0;
+    const gc = [x.vang ? `Vắng ${x.vang} ngày` : '', x.ngoaiGio ? `Điểm danh ngoài giờ ${x.ngoaiGio} ngày (không tính công)` : ''].filter(Boolean).join('; ');
+    a1.push([{ v: i + 1, s: 'num' }, { v: x.code, s: 'cell' }, { v: x.name, s: 'cell' }, { v: x.team, s: 'cell' }, { v: CA_LABEL[x.ca] || 'Cả 2 ca', s: 'num' }, { v: x.congChuan, s: 'num' }, { v: x.congThuc, s: 'num' }, { v: x.congSang, s: 'num' }, { v: x.congChieu, s: 'num' },
+      { v: x.vang, s: x.vang ? 'red' : 'num' }, { v: x.ngoaiGio, s: x.ngoaiGio ? 'red' : 'num' }, { v: x.phep, s: 'num' }, { v: x.nghiTuan, s: 'num' }, { v: `${rate}%`, s: rate < 100 ? 'pink' : 'num' }, { v: gc, s: flag ? 'pink' : 'cell' }]);
+  });
+  a1.push([{ v: '', s: 'total' }, { v: '', s: 'total' }, { v: 'TỔNG CỘNG', s: 'total' }, { v: '', s: 'total' }, { v: '', s: 'total' }, { v: sum((x) => x.congChuan), s: 'total' }, { v: sum((x) => x.congThuc), s: 'total' }, { v: sum((x) => x.congSang), s: 'total' }, { v: sum((x) => x.congChieu), s: 'total' }, { v: sum((x) => x.vang), s: 'total' }, { v: sum((x) => x.ngoaiGio), s: 'total' }, { v: sum((x) => x.phep), s: 'total' }, { v: sum((x) => x.nghiTuan), s: 'total' }, { v: '', s: 'total' }, { v: '', s: 'total' }]);
+  a1.push([], [{ v: 'Cách đọc: "Công thực tế" là số ngày điểm danh ĐÚNG khung giờ ca. Công chuẩn = số ngày phải đi làm tính đến hôm nay (đã trừ nghỉ tuần và nghỉ phép). Ô tô đỏ = cần kế toán lưu ý khi tính lương.', s: 'note' }]);
+  const ws1 = sheet('Tổng hợp công', a1, [6, 10, 24, 16, 11, 16, 14, 10, 10, 8, 14, 11, 11, 11, 44], { freeze: [3, 7] }); ws1['!rows'] = [{}, {}, {}, {}, {}, {}, { hpt: 44 }];
+
+  // 2. CHẤM CÔNG THEO NGÀY
   const dayHead = Array.from({ length: r.daysInMonth }, (_, i) => `${i + 1}\n${DOW[new Date(Y, M - 1, i + 1).getDay()]}`);
-  const det: (string | number)[][] = [[title], ['Ký hiệu: X = có công (điểm danh) · V = vắng · P = nghỉ phép · N = nghỉ tuần · - = chưa vào làm · ? = hôm nay chưa điểm danh'], [], ['STT', 'Mã NV', 'Họ tên', ...dayHead, 'Công thực tế']];
-  r.rows.forEach((x, i) => det.push([i + 1, x.code, x.name, ...x.days.map((d) => SYM[d.st] ?? ''), x.congThuc]));
-  const s2 = XLSX.utils.aoa_to_sheet(det); s2['!cols'] = [{ wch: 6 }, { wch: 10 }, { wch: 24 }, ...Array.from({ length: r.daysInMonth }, () => ({ wch: 4 })), { wch: 12 }]; XLSX.utils.book_append_sheet(wb, s2, 'Chấm công theo ngày');
+  const a2: (C | string | number)[][] = [...top(), [{ v: 'Ký hiệu: S = công ca sáng · C = công ca chiều · X = có công · ! (ĐỎ) = điểm danh ngoài giờ, không tính công · V = vắng · P = nghỉ phép · N = nghỉ tuần · - = chưa vào làm · ? = hôm nay chưa điểm danh', s: 'note' }], [], H(['STT', 'Mã NV', 'Họ tên', ...dayHead, 'Công thực', 'Vắng', 'Ngoài giờ'])];
+  const symOf = (d: Day) => (d.st === 'ok' || d.st === 'in' ? (d.ca === 'sang' ? 'S' : d.ca === 'chieu' ? 'C' : 'X') : SYM[d.st] ?? '');
+  const sty = (d: Day) => (d.st === 'out' ? 'red' : d.st === 'miss' ? 'pink' : d.st === 'ok' ? 'ok' : d.st === 'in' ? 'part' : d.st === 'leave' ? 'leave' : d.st === 'off' || d.st === 'pre' ? 'off' : 'num');
+  r.rows.forEach((x, i) => a2.push([{ v: i + 1, s: 'num' }, { v: x.code, s: 'cell' }, { v: x.name, s: 'cell' }, ...x.days.map((d) => ({ v: symOf(d), s: sty(d) })), { v: x.congThuc, s: 'total' }, { v: x.vang, s: x.vang ? 'red' : 'num' }, { v: x.ngoaiGio, s: x.ngoaiGio ? 'red' : 'num' }]));
+  sheet('Chấm công theo ngày', a2, [6, 10, 22, ...Array.from({ length: r.daysInMonth }, () => 4.5), 10, 8, 10], { freeze: [3, 7], merge: 12 });
 
-  const tm: (string | number)[][] = [[title], ['Giờ điểm danh theo giờ Việt Nam (do máy chủ ghi nhận từ ngày bắt đầu lưu giờ; ngày cũ để trống)'], [], ['STT', 'Mã NV', 'Họ tên', ...Array.from({ length: r.daysInMonth }, (_, i) => String(i + 1))]];
-  r.rows.forEach((x, i) => tm.push([i + 1, x.code, x.name, ...x.days.map((d) => hhmm(d.at))]));
-  const s3 = XLSX.utils.aoa_to_sheet(tm); s3['!cols'] = [{ wch: 6 }, { wch: 10 }, { wch: 24 }, ...Array.from({ length: r.daysInMonth }, () => ({ wch: 6 }))]; XLSX.utils.book_append_sheet(wb, s3, 'Giờ điểm danh');
+  // 3. GIỜ ĐIỂM DANH
+  const a3: (C | string | number)[][] = [...top(), [{ v: 'Giờ điểm danh theo giờ Việt Nam. Ô đỏ = ngoài khung giờ ca (không tính công). Ngày cũ chưa có giờ để trống.', s: 'note' }], [], H(['STT', 'Mã NV', 'Họ tên', ...Array.from({ length: r.daysInMonth }, (_, i) => String(i + 1))])];
+  r.rows.forEach((x, i) => a3.push([{ v: i + 1, s: 'num' }, { v: x.code, s: 'cell' }, { v: x.name, s: 'cell' }, ...x.days.map((d) => ({ v: hhmm(d.at), s: d.st === 'out' ? 'red' : d.at ? 'ok' : 'num' }))]));
+  sheet('Giờ điểm danh', a3, [6, 10, 22, ...Array.from({ length: r.daysInMonth }, () => 6.5)], { freeze: [3, 7], merge: 12 });
 
-  const rk: (string | number)[][] = [[title.replace('BẢNG CHẤM CÔNG', 'XẾP HẠNG & THƯỞNG')], [note], [], ['Thứ hạng', 'Mã NV', 'Họ tên', 'Nhóm', 'Điểm', 'Ngày đủ 3 việc', 'Đủ điều kiện', 'Thưởng (đ)']];
-  r.rows.forEach((x) => rk.push([x.rank, x.code, x.name, x.team, x.score, x.okDays, x.eligible ? 'Có' : 'Không (có ngày chưa đủ 3 việc)', x.prize]));
-  rk.push([], ['', '', 'Tổng thưởng', '', '', '', '', r.totalPrize], [], ['Quy tắc: thưởng cuối tháng 500.000đ / 300.000đ / 200.000đ cho 3 người điểm cao nhất, chỉ tính người không có ngày nào chưa đủ 3 việc (điểm danh, quiz, học).']);
-  const s4 = XLSX.utils.aoa_to_sheet(rk); s4['!cols'] = [10, 10, 24, 18, 8, 15, 30, 14].map((w) => ({ wch: w })); XLSX.utils.book_append_sheet(wb, s4, 'Xếp hạng & thưởng');
-  const FULL = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
-  const log: (string | number)[][] = [[title.replace('BẢNG CHẤM CÔNG', 'NHẬT KÝ ĐIỂM DANH')], ['Mỗi dòng là một lần điểm danh. Giờ theo giờ Việt Nam do máy chủ ghi nhận; ngày cũ chưa có giờ ghi "chưa ghi giờ".'], [], ['Ngày', 'Thứ', 'Giờ điểm danh', 'Mã NV', 'Họ tên', 'Nhóm', 'Tình trạng trong ngày']];
-  r.rows.flatMap((x) => x.days.filter((d) => d.st === 'ok' || d.st === 'in').map((d) => ({ x, d }))).sort((p, q) => p.d.d - q.d.d || (p.d.at || '').localeCompare(q.d.at || '') || p.x.name.localeCompare(q.x.name, 'vi'))
-    .forEach(({ x, d }) => log.push([`${String(d.d).padStart(2, '0')}/${String(M).padStart(2, '0')}/${Y}`, FULL[new Date(Y, M - 1, d.d).getDay()], hhmm(d.at) || 'chưa ghi giờ', x.code, x.name, x.team, d.st === 'ok' ? 'Đủ 3 việc' : 'Chưa đủ 3 việc']));
-  r.rows.flatMap((x) => x.days.filter((d) => d.st === 'miss').map((d) => ({ x, d }))).forEach(({ x, d }) => log.push([`${String(d.d).padStart(2, '0')}/${String(M).padStart(2, '0')}/${Y}`, FULL[new Date(Y, M - 1, d.d).getDay()], 'VẮNG', x.code, x.name, x.team, 'Không điểm danh']));
-  const s5 = XLSX.utils.aoa_to_sheet(log); s5['!cols'] = [12, 11, 16, 10, 24, 18, 22].map((w) => ({ wch: w })); XLSX.utils.book_append_sheet(wb, s5, 'Nhật ký điểm danh');
-  XLSX.writeFile(wb, `Cham-cong-${r.month}.xlsx`);
+  // 4. CẦN LƯU Ý (chỉ liệt kê ngoại lệ: ngoài giờ và vắng)
+  const exc: { x: Row; d: Day }[] = r.rows.flatMap((x) => x.days.filter((d) => d.st === 'out' || d.st === 'miss').map((d) => ({ x, d }))).sort((p, q) => p.d.d - q.d.d || p.x.name.localeCompare(q.x.name, 'vi'));
+  const a4: (C | string | number)[][] = [...top(title.replace('BẢNG CHẤM CÔNG', 'DANH SÁCH CẦN LƯU Ý')), H(['Ngày', 'Thứ', 'Giờ điểm danh', 'Mã NV', 'Họ tên', 'Nhóm', 'Ca', 'Tình trạng', 'Xử lý công'])];
+  exc.forEach(({ x, d }) => a4.push([{ v: dmy(Y, M, d.d), s: 'cell' }, { v: FULL[new Date(Y, M - 1, d.d).getDay()], s: 'cell' }, { v: d.st === 'out' ? hhmm(d.at) : '—', s: d.st === 'out' ? 'red' : 'num' }, { v: x.code, s: 'cell' }, { v: x.name, s: 'cell' }, { v: x.team, s: 'cell' }, { v: CA_LABEL[x.ca] || 'Cả 2 ca', s: 'num' }, { v: d.st === 'out' ? 'ĐIỂM DANH NGOÀI GIỜ' : 'VẮNG (không điểm danh)', s: 'red' }, { v: 'Không tính công ngày này', s: 'pink' }]));
+  if (!exc.length) a4.push([{ v: 'Không có trường hợp ngoài giờ hay vắng nào trong tháng.', s: 'ok' }]);
+  sheet('Cần lưu ý', a4, [12, 11, 15, 10, 24, 16, 11, 26, 26], { freeze: [0, 5] });
+
+  // 5. NHẬT KÝ ĐIỂM DANH
+  const a5: (C | string | number)[][] = [...top(title.replace('BẢNG CHẤM CÔNG', 'NHẬT KÝ ĐIỂM DANH')), H(['Ngày', 'Thứ', 'Giờ điểm danh', 'Mã NV', 'Họ tên', 'Nhóm', 'Ca', 'Kết quả', 'Học tập trong ngày'])];
+  r.rows.flatMap((x) => x.days.filter((d) => d.st === 'ok' || d.st === 'in' || d.st === 'out').map((d) => ({ x, d }))).sort((p, q) => p.d.d - q.d.d || (p.d.at || '').localeCompare(q.d.at || '') || p.x.name.localeCompare(q.x.name, 'vi'))
+    .forEach(({ x, d }) => a5.push([{ v: dmy(Y, M, d.d), s: 'cell' }, { v: FULL[new Date(Y, M - 1, d.d).getDay()], s: 'cell' }, { v: hhmm(d.at) || 'chưa ghi giờ', s: d.st === 'out' ? 'red' : 'num' }, { v: x.code, s: 'cell' }, { v: x.name, s: 'cell' }, { v: x.team, s: 'cell' }, { v: d.st === 'out' ? '—' : d.ca === 'sang' ? 'Ca sáng' : d.ca === 'chieu' ? 'Ca chiều' : '—', s: 'num' }, d.st === 'out' ? { v: 'NGOÀI GIỜ - không tính công', s: 'red' } : { v: 'Hợp lệ - có công', s: 'ok' }, { v: d.st === 'ok' ? 'Đủ 3 việc' : d.st === 'in' ? 'Chưa đủ 3 việc' : '—', s: d.st === 'in' ? 'part' : 'cell' }]));
+  sheet('Nhật ký điểm danh', a5, [12, 11, 15, 10, 24, 16, 11, 28, 20], { freeze: [0, 5] });
+
+  // 6. XẾP HẠNG & THƯỞNG
+  const a6: (C | string | number)[][] = [...top(title.replace('BẢNG CHẤM CÔNG', 'XẾP HẠNG & THƯỞNG')), H(['Thứ hạng', 'Mã NV', 'Họ tên', 'Nhóm', 'Điểm', 'Ngày đủ 3 việc', 'Đủ điều kiện', 'Thưởng (đ)'])];
+  r.rows.forEach((x) => a6.push([{ v: x.rank, s: 'num' }, { v: x.code, s: 'cell' }, { v: x.name, s: 'cell' }, { v: x.team, s: 'cell' }, { v: x.score, s: 'num' }, { v: x.okDays, s: 'num' }, { v: x.eligible ? 'Có' : 'Không (có ngày vắng/ngoài giờ/chưa đủ 3 việc)', s: x.eligible ? 'ok' : 'pink' }, { v: x.prize, s: x.prize ? 'total' : 'num' }]));
+  a6.push([], [{ v: '', s: 'total' }, { v: '', s: 'total' }, { v: 'Tổng thưởng', s: 'total' }, { v: '', s: 'total' }, { v: '', s: 'total' }, { v: '', s: 'total' }, { v: '', s: 'total' }, { v: r.totalPrize, s: 'total' }], [], [{ v: 'Thưởng cuối tháng 500.000đ / 300.000đ / 200.000đ cho 3 người điểm cao nhất, chỉ tính người không có ngày vắng, ngoài giờ hay chưa đủ 3 việc.', s: 'note' }]);
+  sheet('Xếp hạng & thưởng', a6, [10, 10, 24, 16, 9, 14, 40, 14]);
+  return wb;
 }
 
+export async function exportXlsx(r: Report) {
+  const XLSX: any = await import('xlsx-js-style'); const lib = XLSX.default?.utils ? XLSX.default : XLSX;
+  lib.writeFile(buildWorkbook(lib, r), `Cham-cong-${r.month}.xlsx`);
+}
 
 // Tải báo cáo tháng (chỉ tài khoản Giám đốc) rồi xuất Excel.
 export async function downloadAttendance(token: string, month = curMonth()): Promise<string> {

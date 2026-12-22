@@ -15,9 +15,12 @@ export default function Home() {
   const doneN = tasks.filter((t) => t[2]).length;
   return (
     <Shell home>
-      {(() => { const logged = !!s.token; const done = logged ? !!s.srv?.day?.in : !!s.dayLog[today()]?.in; const at = s.srv?.day?.inAt ? new Date(new Date(s.srv.day.inAt).getTime() + 7 * 3600e3) : null; if (logged && !s.srv) return null;
-        return done ? <div className="rounded-2xl px-4 py-2.5 flex items-center gap-2 bg-[#DDEFD3] text-g-d font-extrabold">✅ Đã điểm danh hôm nay{at ? ` lúc ${String(at.getUTCHours()).padStart(2, '0')}:${String(at.getUTCMinutes()).padStart(2, '0')}` : ''}</div>
-          : <div className="rounded-3xl p-4 space-y-2 border-2 border-[#F0B429]" style={{ background: '#FFF0CC' }}><p className="text-xl font-black text-[#7a5200]">📍 Điểm danh vào ca ngay</p><p className="text-sm font-bold text-[#8a6410]">Điểm danh là chấm công trong ngày, dùng để tính lương tháng. Bấm ngay khi vừa đăng nhập.</p><button className="btn-p w-full text-xl !py-4 wiggle" onClick={() => s.checkIn()}>✅ ĐIỂM DANH NGAY</button></div>; })()}
+      {(() => { const logged = !!s.token; if (logged && !s.srv) return null; const sd = s.srv?.day; const done = logged ? !!sd?.in : !!s.dayLog[today()]?.in; const out = logged && !done && !!sd?.out; const hh = (iso?: string) => { if (!iso) return ''; const x = new Date(new Date(iso).getTime() + 7 * 3600e3); return `${String(x.getUTCHours()).padStart(2, '0')}:${String(x.getUTCMinutes()).padStart(2, '0')}`; };
+        if (done) return <div className="rounded-2xl px-4 py-2.5 flex items-center gap-2 bg-[#DDEFD3] text-g-d font-extrabold">✅ Đã điểm danh, tính công hôm nay{sd?.inAt ? ` (lúc ${hh(sd.inAt)})` : ''}</div>;
+        return <div className="rounded-3xl p-4 space-y-2 border-2" style={{ background: out ? '#FDE3E0' : '#FFF0CC', borderColor: out ? '#D93025' : '#F0B429' }}>
+          <p className="text-xl font-black" style={{ color: out ? '#B3261E' : '#7a5200' }}>{out ? `⛔ Điểm danh lúc ${hh(sd?.inAt)} là NGOÀI GIỜ, chưa tính công` : '📍 Điểm danh vào ca ngay'}</p>
+          <p className="text-sm font-bold" style={{ color: out ? '#B3261E' : '#8a6410' }}>Ca sáng điểm danh 06:00–08:00 · Ca chiều 14:00–16:00. Điểm danh ngoài giờ sẽ không được tính công ngày đó và kế toán thấy báo đỏ.</p>
+          <button className="btn-p w-full text-xl !py-4 wiggle" onClick={() => s.checkIn()}>✅ {out ? 'ĐIỂM DANH LẠI TRONG GIỜ CA' : 'ĐIỂM DANH NGAY'}</button></div>; })()}
       {(() => { const rk = rankOf(lv); const m = streakMult(s.streak); const xpToNext = rk.next ? null : null; void xpToNext; return (
         <div className="rounded-2xl p-3 flex items-center gap-3 border" style={{ background: rk.color + '14', borderColor: rk.color + '55' }}>
           <span className="text-4xl wiggle">{rk.icon}</span>

@@ -1,0 +1,51 @@
+// Chạy máy chủ thật với KV giả và đồng hồ giả: kiểm tra điểm danh đúng/ngoài giờ và bảng chấm công.
+import assert from 'node:assert/strict';
+const store = new Map<string, string>();
+const LB = { get: async (k: string, t?: string) => { const v = store.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k: string, v: string) => { store.set(k, v); }, delete: async (k: string) => { store.delete(k); }, list: async ({ prefix }: { prefix: string }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
+const env: any = { LB, ADMIN_KEY: 'k', ASSETS: { fetch: async () => new Response('x') } };
+let now = Date.UTC(2026, 11, 20, 18, 0); /* 01:00 VN ngày 21/12, lúc tạo nhân viên */ const RealDate = Date;
+(globalThis as any).Date = class extends RealDate { constructor(...a: any[]) { super(...(a.length ? (a as [any]) : [now])); } static now() { return now; } };
+const worker = (await import('../worker/index')).default as any;
+const call = async (path: string, init: any = {}, token?: string) => { const h: any = { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(init.admin ? { 'x-admin-key': 'k' } : {}) }; const r = await worker.fetch(new Request('https://x' + path, { method: init.body ? 'POST' : init.method || 'GET', headers: h, body: init.body ? JSON.stringify(init.body) : undefined }), env); return { status: r.status, body: await r.json().catch(() => ({})) as any }; };
+const mk = async (code: string, ca?: string) => { const r = await call('/api/admin/employee', { admin: true, body: { code, name: 'NV ' + code, team: 'KD', shift: 8, off: [], ca } }); const l = await call('/api/login', { body: { code, password: r.body.password } }); return l.body.token as string; };
+const vn = (d: number, h: number, m: number) => Date.UTC(2026, 11, d, h - 7, m); // giờ VN → UTC
+const checkin = async (t: string, when: number) => { now = when; return (await call('/api/checkin', { method: 'POST', body: {} }, t)).body; };
+
+const sang = await mk('nv001', 'sang'), chieu = await mk('nv002', 'chieu'), both = await mk('nv003'), late = await mk('nv004', 'sang'), retry = await mk('nv005', 'sang');
+await mk('gd'); // tài khoản giám đốc
+const gd = await (async () => { const r = await call('/api/admin/employee', { admin: true, body: { code: 'gd', name: 'GD', team: 'BGĐ', shift: 8, off: [], resetPassword: true } }); return (await call('/api/login', { body: { code: 'gd', password: r.body.password } })).body.token as string; })();
+
+// Ngày 21/12 (T2). Thử các mốc giờ.
+const cases: [string, string, number, boolean][] = [['sáng 05:59', sang, vn(21, 5, 59), false], ['chiều 14:00 cho ca sáng', sang, vn(21, 14, 0), false]];
+for (const [name, tok, t, want] of cases) { const d = await checkin(tok, t); assert.equal(d.counted, want, name); assert.equal(d.day.in, want, name + ' day.in'); }
+// nv001 sáng điểm danh 07:30 hợp lệ — nhưng trước đó đã bấm ngoài giờ cùng ngày → phải chuyển thành hợp lệ
+let d = await checkin(sang, vn(21, 7, 30)); assert.equal(d.counted, true, 'ngoài giờ rồi bấm lại trong giờ phải được tính'); assert.equal(d.day.in, true);
+// ca chiều
+d = await checkin(chieu, vn(21, 7, 0)); assert.equal(d.counted, false, 'ca chiều bấm 07:00 là ngoài giờ'); assert.match(d.reason, /ngoài giờ/);
+d = await checkin(chieu, vn(21, 14, 0)); assert.equal(d.counted, true); assert.equal(d.day.inCa, 'chieu');
+// chưa phân ca: cả hai khung
+d = await checkin(both, vn(21, 16, 0)); assert.equal(d.counted, true); assert.equal(d.day.inCa, 'chieu');
+// 16:01 ngoài giờ
+d = await checkin(late, vn(21, 16, 1)); assert.equal(d.counted, false); assert.equal(d.day.out, true); const outAt = d.day.inAt;
+// bấm lần 2 ngoài giờ không đổi giờ ghi
+d = await checkin(late, vn(21, 17, 0)); assert.equal(d.day.inAt, outAt, 'giờ ngoài giờ đầu tiên được giữ nguyên');
+// đã có công thì bấm lại giờ khác không đổi giờ/ca
+const first = (await checkin(sang, vn(21, 7, 45))).day.inAt; assert.equal(new RealDate(first).getUTCHours(), 0, 'giữ giờ 07:30 VN = 00:30Z');
+// sync không được tự tạo điểm danh
+const syncd = await call('/api/sync', { body: { v: 2, today: { in: true, quiz: false, learn: false }, total: 0 } }, retry); assert.equal(syncd.body.day.in, false, 'sync không quyết định điểm danh');
+// Cùng ngày lịch: 00:30 VN ngày 22 là ngày 22, không phải 21 (không còn lệch theo giờ vào ca)
+const t2 = await checkin(retry, vn(22, 7, 0)); assert.equal(t2.today, '2026-12-22'); assert.equal(t2.counted, true);
+
+// Bảng chấm công (xem ngày 22/12 07:30 sáng)
+now = vn(22, 9, 0);
+const rep = (await call('/api/director/attendance?month=2026-12', {}, gd)).body; assert.equal(rep.rows.length, 5);
+const R = Object.fromEntries(rep.rows.map((r: any) => [r.code, r]));
+assert.equal(R.nv001.congThuc, 1); assert.equal(R.nv001.congSang, 1); assert.equal(R.nv001.ngoaiGio, 0);
+assert.equal(R.nv002.congChieu, 1); assert.equal(R.nv003.congChieu, 1);
+assert.equal(R.nv004.ngoaiGio, 1, 'nv004 có 1 ngày ngoài giờ'); assert.equal(R.nv004.congThuc, 0); assert.equal(R.nv004.vang, 1, 'ngoài giờ tính là chưa có công (vắng) cho ngày đã qua');
+assert.equal(R.nv004.days.find((x: any) => x.d === 21).st, 'out');
+assert.equal(R.nv005.congThuc, 1);
+assert.equal(R.nv002.ca, 'chieu'); assert.ok(rep.windows.sang[0] === '06:00' && rep.windows.chieu[1] === '16:00');
+// tiêu chí thưởng: nv004 mất điều kiện
+assert.equal(R.nv004.eligible, false);
+console.log('worker.test: tất cả đạt');

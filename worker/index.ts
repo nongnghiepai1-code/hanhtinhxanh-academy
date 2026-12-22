@@ -1,8 +1,10 @@
 import { dedupe, type Q } from './dedupe';
+import { judge, vnMinutes, hhmmOf, caFromMinutes, WINDOWS, type Ca } from './attendance';
 // Worker: tài khoản nhân viên, đăng nhập, ngày học theo ca, bảng xếp hạng. Dữ liệu trong KV.
 interface Env { LB: KVNamespace; ASSETS: Fetcher; ADMIN_KEY: string }
-type Day = { in: boolean; quiz: boolean; learn: boolean; xp: number; inAt?: string };
-type Emp = { code: string; name: string; team: string; shift: number; off: number[]; leave: string[]; from: string; salt: string; hash: string; lastTotal: number | null; avatar?: number[]; photo?: string; meta?: string };
+// in = điểm danh HỢP LỆ (đúng khung giờ ca) mới tính công. out = có bấm điểm danh nhưng ngoài giờ (không tính công, báo đỏ). inAt = giờ bấm do máy chủ ghi.
+type Day = { in: boolean; quiz: boolean; learn: boolean; xp: number; inAt?: string; inCa?: Ca; out?: boolean };
+type Emp = { code: string; name: string; team: string; shift: number; ca?: Ca; off: number[]; leave: string[]; from: string; salt: string; hash: string; lastTotal: number | null; avatar?: number[]; photo?: string; meta?: string };
 type Rec = { days: Record<string, Day> };
 const DAY_XP_CAP = 400;
 const CONTEST_START = '2026-12-20'; // ngày bắt đầu giải
@@ -23,7 +25,7 @@ const shiftDate = (shift: number, now = Date.now()) => new Date(now + 7 * 3600e3
 const weekday = (date: string) => new Date(date + 'T00:00:00Z').getUTCDay();
 const DIRECTORS = ['gd']; // mã tài khoản Giám đốc: được xem và xuất bảng chấm công
 const PRIZES = [500000, 300000, 200000];
-const pub = (e: Emp) => ({ code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, leave: e.leave, from: e.from, director: DIRECTORS.includes(e.code) });
+const pub = (e: Emp) => ({ code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, leave: e.leave, from: e.from, ca: e.ca || '', director: DIRECTORS.includes(e.code) });
 
 async function auth(req: Request, env: Env): Promise<Emp | null> {
   const t = (req.headers.get('authorization') || '').replace(/^Bearer /, ''); if (!t) return null;
@@ -36,44 +38,47 @@ const emptyDay = (): Day => ({ in: false, quiz: false, learn: false, xp: 0 });
 const exempt = (e: Emp, date: string) => date < CONTEST_START || date < e.from || e.off.includes(weekday(date)) || e.leave.includes(date);
 
 async function status(env: Env, e: Emp) {
-  const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
+  const today = shiftDate(0); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
   const dom = Number(today.slice(8)); let score = 0, ok = 0, missed = 0, ci = 0; const cal: Record<number, string> = {};
   for (let d = 1; d <= dom; d++) {
     const k = `${month}-${String(d).padStart(2, '0')}`; const day = rec.days[k]; const good = !!day && day.in && day.quiz && day.learn;
     if (exempt(e, k)) { cal[d] = 'off'; continue; }
     if (day?.in) { ci++; score += CHECKIN_PTS; }
-    if (good) { ok++; score += day.xp; cal[d] = 'ok'; } else if (d < dom) { missed++; cal[d] = 'miss'; } else cal[d] = day?.in ? 'part' : 'todo';
+    if (good) { ok++; score += day.xp; cal[d] = 'ok'; } else if (d < dom) { missed++; cal[d] = day?.out && !day.in ? 'out' : 'miss'; } else cal[d] = day?.in ? 'part' : day?.out ? 'out' : 'todo';
   }
   return { today, month, dom, day: rec.days[today] || emptyDay(), offToday: exempt(e, today), score, ok, missed, cal, checkins: ci, ciPts: ci * CHECKIN_PTS };
 }
 
-// Bảng chấm công một tháng cho Giám đốc. st: ok = đủ 3 việc, in = có điểm danh nhưng chưa đủ 3 việc, miss = vắng,
-// todo = hôm nay chưa điểm danh (chưa tính vắng), leave = nghỉ phép, off = nghỉ tuần, pre = chưa vào làm/trước giải, '' = chưa tới ngày.
+// Bảng chấm công một tháng cho Giám đốc.
+// st: ok = có công, đủ 3 việc · in = có công, chưa đủ 3 việc · out = điểm danh NGOÀI GIỜ (không tính công, báo đỏ) · miss = vắng · todo = hôm nay chưa điểm danh
+//     leave = nghỉ phép · off = nghỉ tuần · pre = chưa vào làm · '' = chưa tới ngày.
 async function monthReport(env: Env, month: string) {
   const [Y, M] = month.split('-').map(Number); const last = new Date(Date.UTC(Y, M, 0)).getUTCDate();
   const list = await env.LB.list({ prefix: 'emp:' });
   const emps = ((await Promise.all(list.keys.map((k) => env.LB.get(k.name, 'json')))) as Emp[]).filter((e) => e && !DIRECTORS.includes(e.code));
+  const today = shiftDate(0); const dom = month < today.slice(0, 7) ? last + 1 : month === today.slice(0, 7) ? Number(today.slice(8)) : 0;
   const rows = await Promise.all(emps.map(async (e) => {
-    const rec = await getRec(env, month, e.code); const today = shiftDate(e.shift);
-    const dom = month < today.slice(0, 7) ? last + 1 : month === today.slice(0, 7) ? Number(today.slice(8)) : 0;
-    let congChuan = 0, congThuc = 0, vang = 0, chuaDu = 0, phep = 0, nghiTuan = 0, okDays = 0, score = 0; const days: { d: number; st: string; at?: string }[] = [];
+    const rec = await getRec(env, month, e.code);
+    let congChuan = 0, congThuc = 0, congSang = 0, congChieu = 0, vang = 0, ngoaiGio = 0, chuaDu = 0, phep = 0, nghiTuan = 0, okDays = 0, score = 0; const days: { d: number; st: string; at?: string; ca?: string }[] = [];
     for (let d = 1; d <= last; d++) {
       const date = `${month}-${String(d).padStart(2, '0')}`; const day = rec.days[date]; const good = !!day && day.in && day.quiz && day.learn;
       if (d > dom) { days.push({ d, st: '' }); continue; }
       if (date < CONTEST_START || date < e.from) { days.push({ d, st: 'pre' }); continue; }
       if (e.leave.includes(date)) { phep++; days.push({ d, st: 'leave' }); continue; }
       if (e.off.includes(weekday(date))) { nghiTuan++; days.push({ d, st: 'off' }); continue; }
-      if (day?.in) { congChuan++; congThuc++; score += CHECKIN_PTS; } else if (d < dom) { congChuan++; vang++; }
-      if (good) { okDays++; score += day.xp; days.push({ d, st: 'ok', at: day.inAt }); }
-      else if (day?.in) { if (d < dom) chuaDu++; days.push({ d, st: 'in', at: day.inAt }); }
-      else if (d < dom) { chuaDu++; days.push({ d, st: 'miss' }); } else days.push({ d, st: 'todo' });
+      if (day?.in) {
+        const ca = day.inCa || (day.inAt ? caFromMinutes(vnMinutes(new Date(day.inAt))) : undefined);
+        congChuan++; congThuc++; score += CHECKIN_PTS; if (ca === 'sang') congSang++; else if (ca === 'chieu') congChieu++;
+        if (good) { okDays++; score += day.xp; days.push({ d, st: 'ok', at: day.inAt, ca }); } else { if (d < dom) chuaDu++; days.push({ d, st: 'in', at: day.inAt, ca }); }
+      } else if (day?.out) { ngoaiGio++; if (d < dom) { congChuan++; vang++; chuaDu++; } days.push({ d, st: 'out', at: day.inAt }); }
+      else if (d < dom) { congChuan++; vang++; chuaDu++; days.push({ d, st: 'miss' }); }
+      else days.push({ d, st: 'todo' });
     }
-    return { code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, from: e.from, days, congChuan, congThuc, vang, chuaDu3Viec: chuaDu, phep, nghiTuan, okDays, score, eligible: chuaDu === 0, rank: 0, prize: 0 };
+    return { code: e.code, name: e.name, team: e.team, ca: e.ca || '', off: e.off, from: e.from, days, congChuan, congThuc, congSang, congChieu, vang, ngoaiGio, chuaDu3Viec: chuaDu, phep, nghiTuan, okDays, score, eligible: chuaDu === 0, rank: 0, prize: 0 };
   }));
   rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || b.okDays - a.okDays || a.name.localeCompare(b.name, 'vi'));
   let n = 0; rows.forEach((r, i) => { r.rank = i + 1; if (r.eligible && n < PRIZES.length) r.prize = PRIZES[n++]; });
-  const nowMonth = shiftDate(0).slice(0, 7);
-  return { month, daysInMonth: last, provisional: month >= nowMonth, generatedAt: new Date().toISOString(), prizes: PRIZES, rows, totalPrize: rows.reduce((t, r) => t + r.prize, 0) };
+  return { month, daysInMonth: last, provisional: month >= today.slice(0, 7), generatedAt: new Date().toISOString(), prizes: PRIZES, windows: { sang: [hhmmOf(WINDOWS.sang[0]), hhmmOf(WINDOWS.sang[1])], chieu: [hhmmOf(WINDOWS.chieu[0]), hhmmOf(WINDOWS.chieu[1])] }, rows, totalPrize: rows.reduce((t, r) => t + r.prize, 0) };
 }
 
 export default {
@@ -110,12 +115,19 @@ export default {
         if (n.length < 2) return json({ error: 'Tên cần từ 2 ký tự trở lên.' }, 400);
         e.name = n; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); return json({ ok: true, name: n });
       }
-      // ---- điểm danh: máy chủ ghi ngày và giờ thật ----
+      // ---- điểm danh: máy chủ ghi ngày, giờ thật và kiểm tra khung giờ của ca ----
       if (p === '/api/checkin' && req.method === 'POST') {
         const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
-        const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code); const prev = rec.days[today] || emptyDay();
-        if (!prev.in) { rec.days[today] = { ...prev, in: true, inAt: new Date().toISOString() }; await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 }); }
-        return json({ ok: true, ...(await status(env, e)) });
+        const now = new Date(); const j = judge(e.ca, vnMinutes(now));
+        const today = shiftDate(0); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code); const prev = rec.days[today] || emptyDay();
+        let changed = false;
+        if (!prev.in) {
+          if (j.ok) { rec.days[today] = { ...prev, in: true, out: false, inAt: now.toISOString(), inCa: j.ca }; changed = true; }
+          else if (!prev.out) { rec.days[today] = { ...prev, out: true, inAt: now.toISOString() }; changed = true; }
+        }
+        if (changed) await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
+        const day = rec.days[today] || emptyDay();
+        return json({ ok: true, ...(await status(env, e)), counted: !!day.in, reason: day.in ? '' : j.ok ? 'Chưa ghi nhận.' : j.reason });
       }
       // ---- đồng bộ điểm ----
       if (p === '/api/sync' && req.method === 'POST') {
@@ -124,11 +136,11 @@ export default {
         if (typeof b.meta === 'string') { if (/^#[0-9a-f]{6}\|#[0-9a-f]{6}\|[01]$/.test(b.meta)) e.meta = b.meta; else if (b.meta === '') delete e.meta; }
         if (typeof b.photo === 'string') { if (b.photo === '') delete e.photo; else if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.photo) && b.photo.length < 48000) e.photo = b.photo; }
         if (Array.isArray(b.avatar) && b.avatar.length >= 6 && b.avatar.length <= 12 && b.avatar.every((x) => Number.isInteger(x) && x >= 0 && x < 10)) e.avatar = b.avatar;
-        const today = shiftDate(e.shift); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
+        const today = shiftDate(0); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
         const prev = rec.days[today] || emptyDay(); const total = Math.max(0, Math.floor(Number(b.total) || 0));
         const delta = e.lastTotal == null ? 0 : Math.max(0, total - e.lastTotal);
-        rec.days[today] = { in: prev.in || (b.v === 2 ? false : !!b.today?.in), quiz: prev.quiz || !!b.today?.quiz, learn: prev.learn || !!b.today?.learn, xp: Math.min(DAY_XP_CAP, prev.xp + delta) };
-        if (prev.inAt) rec.days[today].inAt = prev.inAt; else if (b.v !== 2 && b.today?.in) rec.days[today].inAt = new Date().toISOString(); // máy cũ: giờ do máy chủ ghi
+        rec.days[today] = { in: prev.in, quiz: prev.quiz || !!b.today?.quiz, learn: prev.learn || !!b.today?.learn, xp: Math.min(DAY_XP_CAP, prev.xp + delta) };
+        if (prev.inAt) rec.days[today].inAt = prev.inAt; if (prev.inCa) rec.days[today].inCa = prev.inCa; if (prev.out) rec.days[today].out = prev.out;
         if (e.lastTotal !== total || b.avatar || typeof b.photo === 'string' || typeof b.meta === 'string') { e.lastTotal = total; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); }
         await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
         return json({ ok: true, ...(await status(env, e)) });
@@ -181,8 +193,8 @@ export default {
         const old = (await env.LB.get(`emp:${code}`, 'json')) as Emp | null;
         if (p === '/api/admin/employee') {
           const shift = Math.min(23, Math.max(0, Math.floor(Number(b.shift) || 0))); const off = ((b.off as number[]) || []).map(Number).filter((x) => x >= 0 && x <= 6);
-          const e: Emp = old || { code, name: '', team: '', shift, off, leave: [], from: shiftDate(shift), salt: '', hash: '', lastTotal: null };
-          e.name = clean(b.name, 40) || e.name || code; e.team = clean(b.team, 30) || e.team; e.shift = shift; e.off = off;
+          const e: Emp = old || { code, name: '', team: '', shift, off, leave: [], from: shiftDate(0), salt: '', hash: '', lastTotal: null };
+          e.name = clean(b.name, 40) || e.name || code; e.team = clean(b.team, 30) || e.team; e.shift = shift; e.off = off; if (b.ca === 'sang' || b.ca === 'chieu') e.ca = b.ca; else delete e.ca;
           let password: string | undefined;
           if (!old || b.resetPassword) { password = newPw(); e.salt = hex(rand(16).buffer as ArrayBuffer); e.hash = await hashPw(password, e.salt); }
           await env.LB.put(`emp:${code}`, JSON.stringify(e)); return json({ ok: true, employee: pub(e), password });

@@ -7,13 +7,16 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "test": "tsx tests/attendance.test.ts && tsx tests/report.test.ts && tsx tests/worker.test.ts",
+    "check": "tsc --noEmit && npm test && vite build"
   },
   "dependencies": {
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.26.2",
     "xlsx": "^0.18.5",
+    "xlsx-js-style": "^1.2.0",
     "zustand": "^4.5.5"
   },
   "devDependencies": {
@@ -23,6 +26,7 @@
     "autoprefixer": "^10.4.20",
     "postcss": "^8.4.45",
     "tailwindcss": "^3.4.10",
+    "tsx": "^4.23.16",
     "typescript": "^5.5.4",
     "vite": "^5.4.3"
   }

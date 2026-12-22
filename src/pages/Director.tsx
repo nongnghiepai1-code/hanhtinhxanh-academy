@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store';
 
-import { exportXlsx, vnd, hhmm, curMonth, DOW, SYM, COLOR, type Report } from '../attendance';
+import { exportXlsx, CA_LABEL, vnd, hhmm, curMonth, DOW, SYM, COLOR, type Report } from '../attendance';
 
 export default function Director() {
   const s = useStore(); const [month, setMonth] = useState(curMonth()); const [rep, setRep] = useState<Report | null>(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);
@@ -13,7 +13,7 @@ export default function Director() {
     setBusy(false);
   };
   useEffect(() => { if (s.token && isDir) load(); }, [s.token, isDir]);
-  const kpi = useMemo(() => { if (!rep) return null; const c = rep.rows.reduce((t, x) => t + x.congChuan, 0), g = rep.rows.reduce((t, x) => t + x.congThuc, 0); return { n: rep.rows.length, rate: c ? Math.round((g / c) * 100) : 100, absent: rep.rows.filter((x) => x.vang >= 2), incomplete: rep.rows.filter((x) => !x.eligible && x.vang < 2) }; }, [rep]);
+  const kpi = useMemo(() => { if (!rep) return null; const c = rep.rows.reduce((t, x) => t + x.congChuan, 0), g = rep.rows.reduce((t, x) => t + x.congThuc, 0); return { n: rep.rows.length, rate: c ? Math.round((g / c) * 100) : 100, absent: rep.rows.filter((x) => x.vang >= 2), incomplete: rep.rows.filter((x) => !x.eligible && x.vang < 2), late: rep.rows.filter((x) => x.ngoaiGio > 0) }; }, [rep]);
   if (!s.token || !isDir) return <div className="min-h-full flex items-center justify-center p-6"><div className="card text-center space-y-3 max-w-sm"><p className="font-black text-g-d text-xl">Mục này dành cho tài khoản Giám đốc</p><p className="text-gray-500 font-semibold">Hãy đăng nhập bằng tài khoản Giám đốc.</p><Link to="/" className="btn-p">Về trang chủ</Link></div></div>;
   const [Y, M] = month.split('-').map(Number);
   return (
@@ -32,17 +32,18 @@ export default function Director() {
             {[['Số nhân viên', String(kpi.n)], ['Tỷ lệ chuyên cần', kpi.rate + '%'], ['Người vắng từ 2 ngày', String(kpi.absent.length)], ['Tổng thưởng tháng', vnd(rep.totalPrize) || '0đ']].map(([a, b]) => <div key={a} className="card !p-4"><p className="text-sm font-bold text-gray-500">{a}</p><p className="text-3xl font-black text-g-d">{b}</p></div>)}
           </div>
           <div className="card overflow-x-auto"><h3 className="font-black text-g-d text-xl mb-2">Tổng hợp công, xếp hạng và thưởng</h3>
-            <table className="w-full text-sm min-w-[900px]"><thead><tr className="text-left text-gray-500 font-extrabold">{['Hạng', 'Mã', 'Họ tên', 'Nhóm', 'Công chuẩn', 'Công thực', 'Vắng', 'Phép', 'Nghỉ tuần', 'Chưa đủ 3 việc', 'Điểm', 'Thưởng'].map((h) => <th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead>
-              <tbody>{rep.rows.map((x) => <tr key={x.code} className={`border-t border-[#EFE9D6] ${x.prize ? 'bg-[#FFF8E1]' : ''}`}><td className="py-2 pr-3 font-black">{x.prize ? ['🥇', '🥈', '🥉'][rep.rows.filter((y) => y.prize && y.rank < x.rank).length] : x.rank}</td><td className="pr-3 font-bold">{x.code}</td><td className="pr-3 font-extrabold text-g-d">{x.name}</td><td className="pr-3">{x.team}</td><td className="pr-3">{x.congChuan}</td><td className="pr-3 font-black">{x.congThuc}</td><td className={`pr-3 font-black ${x.vang ? 'text-[#B3261E]' : ''}`}>{x.vang}</td><td className="pr-3">{x.phep}</td><td className="pr-3">{x.nghiTuan}</td><td className="pr-3">{x.chuaDu3Viec}</td><td className="pr-3 font-bold">{x.score}</td><td className="pr-3 font-black text-[#9A6B00]">{vnd(x.prize)}</td></tr>)}
+            <table className="w-full text-sm min-w-[1000px]"><thead><tr className="text-left text-gray-500 font-extrabold">{['Hạng', 'Mã', 'Họ tên', 'Nhóm', 'Ca', 'Công chuẩn', 'Công thực', 'Vắng', 'Ngoài giờ', 'Phép', 'Nghỉ tuần', 'Chưa đủ 3 việc', 'Điểm', 'Thưởng'].map((h) => <th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead>
+              <tbody>{rep.rows.map((x) => <tr key={x.code} className={`border-t border-[#EFE9D6] ${x.prize ? 'bg-[#FFF8E1]' : ''}`}><td className="py-2 pr-3 font-black">{x.prize ? ['🥇', '🥈', '🥉'][rep.rows.filter((y) => y.prize && y.rank < x.rank).length] : x.rank}</td><td className="pr-3 font-bold">{x.code}</td><td className="pr-3 font-extrabold text-g-d">{x.name}</td><td className="pr-3">{x.team}</td><td className="pr-3 whitespace-nowrap">{CA_LABEL[x.ca] || 'Cả 2 ca'}</td><td className="pr-3">{x.congChuan}</td><td className="pr-3 font-black">{x.congThuc}</td><td className={`pr-3 font-black ${x.vang ? 'text-[#B3261E]' : ''}`}>{x.vang}</td><td className={`pr-3 font-black ${x.ngoaiGio ? 'bg-[#FF0000] text-white text-center rounded' : ''}`}>{x.ngoaiGio}</td><td className="pr-3">{x.phep}</td><td className="pr-3">{x.nghiTuan}</td><td className="pr-3">{x.chuaDu3Viec}</td><td className="pr-3 font-bold">{x.score}</td><td className="pr-3 font-black text-[#9A6B00]">{vnd(x.prize)}</td></tr>)}
                 {!rep.rows.length && <tr><td colSpan={12} className="py-4 text-gray-500 font-semibold">Chưa có nhân viên nào.</td></tr>}</tbody></table>
           </div>
           <div className="card overflow-x-auto"><h3 className="font-black text-g-d text-xl mb-2">Chấm công theo ngày</h3>
             <table className="text-xs border-separate" style={{ borderSpacing: 2 }}><thead><tr><th className="text-left pr-3">Nhân viên</th>{Array.from({ length: rep.daysInMonth }, (_, i) => <th key={i} className="w-7 text-center text-gray-500">{i + 1}<br />{DOW[new Date(Y, M - 1, i + 1).getDay()]}</th>)}<th className="pl-2">Công</th></tr></thead>
-              <tbody>{rep.rows.map((x) => <tr key={x.code}><td className="pr-3 font-bold whitespace-nowrap">{x.name}</td>{x.days.map((d) => <td key={d.d} title={d.at ? 'Điểm danh lúc ' + hhmm(d.at) : ''} className="w-7 h-7 text-center rounded font-black" style={{ background: COLOR[d.st] }}>{SYM[d.st]}</td>)}<td className="pl-2 font-black">{x.congThuc}</td></tr>)}</tbody></table>
-            <p className="text-xs text-gray-500 font-semibold mt-2">X có công (vàng: chưa đủ 3 việc) · V vắng · P nghỉ phép · N nghỉ tuần · - chưa vào làm · ? hôm nay chưa điểm danh</p>
+              <tbody>{rep.rows.map((x) => <tr key={x.code}><td className="pr-3 font-bold whitespace-nowrap">{x.name}</td>{x.days.map((d) => <td key={d.d} title={d.at ? 'Điểm danh lúc ' + hhmm(d.at) : ''} className="w-7 h-7 text-center rounded font-black" style={{ background: COLOR[d.st], color: d.st === 'out' ? '#fff' : undefined }}>{(d.st === 'ok' || d.st === 'in') && d.ca ? (d.ca === 'sang' ? 'S' : 'C') : SYM[d.st]}</td>)}<td className="pl-2 font-black">{x.congThuc}</td></tr>)}</tbody></table>
+            <p className="text-xs text-gray-500 font-semibold mt-2">S ca sáng · C ca chiều (vàng: chưa đủ 3 việc) · ! ĐỎ điểm danh ngoài giờ, không tính công · V vắng · P nghỉ phép · N nghỉ tuần · - chưa vào làm · ? hôm nay chưa điểm danh</p>
           </div>
           <div className="card space-y-2"><h3 className="font-black text-g-d text-xl">Gợi ý để quản lý</h3>
             <ul className="list-disc pl-5 font-semibold space-y-1 text-[15px]">
+              {kpi.late.length > 0 && <li className="text-[#B3261E]">Điểm danh NGOÀI GIỜ (không tính công): <b>{kpi.late.map((x) => `${x.name} (${x.ngoaiGio} ngày)`).join(', ')}</b>. Trong file Excel các ngày này tô đỏ ở trang "Cần lưu ý".</li>}
               {kpi.absent.length ? <li>Vắng từ 2 ngày: <b>{kpi.absent.map((x) => `${x.name} (${x.vang})`).join(', ')}</b>. Nên hỏi thăm lý do và bổ sung đơn nghỉ phép nếu có.</li> : <li>Không ai vắng từ 2 ngày trở lên.</li>}
               {kpi.incomplete.length > 0 && <li>Có điểm danh nhưng chưa đủ 3 việc (mất điều kiện xếp hạng thưởng): <b>{kpi.incomplete.map((x) => x.name).join(', ')}</b>.</li>}
               {rep.rows.filter((x) => x.prize).length > 0 && <li>Đang dẫn đầu và nhận thưởng: <b>{rep.rows.filter((x) => x.prize).map((x) => `${x.name} (${vnd(x.prize)})`).join(', ')}</b>.</li>}

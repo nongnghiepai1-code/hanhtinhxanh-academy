@@ -2,42 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store';
 
-type Day = { d: number; st: string; at?: string };
-type Row = { code: string; name: string; team: string; shift: number; off: number[]; from: string; days: Day[]; congChuan: number; congThuc: number; vang: number; chuaDu3Viec: number; phep: number; nghiTuan: number; okDays: number; score: number; eligible: boolean; rank: number; prize: number };
-type Report = { month: string; daysInMonth: number; provisional: boolean; generatedAt: string; prizes: number[]; rows: Row[]; totalPrize: number };
-
-const vnd = (n: number) => (n ? n.toLocaleString('vi-VN') + 'đ' : '');
-const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const SYM: Record<string, string> = { ok: 'X', in: 'X', miss: 'V', leave: 'P', off: 'N', pre: '-', todo: '?', '': '' };
-const COLOR: Record<string, string> = { ok: '#DDEFD3', in: '#FFF0CC', miss: '#F6E4DF', leave: '#E1F2FA', off: '#EEEEEE', pre: '#FAFAFA', todo: '#FFFFFF', '': '#FFFFFF' };
-const hhmm = (iso?: string) => { if (!iso) return ''; const d = new Date(new Date(iso).getTime() + 7 * 3600e3); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
-const curMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);
-
-async function exportXlsx(r: Report) {
-  const XLSX = await import('xlsx'); const [Y, M] = r.month.split('-').map(Number); const wb = XLSX.utils.book_new();
-  const title = `BẢNG CHẤM CÔNG THÁNG ${String(M).padStart(2, '0')}/${Y} - CÔNG TY TNHH PHÁT TRIỂN HÀNH TINH XANH`;
-  const note = r.provisional ? 'Số liệu TẠM TÍNH (tháng chưa kết thúc). Xuất lại sau ngày cuối tháng để có số chính thức.' : 'Số liệu chính thức cuối tháng.';
-  const head = ['STT', 'Mã NV', 'Họ tên', 'Nhóm', 'Công chuẩn', 'Công thực tế', 'Vắng', 'Nghỉ phép', 'Nghỉ tuần', 'Chưa đủ 3 việc', 'Điểm', 'Thứ hạng', 'Đủ điều kiện thưởng', 'Thưởng (đ)', 'Ghi chú'];
-  const sum: (string | number)[][] = [[title], [note], [`Xuất lúc: ${new Date(r.generatedAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })}`], [], head];
-  r.rows.forEach((x, i) => sum.push([i + 1, x.code, x.name, x.team, x.congChuan, x.congThuc, x.vang, x.phep, x.nghiTuan, x.chuaDu3Viec, x.score, x.rank, x.eligible ? 'Có' : 'Không', x.prize, '']));
-  sum.push([], ['', '', 'TỔNG', '', r.rows.reduce((t, x) => t + x.congChuan, 0), r.rows.reduce((t, x) => t + x.congThuc, 0), r.rows.reduce((t, x) => t + x.vang, 0), r.rows.reduce((t, x) => t + x.phep, 0), r.rows.reduce((t, x) => t + x.nghiTuan, 0), '', '', '', '', r.totalPrize, '']);
-  const s1 = XLSX.utils.aoa_to_sheet(sum); s1['!cols'] = [6, 10, 24, 18, 11, 12, 8, 10, 10, 14, 8, 10, 18, 14, 24].map((w) => ({ wch: w })); XLSX.utils.book_append_sheet(wb, s1, 'Tổng hợp');
-
-  const dayHead = Array.from({ length: r.daysInMonth }, (_, i) => `${i + 1}\n${DOW[new Date(Y, M - 1, i + 1).getDay()]}`);
-  const det: (string | number)[][] = [[title], ['Ký hiệu: X = có công (điểm danh) · V = vắng · P = nghỉ phép · N = nghỉ tuần · - = chưa vào làm · ? = hôm nay chưa điểm danh'], [], ['STT', 'Mã NV', 'Họ tên', ...dayHead, 'Công thực tế']];
-  r.rows.forEach((x, i) => det.push([i + 1, x.code, x.name, ...x.days.map((d) => SYM[d.st] ?? ''), x.congThuc]));
-  const s2 = XLSX.utils.aoa_to_sheet(det); s2['!cols'] = [{ wch: 6 }, { wch: 10 }, { wch: 24 }, ...Array.from({ length: r.daysInMonth }, () => ({ wch: 4 })), { wch: 12 }]; XLSX.utils.book_append_sheet(wb, s2, 'Chấm công theo ngày');
-
-  const tm: (string | number)[][] = [[title], ['Giờ điểm danh theo giờ Việt Nam (do máy chủ ghi nhận từ ngày bắt đầu lưu giờ; ngày cũ để trống)'], [], ['STT', 'Mã NV', 'Họ tên', ...Array.from({ length: r.daysInMonth }, (_, i) => String(i + 1))]];
-  r.rows.forEach((x, i) => tm.push([i + 1, x.code, x.name, ...x.days.map((d) => hhmm(d.at))]));
-  const s3 = XLSX.utils.aoa_to_sheet(tm); s3['!cols'] = [{ wch: 6 }, { wch: 10 }, { wch: 24 }, ...Array.from({ length: r.daysInMonth }, () => ({ wch: 6 }))]; XLSX.utils.book_append_sheet(wb, s3, 'Giờ điểm danh');
-
-  const rk: (string | number)[][] = [[title.replace('BẢNG CHẤM CÔNG', 'XẾP HẠNG & THƯỞNG')], [note], [], ['Thứ hạng', 'Mã NV', 'Họ tên', 'Nhóm', 'Điểm', 'Ngày đủ 3 việc', 'Đủ điều kiện', 'Thưởng (đ)']];
-  r.rows.forEach((x) => rk.push([x.rank, x.code, x.name, x.team, x.score, x.okDays, x.eligible ? 'Có' : 'Không (có ngày chưa đủ 3 việc)', x.prize]));
-  rk.push([], ['', '', 'Tổng thưởng', '', '', '', '', r.totalPrize], [], ['Quy tắc: thưởng cuối tháng 500.000đ / 300.000đ / 200.000đ cho 3 người điểm cao nhất, chỉ tính người không có ngày nào chưa đủ 3 việc (điểm danh, quiz, học).']);
-  const s4 = XLSX.utils.aoa_to_sheet(rk); s4['!cols'] = [10, 10, 24, 18, 8, 15, 30, 14].map((w) => ({ wch: w })); XLSX.utils.book_append_sheet(wb, s4, 'Xếp hạng & thưởng');
-  XLSX.writeFile(wb, `Cham-cong-${r.month}.xlsx`);
-}
+import { exportXlsx, vnd, hhmm, curMonth, DOW, SYM, COLOR, type Report } from '../attendance';
 
 export default function Director() {
   const s = useStore(); const [month, setMonth] = useState(curMonth()); const [rep, setRep] = useState<Report | null>(null); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false);

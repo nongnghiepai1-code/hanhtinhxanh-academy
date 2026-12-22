@@ -5,6 +5,7 @@ import { Ic } from '../icons';
 import { useStore } from '../store';
 import { Hero, MyHero, isAvatar } from '../hero';
 import { Arena, Climb } from './RankArena';
+import { downloadAttendance } from '../attendance';
 const Face = ({ a, p, m }: { a?: number[]; p?: string; m?: string }) => <span className="inline-block rounded-full overflow-hidden border-2 border-g-l/60 shrink-0 bg-[#E8F3DE]">{isAvatar(a) ? <Hero cfg={a} photo={p} meta={m} face size={36} /> : <span className="block w-9 h-9" />}</span>;
 
 type Row = { name: string; team: string; score: number; okDays: number; missed: number; eligible: boolean; me: boolean; avatar?: number[]; photo?: string; meta?: string };
@@ -34,6 +35,10 @@ export function useSync() {
   useEffect(() => { if (token) api('/api/me', token).then((r) => (r.ok ? r.json() : null)).then((d) => d && setSrv(d)).catch(() => {}); }, [token]);
 }
 
+function ExportAttendance({ token }: { token: string }) {
+  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  return <div className="space-y-1"><button className="btn-a w-full" disabled={busy} onClick={async () => { setBusy(true); setMsg(''); setMsg(await downloadAttendance(token).catch(() => 'Không kết nối được máy chủ.')); setBusy(false); }}>{busy ? 'Đang tạo file…' : '⬇️ Tải bảng điểm danh chấm công (Excel)'}</button>{msg && <p className="text-coral text-sm font-bold">{msg}</p>}<p className="text-xs text-gray-500 font-semibold">Tháng này, có ngày giờ điểm danh từng người. Chọn tháng khác ở mục "Bảng chấm công" trong Hồ sơ.</p></div>;
+}
 export default function Rank() {
   const s = useStore(); const srv = s.srv; const [rows, setRows] = useState<Row[] | null>(null); const [err, setErr] = useState(false);
   useEffect(() => { if (!s.token) return; const id = setTimeout(() => api('/api/leaderboard', s.token).then((r) => r.json()).then((d) => setRows(d.rows)).catch(() => setErr(true)), 800); return () => clearTimeout(id); }, [s.token, srv?.score, srv?.day?.xp]);
@@ -72,6 +77,7 @@ export default function Rank() {
       </div>
       <div className="card space-y-2">
         <b className="text-xl text-g-d">Bảng xếp hạng nhân viên</b>
+        {(s.director || srv?.emp?.director) && <ExportAttendance token={s.token} />}
         {err && <p className="text-coral text-sm font-bold">Không tải được bảng xếp hạng.</p>}
         {!rows && !err && <p className="text-gray-500 font-semibold">Đang tải…</p>}
         {rows && eligible.length === 0 && <p className="text-gray-500 font-semibold">Chưa có ai đủ điều kiện.</p>}

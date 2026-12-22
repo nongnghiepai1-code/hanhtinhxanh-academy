@@ -1,12 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Shell, Done } from '../ui';
 import { PRODUCTS } from '../data';
-import { dayShuffle, shuffle } from '../game';
+import { shuffle, pickFresh } from '../game';
 import { useStore } from '../store';
 
 export default function Memory() {
   const s = useStore(); const [round, setRound] = useState(0);
-  const cards = useMemo(() => { const ps = (round === 0 ? dayShuffle(PRODUCTS, 'mem') : shuffle(PRODUCTS)).slice(0, 6); return shuffle(ps.flatMap((p) => [{ id: p.code + 'a', k: p.code, t: p.name, kind: 'n' }, { id: p.code + 'b', k: p.code, t: p.group, kind: 'g' }])); }, [round]);
+  const cards = useMemo(() => { const ps = pickFresh(PRODUCTS.map((p) => ({ ...p, id: 'pm:' + p.code })), 6, useStore.getState().seenQ); return shuffle(ps.flatMap((p) => [{ id: p.code + 'a', k: p.code, t: p.name, kind: 'n' }, { id: p.code + 'b', k: p.code, t: p.group, kind: 'g' }])); }, [round]);
   const [open, setOpen] = useState<string[]>([]); const [got, setGot] = useState<string[]>([]); const [moves, setMoves] = useState(0); const [lock, setLock] = useState(false); const [fin, setFin] = useState(false);
   const flip = (id: string) => {
     if (lock || open.includes(id) || got.includes(cards.find((c) => c.id === id)!.k)) return;

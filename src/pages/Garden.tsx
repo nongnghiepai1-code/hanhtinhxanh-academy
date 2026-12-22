@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore, plotsUnlocked } from '../store';
-import { levelOf, stageOf, shuffle } from '../game';
+import { levelOf, stageOf, shuffle, pickFresh } from '../game';
 import { Shell, PlantArt, Plant, Progress } from '../ui';
 import { Ic } from '../icons';
 import { CROPS, Crop, STAGES, STAGE_AT, ITEMS, QUESTIONS } from '../data';
@@ -38,7 +38,7 @@ export default function Garden() {
           </div>
           {st < 5 ? <><div className="flex justify-between font-black text-xl"><span className="text-g-d">Tiến độ phát triển</span><span className="text-g">{p.gp - STAGE_AT[st] < 0 ? 0 : p.gp}/{STAGE_AT[st + 1]}</span></div><Progress v={p.gp - STAGE_AT[st]} max={STAGE_AT[st + 1] - STAGE_AT[st]} /></> : <p className="font-black text-g text-lg">Đã thu hoạch {p.harvests} lần</p>}
           <div className="rounded-2xl px-4 py-4 flex items-center gap-3 font-extrabold" style={{ background: '#E1F2FA', color: '#1E7FA8' }}><Ic n="drop" s={24} />{msg}</div>
-          {p.thirst ? <button className="btn-a w-full" onClick={() => setRescue({ qs: shuffle(QUESTIONS).slice(0, 3), k: 0, ok: 0 })}>Cứu cây bằng 3 câu ôn</button> : st >= 5 ? <button className="btn-p w-full" onClick={() => s.harvest(i)}>Thu hoạch</button> : (
+          {p.thirst ? <button className="btn-a w-full" onClick={() => { const rq3 = pickFresh(QUESTIONS, 3, s.seenQ); s.markSeen(rq3.map((x) => x.id)); setRescue({ qs: rq3, k: 0, ok: 0 }); }}>Cứu cây bằng 3 câu ôn</button> : st >= 5 ? <button className="btn-p w-full" onClick={() => s.harvest(i)}>Thu hoạch</button> : (
             <div className="grid grid-cols-3 gap-3 text-center">
               {([['water', 'drop', 'Tưới', s.water, '#E1F2FA', '#1E7FA8', '#1E7FA8'], ['fert', 'flask', 'Bón', s.fert, '#F4E7E2', '#2E7D32', '#7a4a3a'], ['sun', 'sun', 'Phơi nắng', s.sun, '#FFF1CC', '#2E7D32', '#9A6B00']] as const).map(([k, ic, lb, n, bg, col, bc]) => (
                 <button key={k} onClick={() => s.care(i, k)} className="font-black text-lg text-g-d"><span className="relative mx-auto w-24 h-24 rounded-[28px] flex items-center justify-center mb-1" style={{ background: bg, color: col }}><Ic n={ic} s={42} /><span className="absolute -top-1 -right-1 min-w-7 h-7 px-1 rounded-full bg-white border border-[#E7E3CF] text-sm flex items-center justify-center" style={{ color: bc }}>{n}</span></span>{lb}</button>

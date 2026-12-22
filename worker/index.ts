@@ -1,3 +1,4 @@
+import { dedupe, type Q } from './dedupe';
 // Worker: tài khoản nhân viên, đăng nhập, ngày học theo ca, bảng xếp hạng. Dữ liệu trong KV.
 interface Env { LB: KVNamespace; ASSETS: Fetcher; ADMIN_KEY: string }
 type Day = { in: boolean; quiz: boolean; learn: boolean; xp: number };
@@ -5,6 +6,8 @@ type Emp = { code: string; name: string; team: string; shift: number; off: numbe
 type Rec = { days: Record<string, Day> };
 const DAY_XP_CAP = 400;
 const CONTEST_START = '2026-12-20'; // ngày bắt đầu giải
+const BANK_KEY = 'bank:daily'; const BANK_MAX = 6000;
+const loadBank = async (env: Env) => ((await env.LB.get(BANK_KEY, 'json')) as Q[] | null) || [];
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const clean = (s: unknown, n: number) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, n);
 const normCode = (s: unknown) => clean(s, 30).toLowerCase().replace(/\s+/g, '');
@@ -62,6 +65,14 @@ export default {
         if (String(b.next || '').length < 6) return json({ error: 'Mật khẩu mới tối thiểu 6 ký tự.' }, 400);
         e.salt = hex(rand(16).buffer as ArrayBuffer); e.hash = await hashPw(String(b.next), e.salt); await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); return json({ ok: true });
       }
+      // ---- đổi tên nhân vật ----
+      if (p === '/api/name' && req.method === 'POST') {
+        const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
+        const b = (await req.json()) as { name?: string };
+        const n = String(b.name || '').replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+        if (n.length < 2) return json({ error: 'Tên cần từ 2 ký tự trở lên.' }, 400);
+        e.name = n; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); return json({ ok: true, name: n });
+      }
       // ---- đồng bộ điểm ----
       if (p === '/api/sync' && req.method === 'POST') {
         const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
@@ -86,6 +97,7 @@ export default {
         return json({ rows });
       }
       // ---- nội dung học cập nhật hằng ngày (công khai, chỉ đọc) ----
+      if (p === '/api/bank' && req.method === 'GET') { return new Response(JSON.stringify({ questions: await loadBank(env) }), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } }); }
       if (p === '/api/content' && req.method === 'GET') {
         const c = await env.LB.get('content:daily'); return new Response(c || '{}', { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=300' } });
       }
@@ -100,10 +112,20 @@ export default {
           const doctors = (Array.isArray(c.doctors) ? c.doctors : []).slice(0, 4).filter((d: any) => d && d.title && Array.isArray(d.rounds) && d.rounds.length >= 2).map((d: any, i: number) => ({ id: `ld-${c.date}-${i + 1}`, title: t(d.title, 100), crop: ['coffee', 'durian', 'pepper', 'all'].includes(d.crop) ? d.crop : 'coffee', emoji: t(d.emoji, 4) || '🌿', intro: t(d.intro, 300), rounds: d.rounds.slice(0, 4).filter((r: any) => r && Array.isArray(r.opts) && r.opts.length >= 2).map((r: any) => ({ q: t(r.q, 240), opts: r.opts.slice(0, 4).map((o: any) => ({ t: t(o.t, 260), pts: Math.max(-5, Math.min(10, Number(o.pts) || 0)), fb: t(o.fb, 260) })) })) })).filter((d: any) => d.rounds.length >= 2);
           const taboo = (Array.isArray(c.taboo) ? c.taboo : []).slice(0, 4).filter((x: any) => x && x.title && Array.isArray(x.lines) && x.lines.length >= 4).map((x: any, i: number) => ({ id: `lt-${c.date}-${i + 1}`, title: t(x.title, 100), lines: x.lines.slice(0, 9).map((l: any) => ({ t: t(l.t, 260), bad: !!l.bad, why: t(l.why, 260) })) })).filter((x: any) => x.lines.some((l: any) => l.bad) && x.lines.some((l: any) => !l.bad));
           const npcs = (Array.isArray(c.npcs) ? c.npcs : []).slice(0, 3).filter((n: any) => n && n.name && n.opening).map((n: any, i: number) => ({ id: `lnp-${c.date}-${i + 1}`, name: t(n.name, 40), emoji: t(n.emoji, 4) || '🧑‍🌾', desc: t(n.desc, 240), level: ['Dễ', 'Vừa', 'Khó'].includes(n.level) ? n.level : 'Vừa', opening: t(n.opening, 400) }));
-          if (!qs.length && !news.length) return json({ error: 'không có nội dung hợp lệ' }, 400);
+          const prev = (await loadBank(env)).filter((q) => !q.id.startsWith(`L-${c.date}-`));
+          const { kept, dropped } = dedupe(qs as Q[], prev);
+          qs.length = 0; qs.push(...(kept as any[]));
+          const merged = [...prev, ...kept].slice(-BANK_MAX); await env.LB.put(BANK_KEY, JSON.stringify(merged));
+          if (!qs.length && !news.length) return json({ error: 'không có nội dung hợp lệ', duplicates: dropped.length, dropped }, 400);
           const season = c.season && typeof c.season === 'object' ? { stage: t(c.season.stage, 120), focus: t(c.season.focus, 400), combo: t(c.season.combo, 120), weather: t(c.season.weather, 300) } : null;
           const out = { date: c.date, updatedAt: new Date().toISOString(), headline: t(c.headline, 200), season, tips: (Array.isArray(c.tips) ? c.tips : []).slice(0, 5).map((x: unknown) => t(x, 240)), questions: qs, news, doctors, taboo, npcs };
-          await env.LB.put('content:daily', JSON.stringify(out)); return json({ ok: true, questions: qs.length, news: news.length });
+          await env.LB.put('content:daily', JSON.stringify(out)); return json({ ok: true, questions: qs.length, news: news.length, duplicates: dropped.length, dropped, bankTotal: merged.length });
+        }
+        if (p === '/api/admin/archive' && req.method === 'POST') {
+          const cur = (await env.LB.get('content:daily', 'json')) as any; const qs: Q[] = Array.isArray(cur?.questions) ? cur.questions : [];
+          const prev = await loadBank(env); const have = new Set(prev.map((q) => q.id)); const add = qs.filter((q) => !have.has(q.id));
+          const { kept } = dedupe(add, prev); const merged = [...prev, ...kept].slice(-BANK_MAX); await env.LB.put(BANK_KEY, JSON.stringify(merged));
+          return json({ ok: true, added: kept.length, bankTotal: merged.length });
         }
         if (p === '/api/admin/employees' && req.method === 'GET') {
           const list = await env.LB.list({ prefix: 'emp:' });

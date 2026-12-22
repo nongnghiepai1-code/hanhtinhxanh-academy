@@ -1,0 +1,17 @@
+import type { Row } from './util';
+export const EXTRA: Row[] = [
+  ['stage', 'coffee', 2, 'Cà phê vối thường có thể chọn mật độ trồng phổ biến khoảng bao nhiêu cây mỗi hécta?', 'Khoảng 1.000 đến 1.100 cây', 'Khoảng 100 cây', 'Khoảng 10.000 cây', 'Khoảng 50 cây', 'Mật độ phổ biến 3 × 3 m tương đương khoảng 1.100 cây/ha.'],
+  ['stage', 'durian', 2, 'Thân sầu riêng bị xì mủ nên ưu tiên xử lý bước nào trước?', 'Tìm nguyên nhân, cải thiện thoát nước và bộ rễ', 'Chặt bỏ cây ngay', 'Bón thật nhiều đạm', 'Tưới thêm nước', 'Xì mủ thường gắn với úng và nấm, cần xem rễ và thoát nước trước.'],
+  ['stage', 'pepper', 2, 'Vì sao nên tạo tán và buộc dây tiêu đúng kỹ thuật?', 'Giúp dây bám trụ vững, thông thoáng, ít bệnh', 'Để dây rụng lá', 'Để giảm quang hợp', 'Chỉ để đẹp', 'Dây bám tốt và thoáng tán giúp cây khỏe.'],
+  ['product', 'all', 2, 'Vì sao Humic Acid thường được bón lót hoặc đầu vụ?', 'Hỗ trợ cải thiện đất và bộ rễ ngay từ đầu', 'Để làm trái ngọt', 'Để diệt cỏ', 'Để kích hoa nhanh', 'Humic hỗ trợ nền đất và rễ nên hợp bón lót.'],
+  ['product', 'all', 3, 'Phân bón lá khác phân bón gốc ở điểm nào?', 'Cây hấp thu qua lá, thường dùng bổ sung nhanh vi lượng', 'Chỉ dùng cho rễ', 'Không có chất dinh dưỡng', 'Luôn gây cháy lá', 'Phân bón lá bổ sung dinh dưỡng qua lá, không thay thế bón gốc.'],
+  ['sales', 'all', 2, 'Vì sao nên hỏi diện tích vườn trước khi gợi ý số lượng mua?', 'Để tính lượng vừa đủ, không bán thừa', 'Để tăng giá', 'Để khoe với khách', 'Không cần hỏi', 'Tư vấn lượng vừa đủ giúp khách tin tưởng.'],
+  ['sales', 'all', 3, 'Khi khách phản hồi đã dùng nhưng chưa thấy kết quả sau 2 ngày, nhân viên nên?', 'Giải thích cây cần thời gian, hỏi cách dùng và theo dõi tiếp', 'Hứa kết quả ngay ngày mai', 'Bảo khách dùng gấp đôi', 'Từ chối nói chuyện', 'Dinh dưỡng cần thời gian, không hứa kết quả tức thì.'],
+  ['taboo', 'all', 3, 'Khi thêm biểu tượng, hình ảnh vào bài đăng, nên tránh?', 'Hình ảnh sai sự thật hoặc phóng đại hiệu quả', 'Hình vườn thật', 'Hình sản phẩm đúng bao bì', 'Hình bà con đồng ý cho đăng', 'Hình ảnh cũng phải trung thực.'],
+  ['taboo', 'all', 2, 'Trả lời nào đúng khi khách hỏi "bón xong bao lâu thì thấy hiệu quả?"', 'Tùy loại cây, giai đoạn và thời tiết; em hướng dẫn theo dõi vườn', 'Đúng 3 ngày chắc chắn', 'Ngay hôm sau', 'Không bao giờ', 'Không hứa mốc thời gian chắc chắn.'],
+  ['season', 'all', 2, 'Vì sao nên bón phân vào lúc đất có độ ẩm đủ trong mùa khô?', 'Phân tan và rễ hút được, hạn chế cháy rễ', 'Để phân bay hơi', 'Để đất khô thêm', 'Không có lý do', 'Bón khi đất khô hạn dễ hao và có thể hại rễ.'],
+  ['season', 'all', 3, 'Vì sao vườn sầu riêng ở vùng thấp hay gặp rủi ro hơn vào mùa mưa?', 'Nước đọng lâu, rễ dễ úng và nấm phát triển', 'Vì nắng quá gắt', 'Vì đất quá khô', 'Vì thiếu côn trùng', 'Vùng trũng thoát nước kém.'],
+  ['pricing', 'all', 3, 'Nếu một đơn là 12.000.000đ giao nội tỉnh, ưu đãi vận chuyển và chiết khấu theo bảng là?', 'Miễn phí ship và chiết khấu 2%', 'Không ship, không chiết khấu', 'Ship 100.000đ, chiết khấu 4%', 'Chiết khấu 7%', 'Đơn ≥ 10 triệu miễn ship nội tỉnh; mốc 5–15 triệu chiết khấu 2%.'],
+  ['pricing', 'all', 3, 'Combo "Kiến Thiết, Nuôi Cây Tơ" (585.000đ) hơn combo "Mùa Mưa" (185.000đ) bao nhiêu?', '400.000đ', '300.000đ', '500.000đ', '350.000đ', '585.000 − 185.000 = 400.000đ.'],
+  ['company', 'all', 2, 'Trước khi nhắc đến một con số của công ty trong content, nhân viên cần?', 'Đối chiếu số liệu đã công bố, giữ đúng con số', 'Tự làm tròn lên', 'Hỏi bạn bè', 'Lấy số của hãng khác', 'Giữ đúng số liệu công bố.'],
+];

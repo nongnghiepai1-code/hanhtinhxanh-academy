@@ -43,3 +43,13 @@ export const streakMult = (streak: number) => (streak >= 14 ? 1.5 : streak >= 7 
 // Ngẫu nhiên theo ngày: mỗi ngày một bộ khác nhau nhưng cả ngày thì ổn định.
 export function dayRand(salt = '') { let h = 2166136261; const k = today() + salt; for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return () => { h += 0x6D2B79F5; let t = Math.imul(h ^ (h >>> 15), 1 | h); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const dayShuffle = <T,>(a: T[], salt = '') => { const r = [...a]; const rnd = dayRand(salt); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
+
+// Chọn n câu, ưu tiên câu người chơi CHƯA từng gặp; hết câu mới thì lấy câu gặp lâu nhất (xoay vòng).
+// `score`: điểm thấp = ưu tiên hơn. `seen`: id -> số thứ tự lần gặp (nhỏ = cũ).
+export function pickFresh<T extends { id: string }>(pool: T[], n: number, seen: Record<string, number>, score: (q: T) => number = () => Math.random()): T[] {
+  const fresh = pool.filter((q) => !seen[q.id]).sort((a, b) => score(a) - score(b));
+  const old = pool.filter((q) => seen[q.id]).sort((a, b) => seen[a.id] - seen[b.id]);
+  const ordered = [...fresh, ...old];
+  const top = ordered.slice(0, Math.min(ordered.length, fresh.length >= n ? Math.min(fresh.length, n + 3) : n));
+  return shuffle(top).slice(0, n);
+}

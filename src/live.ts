@@ -11,7 +11,10 @@ export async function loadLive() {
     const c: any = await r.json(); if (!c || !c.date) return;
     for (let i = QUESTIONS.length - 1; i >= 0; i--) if (QUESTIONS[i].id.startsWith('L-')) QUESTIONS.splice(i, 1);
     for (let i = NEWS.length - 1; i >= 0; i--) if (NEWS[i].id.startsWith('ln-')) NEWS.splice(i, 1);
-    QUESTIONS.unshift(...((c.questions || []) as Question[]));
+    // kho lưu trữ: mọi câu hằng ngày từ trước đến nay (không bị xóa), cộng câu của hôm nay
+    let archive: Question[] = []; try { const b = await fetch('/api/bank'); if (b.ok) archive = ((await b.json()).questions || []) as Question[]; } catch { /* dùng câu hôm nay */ }
+    const seenIds = new Set<string>(); const daily = [...((c.questions || []) as Question[]), ...archive].filter((q) => (seenIds.has(q.id) ? false : (seenIds.add(q.id), true)));
+    QUESTIONS.unshift(...daily.map((q) => ({ ...q, status: 'published' }) as Question));
     if (c.news?.length) { for (let i = NEWS.length - 1; i >= 0; i--) if (String(NEWS[i].src).includes('minh hoạ')) NEWS.splice(i, 1); NEWS.unshift(...c.news); }
     const swap = (arr: any[], pre: string, add: any[]) => { for (let i = arr.length - 1; i >= 0; i--) if (String(arr[i].id).startsWith(pre)) arr.splice(i, 1); arr.unshift(...(add || [])); };
     swap(DOCTORS as any[], 'ld-', c.doctors); swap(TABOO_SETS as any[], 'lt-', c.taboo); swap(NPCS as any[], 'lnp-', c.npcs);

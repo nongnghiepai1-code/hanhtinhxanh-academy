@@ -1,12 +1,13 @@
 import { useMemo, useState, useEffect } from 'react';
 import { Shell, Done } from '../ui';
 import { QUESTIONS } from '../data';
-import { dayShuffle, shuffle } from '../game';
+import { shuffle, pickFresh } from '../game';
 import { useStore } from '../store';
 
 export default function TrueFalse() {
   const s = useStore(); const [round, setRound] = useState(0);
-  const items = useMemo(() => { const qs = (round === 0 ? dayShuffle(QUESTIONS.filter((q) => q.status !== 'draft'), 'tf') : shuffle(QUESTIONS)).slice(0, 10); return qs.map((q, i) => { const truth = i % 2 === 0 || Math.random() < 0.3; const wrong = shuffle(q.options.map((o, k) => ({ o, k })).filter((x) => x.k !== q.a))[0]; const opt = truth ? q.options[q.a] : wrong.o; return { s: q.stem, o: opt, truth, exp: q.exp }; }); }, [round]);
+  const items = useMemo(() => { const qs = pickFresh(QUESTIONS.filter((q) => q.status !== 'draft'), 10, useStore.getState().seenQ); return qs.map((q, i) => { const truth = i % 2 === 0 || Math.random() < 0.3; const wrong = shuffle(q.options.map((o, k) => ({ o, k })).filter((x) => x.k !== q.a))[0]; const opt = truth ? q.options[q.a] : wrong.o; return { id: q.id, s: q.stem, o: opt, truth, exp: q.exp }; }); }, [round]);
+  useEffect(() => { s.markSeen(items.map((x) => x.id)); }, [items]);
   const [k, setK] = useState(0); const [ok, setOk] = useState(0); const [t, setT] = useState(8); const [fb, setFb] = useState<null | boolean>(null); const [fin, setFin] = useState(false); const [combo, setCombo] = useState(0);
   useEffect(() => { if (fb !== null || fin) return; if (t <= 0) { ans(null); return; } const id = setTimeout(() => setT(t - 1), 1000); return () => clearTimeout(id); }, [t, fb, fin]);
   const ans = (v: boolean | null) => {

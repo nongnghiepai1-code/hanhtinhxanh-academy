@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Shell, Done } from '../ui';
 import { PRODUCTS } from '../data';
-import { shuffle, dayShuffle } from '../game';
+import { shuffle, pickFresh } from '../game';
 import { useStore } from '../store';
 
 export default function Match() {
   const s = useStore(); const [round, setRound] = useState(0);
-  const pairs = useMemo(() => (round === 0 ? dayShuffle(PRODUCTS, 'match') : shuffle(PRODUCTS)).slice(0, 5), [round]);
+  const pairs = useMemo(() => pickFresh(PRODUCTS.map((p) => ({ ...p, id: 'pm:' + p.code })), 5, useStore.getState().seenQ), [round]);
+  useEffect(() => { useStore.getState().markSeen(pairs.map((p) => p.id)); }, [pairs]);
   const rights = useMemo(() => shuffle(pairs.map((p) => p.code)), [pairs]);
   const [sel, setSel] = useState<string | null>(null); const [matched, setMatched] = useState<string[]>([]); const [bad, setBad] = useState(0); const [fin, setFin] = useState(false); const [wrongKey, setWrongKey] = useState('');
   const tryR = (code: string) => {

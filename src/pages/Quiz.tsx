@@ -2,18 +2,17 @@ import { useMemo, useState, useEffect, useRef } from 'react';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useStore, allQuestions } from '../store';
 import { QUESTIONS, Question, TOPICS, CROPS } from '../data';
-import { shuffle } from '../game';
+import { shuffle, pickFresh } from '../game';
 import { Shell, Segs, Mascot, Plant } from '../ui';
 import { MyHero, Celebrate } from '../hero';
 import { Ic } from '../icons';
 
-function pick(all: Question[], mastery: Record<string, number>, wrong: string[], topic?: string) {
+function pick(all: Question[], mastery: Record<string, number>, wrong: string[], seen: Record<string, number>, topic?: string) {
   let pool = topic ? all.filter((q) => q.topic === topic) : all;
   if (topic && pool.length < 5) pool = all;
   const n = topic ? 3 : 5;
-  const score = (q: Question) => (mastery[q.topic] ?? 50) + (wrong.includes(q.id) ? -40 : 0) + (q.id.startsWith('L-') ? -30 : 0) + Math.random() * 40;
-  const sorted = [...pool].sort((a, b) => score(a) - score(b));
-  return shuffle(sorted.slice(0, Math.min(n + 3, sorted.length))).slice(0, n);
+  const score = (q: Question) => (mastery[q.topic] ?? 50) + (q.id.startsWith('L-') ? -30 : 0) + Math.random() * 40;
+  return pickFresh(pool, n, seen, score);
 }
 function QImage({ q }: { q: Question }) {
   if (q.crop === 'coffee' || /cà phê/i.test(q.stem)) return <img src="/img/coffee-branch.jpg" alt="Cà phê" className="h-36 object-contain mix-blend-multiply" />;
@@ -24,7 +23,8 @@ const label = (q: Question) => q.crop === 'all' ? TOPICS[q.topic] : `${TOPICS[q.
 
 export default function Quiz() {
   const s = useStore(); const nav = useNavigate(); const [sp] = useSearchParams(); const path = Number(sp.get('day') || 0); const topic = sp.get('topic') || undefined;
-  const qs = useMemo(() => pick(allQuestions(s), s.mastery, s.wrong, topic), []);
+  const qs = useMemo(() => pick(allQuestions(s), s.mastery, s.wrong, s.seenQ, topic), []);
+  useEffect(() => { s.markSeen(qs.map((x) => x.id)); }, []);
   const practice = s.daily.quiz && !path;
   const snap = useRef({ xp: s.xp, coins: s.coins, water: s.water });
   const [k, setK] = useState(0); const [sel, setSel] = useState<number | null>(null); const [checked, setChecked] = useState(false); const [ok, setOk] = useState(0); const [t, setT] = useState(20); const [done, setDone] = useState<null | { counted: boolean }>(null); const [wrongList, setWrongList] = useState<Question[]>([]); const [showExp, setShowExp] = useState(false);

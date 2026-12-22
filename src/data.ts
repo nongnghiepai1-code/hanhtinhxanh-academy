@@ -1,3 +1,4 @@
+import { BANK } from './bank';
 export type Crop = 'durian' | 'coffee' | 'pepper';
 export const CROPS: Record<Crop, { name: string; fruit: string }> = {
   durian: { name: 'Sầu riêng', fruit: '#8BC34A' },
@@ -82,6 +83,7 @@ export const QUESTIONS: Question[] = [
   q('q39', 'sales', 'all', 3, 'Khi chốt đơn, cách mời khách hợp giọng thương hiệu là?', ['Mua ngay kẻo hết!', 'Bà con inbox hoặc nhắn Zalo, em tư vấn và báo giá theo vườn mình ạ', 'Chuyển khoản trước mới tư vấn', 'Không cần tư vấn'], 1, 'CTA nhẹ nhàng, mời inbox/Zalo, tư vấn theo vườn khách.'),
   q('q40', 'product', 'all', 3, 'Kalibo thường được nhắc để hỗ trợ điều gì?', ['Hạn chế rụng trái non', 'Hạ phèn', 'Kích rễ', 'Phân giải hữu cơ'], 0, 'Kalibo (NPK 4-3-15 + vi lượng) hỗ trợ hạn chế rụng trái non.'),
 ];
+QUESTIONS.push(...BANK); // kho mở rộng, xem src/bank/
 
 export interface DoctorCase { id: string; title: string; crop: Crop; emoji: string; intro: string; rounds: { q: string; opts: { t: string; pts: number; fb: string }[] }[] }
 export const DOCTORS: DoctorCase[] = [

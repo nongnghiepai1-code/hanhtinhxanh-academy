@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Shell } from '../ui';
 import { Ic } from '../icons';
-import { useStore } from '../store';
+import { useStore, restoreState } from '../store';
 import { Hero, MyHero, isAvatar } from '../hero';
 import { Arena, Climb } from './RankArena';
 import { downloadAttendance } from '../attendance';
@@ -22,16 +22,18 @@ const api = (path: string, token: string, body?: unknown) => fetch(path, { metho
 
 // Gửi tiến độ lên máy chủ mỗi khi có thay đổi; máy chủ trả lại trạng thái "ngày học" theo ca.
 export function useSync() {
+  const stReady = useStore((x) => x.stReady); const tk = useStore((x) => x.token);
+  useEffect(() => { if (tk) void restoreState(); }, [tk]);
   const token = useStore((s) => s.token); const setSrv = useStore((s) => s.setSrv); const dayLog = useStore((s) => s.dayLog); const xp = useStore((s) => s.xp); const logout = useStore((s) => s.logout); const avatar = useStore((s) => s.avatar); const photo = useStore((s) => s.faceThumb || (s.facePhoto.length < 40000 ? s.facePhoto : '')); const meta = useStore((s) => s.faceMeta);
   const key = Object.values(dayLog).map((d) => `${+d.in}${+d.quiz}${+d.learn}`).join('') + xp;
   useEffect(() => {
-    if (!token) return;
+    if (!token || !stReady) return;
     const days = Object.keys(dayLog).sort(); const last = dayLog[days[days.length - 1]] || { in: false, quiz: false, learn: false };
     // gộp cờ của 2 ngày lịch gần nhất để ca qua nửa đêm không bị mất
     const prev = dayLog[days[days.length - 2]] || { in: false, quiz: false, learn: false };
     const flags = { in: last.in || prev.in, quiz: last.quiz || prev.quiz, learn: last.learn || prev.learn };
-    api('/api/sync', token, { v: 2, today: flags, total: xp, avatar, photo, meta }).then(async (r) => { if (r.status === 401) { logout(); return; } setSrv(await r.json()); }).catch(() => {});
-  }, [token, key, avatar.join(''), photo.length, meta]);
+    const id = setTimeout(() => { api('/api/sync', token, { v: 2, today: flags, total: xp, avatar, photo, meta }).then(async (r) => { if (r.status === 401) { logout(); return; } setSrv(await r.json()); }).catch(() => {}); }, 8000); return () => clearTimeout(id);
+  }, [token, stReady, key, avatar.join(''), photo.length, meta]);
   // Ảnh cũ chưa có bản thu nhỏ: tạo một lần để gửi lên máy chủ (bảng xếp hạng cần bản nhỏ).
   const facePhoto = useStore((x) => x.facePhoto); const faceThumb = useStore((x) => x.faceThumb);
   useEffect(() => { if (!token || !facePhoto || faceThumb) return; const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 160; c.getContext('2d')!.drawImage(im, 0, 0, 160, 160); const t = c.toDataURL('image/jpeg', 0.8); if (t.length < 40000) useStore.setState({ faceThumb: t }); }; im.src = facePhoto; }, [token, facePhoto, faceThumb]);

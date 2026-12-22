@@ -130,10 +130,22 @@ export default {
         const day = rec.days[today] || emptyDay();
         return json({ ok: true, ...(await status(env, e)), counted: !!day.in, reason: day.in ? '' : j.ok ? 'Chưa ghi nhận.' : j.reason });
       }
+      // ---- trạng thái chơi của nhân viên (XP, hạt, vườn, tiến độ từng mục…): đăng nhập ở đâu cũng có ----
+      if (p === '/api/state') {
+        const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
+        const cur = (await env.LB.get(`st:${e.code}`, 'json')) as { state: unknown; savedAt: number } | null;
+        if (req.method === 'GET') return json(cur || { state: null, savedAt: 0 });
+        const raw = await req.text(); if (raw.length > 120000) return json({ error: 'Dữ liệu quá lớn.' }, 413);
+        const b = JSON.parse(raw || '{}') as { state?: unknown; savedAt?: number }; const at = Number(b.savedAt) || 0;
+        if (!b.state || typeof b.state !== 'object' || Array.isArray(b.state)) return json({ error: 'Dữ liệu không hợp lệ.' }, 400);
+        if (cur && cur.savedAt > at) return json({ ...cur, stale: true }); // máy khác đã lưu bản mới hơn: không ghi đè
+        await env.LB.put(`st:${e.code}`, JSON.stringify({ state: b.state, savedAt: at })); return json({ ok: true, savedAt: at });
+      }
       // ---- đồng bộ điểm ----
       if (p === '/api/sync' && req.method === 'POST') {
         const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
         const b = (await req.json()) as { today?: Partial<Day>; total?: number; avatar?: number[]; photo?: string; meta?: string; v?: number };
+        const before = JSON.stringify({ a: e.avatar, p: e.photo, m: e.meta, t: e.lastTotal }); // chỉ ghi KV khi có thay đổi thật (KV miễn phí giới hạn 1000 lần ghi/ngày)
         if (typeof b.meta === 'string') { if (/^#[0-9a-f]{6}\|#[0-9a-f]{6}\|[01]$/.test(b.meta)) e.meta = b.meta; else if (b.meta === '') delete e.meta; }
         if (typeof b.photo === 'string') { if (b.photo === '') delete e.photo; else if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(b.photo) && b.photo.length < 48000) e.photo = b.photo; }
         if (Array.isArray(b.avatar) && b.avatar.length >= 6 && b.avatar.length <= 12 && b.avatar.every((x) => Number.isInteger(x) && x >= 0 && x < 10)) e.avatar = b.avatar;
@@ -142,8 +154,8 @@ export default {
         const delta = e.lastTotal == null ? 0 : Math.max(0, total - e.lastTotal);
         rec.days[today] = { in: prev.in, quiz: prev.quiz || !!b.today?.quiz, learn: prev.learn || !!b.today?.learn, xp: Math.min(DAY_XP_CAP, prev.xp + delta) };
         if (prev.inAt) rec.days[today].inAt = prev.inAt; if (prev.inCa) rec.days[today].inCa = prev.inCa; if (prev.out) rec.days[today].out = prev.out;
-        if (e.lastTotal !== total || b.avatar || typeof b.photo === 'string' || typeof b.meta === 'string') { e.lastTotal = total; await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); }
-        await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
+        e.lastTotal = total; if (JSON.stringify({ a: e.avatar, p: e.photo, m: e.meta, t: e.lastTotal }) !== before) await env.LB.put(`emp:${e.code}`, JSON.stringify(e));
+        if (JSON.stringify(rec.days[today]) !== JSON.stringify(prev)) await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
         return json({ ok: true, ...(await status(env, e)) });
       }
       if (p === '/api/me') { const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401); return json({ emp: withProfile(e), ...(await status(env, e)) }); }
@@ -205,6 +217,6 @@ export default {
         if (p === '/api/admin/delete') { await env.LB.delete(`emp:${code}`); return json({ ok: true }); }
       }
       return json({ error: 'not found' }, 404);
-    } catch (err) { return json({ error: 'Lỗi máy chủ.' }, 500); }
+    } catch (err) { console.error('api error', p, String((err as Error)?.message || err)); return json({ error: 'Lỗi máy chủ.' }, 500); }
   },
 };

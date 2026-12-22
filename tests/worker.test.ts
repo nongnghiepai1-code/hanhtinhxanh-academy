@@ -1,7 +1,8 @@
 // Chạy máy chủ thật với KV giả và đồng hồ giả: kiểm tra điểm danh đúng/ngoài giờ và bảng chấm công.
 import assert from 'node:assert/strict';
 const store = new Map<string, string>();
-const LB = { get: async (k: string, t?: string) => { const v = store.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k: string, v: string) => { store.set(k, v); }, delete: async (k: string) => { store.delete(k); }, list: async ({ prefix }: { prefix: string }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
+let puts = 0;
+const LB = { get: async (k: string, t?: string) => { const v = store.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k: string, v: string) => { puts++; store.set(k, v); }, delete: async (k: string) => { store.delete(k); }, list: async ({ prefix }: { prefix: string }) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
 const env: any = { LB, ADMIN_KEY: 'k', ASSETS: { fetch: async () => new Response('x') } };
 let now = Date.UTC(2026, 11, 20, 18, 0); /* 01:00 VN ngày 21/12, lúc tạo nhân viên */ const RealDate = Date;
 (globalThis as any).Date = class extends RealDate { constructor(...a: any[]) { super(...(a.length ? (a as [any]) : [now])); } static now() { return now; } };
@@ -56,4 +57,9 @@ const lg = (await call('/api/login', { body: { code: 'nv003', password: pw2 } })
 assert.equal(lg.emp.photo, TH); assert.deepEqual(lg.emp.avatar, AV); assert.equal(lg.emp.meta, '#dda3a3|#2b1b12|1');
 assert.equal((await call('/api/me', {}, lg.token)).body.emp.photo, TH);
 const lb = (await call('/api/leaderboard', {}, lg.token)).body; assert.equal(lb.rows.find((r: any) => r.name === 'NV nv003').photo, TH, 'bảng xếp hạng phải có ảnh');
+// Tiết kiệm lần ghi KV (gói miễn phí chỉ 1000 lần/ngày): gửi lại y hệt thì không ghi thêm
+const body = { v: 2, today: { in: false, quiz: true, learn: false }, total: 40, avatar: AV, photo: TH, meta: '#dda3a3|#2b1b12|1' };
+await call('/api/sync', { body }, lg.token); const p0 = puts;
+for (let i = 0; i < 5; i++) await call('/api/sync', { body }, lg.token);
+assert.equal(puts, p0, 'gửi lại cùng dữ liệu không được ghi thêm vào KV');
 console.log('worker.test: tất cả đạt');

@@ -13,7 +13,7 @@ export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; 
 export type DayRec = { in: boolean; quiz: boolean; learn: boolean; xp: number };
 interface S {
   avatar: Avatar; ciClaimed: string[]; spin: () => number; claimMilestone: (n: number, coins: number) => void; evt: { k: 'ok' | 'bad' | 'done'; t: number } | null; react: (k: 'ok' | 'bad' | 'done') => void; vehicle: number; setVehicle: (v: number) => void; live: any; rankUp: string | null; openChest: () => void; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
-  token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string; director?: boolean }) => void; director: boolean; faceOwner: string; applyProfile: (emp: any) => void; logout: () => void; setName: (n: string) => void; seenQ: Record<string, number>; seenN: number; markSeen: (ids: string[]) => void;
+  token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string; director?: boolean }) => void; director: boolean; faceOwner: string; stReady: boolean; stateOwner: string; savedAt: number; applyProfile: (emp: any) => void; logout: () => void; setName: (n: string) => void; seenQ: Record<string, number>; seenN: number; markSeen: (ids: string[]) => void;
   email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
   xp: number; weekXp: number; week: string; coins: number; streak: number; longest: number; freeze: number; lastQuiz: string; lastSeen: string;
@@ -52,9 +52,10 @@ interface S {
   reset: () => void;
   checkBadges: () => void;
 }
+export const MOD_NAME: Record<string, string> = { quiz: 'Quiz 5 phút', match: 'Ghép đôi', doctor: 'Bác sĩ cây trồng', role: 'Đại lý ảo', taboo: 'Tiểu phẩm Cấm kỵ', season: 'Lịch mùa vụ', quote: 'Thử thách báo giá', news: 'Tin nông sản', memory: 'Lật thẻ trí nhớ', tf: 'Đúng hay Sai?', checkin: 'Điểm danh' };
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
-  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, ciClaimed: [] as string[], evt: null as any, vehicle: 0, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', director: false, faceOwner: '', seenQ: {} as Record<string, number>, seenN: 0, srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
+  avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, ciClaimed: [] as string[], evt: null as any, vehicle: 0, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', director: false, faceOwner: '', stReady: false, stateOwner: '', savedAt: 0, seenQ: {} as Record<string, number>, seenN: 0, srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
   xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
@@ -90,17 +91,17 @@ export const useStore = create<S>()(persist((set, get) => ({
   flashMood: (k) => set({ flash: { k, t: Date.now() } }),
   setFace: (p, share, meta, thumb) => set({ facePhoto: p, sharePhoto: share, faceMeta: p ? (meta ?? get().faceMeta) : '', faceThumb: p ? (thumb ?? get().faceThumb) : '' }),
   setSrv: (v) => set({ srv: v }),
-  setSession: (token, emp) => { set({ director: !!emp.director, token, loggedIn: true, email: emp.code, name: emp.name, team: emp.team, role: 'employee' as const, srv: null }); get().applyProfile(emp); },
+  setSession: (token, emp) => { const st = get(); const other = !!st.stateOwner && st.stateOwner !== emp.code; const fresh: any = other ? { ...gameInitial(), stateOwner: emp.code, savedAt: 0, onboarded: true } : { stateOwner: emp.code }; set({ ...fresh, director: !!emp.director, token, loggedIn: true, email: emp.code, name: emp.name, team: emp.team, role: 'employee' as const, srv: null }); get().applyProfile(emp); },
   // Nhân vật và ảnh mặt được lưu trên máy chủ: đăng nhập lại hay đổi máy vẫn có. Không lẫn ảnh giữa hai tài khoản dùng chung một máy.
   applyProfile: (emp: any) => set((st) => {
-    const hasSrvAvatar = isAvatar(emp.avatar); const mine = !st.faceOwner || st.faceOwner === emp.code; const out: any = { faceOwner: emp.code };
+    const hasSrvAvatar = isAvatar(emp.avatar); const mine = !st.faceOwner || st.faceOwner === emp.code; const out: any = { faceOwner: emp.code }; if (!st.stateOwner) out.stateOwner = emp.code;
     if (typeof emp.photo === 'string' && emp.photo && (!st.facePhoto || !mine)) { out.facePhoto = emp.photo; out.faceThumb = emp.photo; out.faceMeta = emp.meta || ''; out.sharePhoto = true; }
     else if (!mine && !emp.photo) { out.facePhoto = ''; out.faceThumb = ''; out.faceMeta = ''; }
     if (hasSrvAvatar && (!mine || JSON.stringify(st.avatar) === JSON.stringify(DEFAULT_AVATAR) || !st.facePhoto && !mine)) out.avatar = emp.avatar;
     else if (!mine) out.avatar = DEFAULT_AVATAR;
     return out;
   }),
-  logout: () => set({ token: '', director: false, loggedIn: false, srv: null, email: '' }),
+  logout: () => { clearTimeout(timer); void sendState(true); ready = false; set({ stReady: false, token: '', director: false, loggedIn: false, srv: null, email: '' }); },
   setName: (n) => set({ name: n }),
   markSeen: (ids) => set((st) => { const q = { ...st.seenQ }; let n = st.seenN; for (const id of ids) q[id] = ++n; return { seenQ: q, seenN: n }; }),
   login: (email) => set((s) => ({ loggedIn: true, email: email.trim().toLowerCase(), name: s.onboarded ? s.name : (email.split('@')[0] || 'Bạn').slice(0, 20) })),
@@ -150,7 +151,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     return { counted };
   },
   checkIn: () => { const t = today(); const st = get(); if (st.token) { void pushCheckin(); return; } if (st.dayLog[t]?.in) return; playUi('checkin'); get().flashMood('happy'); set((x) => ({ dayLog: patchDay(x.dayLog, t, { in: true }) })); get().award({ xp: 5, coins: 2 }, '✅ Điểm danh thành công!'); },
-  markModule: (id) => set((s) => ({ dayLog: id && id !== 'quiz' ? patchDay(s.dayLog, today(), { in: true, learn: true }) : s.dayLog, daily: { ...s.daily, module: s.daily.module || (!!id && id !== 'quiz'), played: id ? Array.from(new Set([...((s.daily as any).played || []), id])) : (s.daily as any).played }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })),
+  markModule: (id) => { if (id && !((get().daily as any).played || []).includes(id) && get().daily.date === today()) get().toast('✅ Đã ghi nhận: ' + (MOD_NAME[id] || 'mục học') + ' hôm nay'); set((s) => ({ dayLog: id && id !== 'quiz' ? patchDay(s.dayLog, today(), { in: true, learn: true }) : s.dayLog, daily: { ...s.daily, module: s.daily.module || (!!id && id !== 'quiz'), played: id ? Array.from(new Set([...((s.daily as any).played || []), id])) : (s.daily as any).played }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })) },
   bump: (k, n = 1) => set((s) => ({ stats: { ...s.stats, [k]: s.stats[k] + n } })),
   care: (i, kind) => {
     const s = get(); const p = s.plots[i]; if (!p?.crop) return;
@@ -219,7 +220,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     chk('b5', s.stats.tabooPerfect >= 3); chk('b6', s.stats.roleBest >= 80); chk('b7', s.stats.harvests >= 3); chk('b8', s.stats.matches >= 3); chk('b9', s.stats.doctors >= 3); chk('b10', s.stats.cares >= 30);
     if (add.length) { set({ badges: [...s.badges, ...add] }); get().flashMood('shock'); playUi('badge'); add.forEach((id) => get().toast(`🏅 Huy hiệu mới: ${BADGES.find((b) => b.id === id)!.name}`)); }
   },
-}), { name: 'htx-academy-v1', version: 3, migrate: (st: any, v: number) => { if (v < 3 && !st?.faceMeta) { st.facePhoto = ''; st.faceMeta = ''; } if (v < 2 && Array.isArray(st?.avatar) && st.avatar[3] === 1) { st.avatar = [...st.avatar]; st.avatar[3] = 0; } return st; }, partialize: (s) => { const { toasts, flash, ...rest } = s as any; return rest; } }));
+}), { name: 'htx-academy-v1', version: 3, migrate: (st: any, v: number) => { if (v < 3 && !st?.faceMeta) { st.facePhoto = ''; st.faceMeta = ''; } if (v < 2 && Array.isArray(st?.avatar) && st.avatar[3] === 1) { st.avatar = [...st.avatar]; st.avatar[3] = 0; } return st; }, partialize: (s) => { const { toasts, flash, stReady, ...rest } = s as any; return rest; } }));
 export const mergeQuestions = (custom: Question[]) => [...QUESTIONS.filter((b) => !custom.some((c) => c.id === b.id)), ...custom];
 export const questionCode = (q: Question, idx: number) => 'Q-' + String(q.id.startsWith('q') ? Number(q.id.slice(1)) : 100 + idx).padStart(4, '0');
 export const allQuestions = (s: { custom: Question[]; hidden: string[] }, _base?: Question[]) => mergeQuestions(s.custom).filter((q) => (q.status ?? 'published') === 'published').filter((q) => !s.hidden.includes(q.id));
@@ -238,3 +239,32 @@ export async function pushCheckin() {
     else st.toast('⛔ ' + (d.reason || 'Điểm danh ngoài giờ, không tính công.'));
   } catch { st.toast('Chưa có mạng, hãy bấm điểm danh lại khi có mạng.'); }
 }
+
+// ---------- Lưu trạng thái chơi lên máy chủ ----------
+const NOSYNC = new Set(['toasts', 'flash', 'evt', 'act', 'rankUp', 'live', 'token', 'srv', 'director', 'loggedIn', 'email', 'name', 'team', 'role', 'facePhoto', 'faceMeta', 'faceThumb', 'sharePhoto', 'faceOwner', 'stReady', 'stateOwner', 'savedAt', 'avatar', 'pricing', 'custom', 'hidden']);
+export const gameInitial = () => { const i: any = initial(); const o: any = {}; for (const k of Object.keys(i)) if (!NOSYNC.has(k)) o[k] = i[k]; return o; };
+const snap = (st: any) => { const o: any = {}; for (const k of Object.keys(gameInitial())) o[k] = st[k]; return o; };
+let ready = false; let lastJson = ''; let timer: any = 0;
+const sendState = (keep = false) => {
+  const st = useStore.getState(); if (!st.token || !ready) return Promise.resolve();
+  return fetch('/api/state', { method: 'PUT', keepalive: keep, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + st.token }, body: JSON.stringify({ state: snap(st), savedAt: st.savedAt || Date.now() }) }).catch(() => {});
+};
+// Gọi khi có token (đăng nhập hoặc mở lại trang): lấy bản lưu trên máy chủ, dùng bản mới hơn, rồi bắt đầu lưu tự động.
+export async function restoreState(): Promise<void> {
+  const st = useStore.getState(); if (!st.token) return; ready = false;
+  try {
+    const r = await fetch('/api/state', { headers: { authorization: 'Bearer ' + st.token } });
+    if (r.status === 401) { st.logout(); return; }
+    if (r.ok) { const d = await r.json(); const cur = useStore.getState();
+      if (d.state && (d.savedAt || 0) > (cur.savedAt || 0)) { useStore.setState({ ...gameInitial(), ...d.state, savedAt: d.savedAt }); useStore.getState().rollover(); }
+    }
+  } catch { /* không có mạng: dùng bản trên máy */ }
+  lastJson = JSON.stringify(snap(useStore.getState())); ready = true; useStore.setState({ stReady: true });
+  if (!useStore.getState().savedAt) useStore.setState({ savedAt: Date.now() }); void sendState();
+}
+useStore.subscribe((st) => {
+  if (!st.token || !ready) return; const j = JSON.stringify(snap(st)); if (j === lastJson) return; lastJson = j;
+  useStore.setState({ savedAt: Date.now() }); clearTimeout(timer); timer = setTimeout(() => void sendState(), 30000);
+});
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) { clearTimeout(timer); void sendState(true); } });
+export const flushState = () => { clearTimeout(timer); return sendState(); };

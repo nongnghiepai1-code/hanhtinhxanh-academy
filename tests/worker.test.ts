@@ -71,6 +71,10 @@ assert.equal((await call('/api/sync', { body }, lg.token)).status, 200); const p
 for (let i = 0; i < 5; i++) await call('/api/sync', { body }, lg.token);
 assert.equal(puts, p0, 'gửi lại cùng dữ liệu không được ghi thêm vào KV');
 // Hết hạn mức ghi miễn phí trong ngày: phải báo rõ nguyên nhân, không báo chung chung
+// Bảng chấm công chung: nhân viên xem được của mọi người, không có tiền thưởng
+const at = await call('/api/attendance', { method: 'GET' }, lg.token); assert.equal(at.status, 200); assert.ok(at.body.rows.length >= 2, 'thấy nhiều nhân viên'); assert.equal(at.body.me, 'nv003');
+assert.equal(at.body.totalPrize, 0); assert.ok(at.body.rows.every((r: any) => r.prize === 0 && !('hash' in r)), 'không lộ thưởng/mật khẩu');
+assert.equal((await call('/api/attendance', { method: 'GET' })).status, 401, 'chưa đăng nhập thì không xem được');
 quotaOff = true; const qn = await call('/api/name', { body: { name: 'Tên Mới' } }, lg.token); quotaOff = false;
 assert.equal(qn.status, 503, 'hết hạn mức ghi trả 503'); assert.equal(qn.body.quota, true); assert.match(qn.body.error, /7h sáng/);
 assert.equal((await call('/api/name', { body: { name: 'Tên Mới' } }, lg.token)).status, 200, 'có lại hạn mức thì đổi tên được');

@@ -110,6 +110,13 @@ export default {
         if (String(b.next || '').length < 6) return json({ error: 'Mật khẩu mới tối thiểu 6 ký tự.' }, 400);
         e.salt = hex(rand(16).buffer as ArrayBuffer); e.hash = await hashPw(String(b.next), e.salt); await env.LB.put(`emp:${e.code}`, JSON.stringify(e)); return json({ ok: true });
       }
+      // ---- bảng chấm công chung: mọi nhân viên đã đăng nhập xem được của tất cả (không có tiền thưởng) ----
+      if (p === '/api/attendance' && req.method === 'GET') {
+        const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401);
+        const m = url.searchParams.get('month') || shiftDate(0).slice(0, 7); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return json({ error: 'month không hợp lệ' }, 400);
+        const r = await monthReport(env, m);
+        return json({ ...r, me: me.code, prizes: [], totalPrize: 0, rows: r.rows.map(({ prize: _p, off: _o, from: _f, ...x }) => ({ ...x, prize: 0, off: [], from: '' })) });
+      }
       // ---- bảng chấm công: chỉ tài khoản Giám đốc ----
       if (p === '/api/director/attendance' && req.method === 'GET') {
         const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401); if (!DIRECTORS.includes(me.code)) return json({ error: 'Chỉ Giám đốc được xem bảng chấm công.' }, 403);

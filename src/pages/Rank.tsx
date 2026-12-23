@@ -82,6 +82,7 @@ export default function Rank() {
       </div>
       <div className="card space-y-2">
         <b className="text-xl text-g-d">Bảng xếp hạng nhân viên</b>
+        <Link to="/attendance" className="btn-s !py-2 text-sm inline-block">📋 Xem bảng chấm công của mọi người</Link>
         {(s.director || srv?.emp?.director) && <ExportAttendance token={s.token} />}
         {err && <p className="text-coral text-sm font-bold">Không tải được bảng xếp hạng.</p>}
         {!rows && !err && <p className="text-gray-500 font-semibold">Đang tải…</p>}

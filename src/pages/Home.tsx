@@ -15,16 +15,16 @@ export default function Home() {
   return (
     <Shell home>
       {(() => { const logged = !!s.token; if (logged && !s.srv) return null; const sd = s.srv?.day; const done = logged ? !!sd?.in : !!s.dayLog[today()]?.in; const out = logged && !done && !!sd?.out; const hh = (iso?: string) => { if (!iso) return ''; const x = new Date(new Date(iso).getTime() + 7 * 3600e3); return `${String(x.getUTCHours()).padStart(2, '0')}:${String(x.getUTCMinutes()).padStart(2, '0')}`; };
-        if (done) return <div className="rounded-2xl px-4 py-2.5 flex items-center gap-2 bg-[#143A31] text-g-d font-extrabold">✅ Đã điểm danh, tính công hôm nay{sd?.inAt ? ` (lúc ${hh(sd.inAt)})` : ''}</div>;
+        if (done) return <div className="rounded-2xl px-4 py-2.5 flex items-center gap-2 bg-[#143A31] text-g-d font-extrabold"><Ic n="check" s={20} /> Đã điểm danh, tính công hôm nay{sd?.inAt ? ` (lúc ${hh(sd.inAt)})` : ''}</div>;
         return <div className="rounded-3xl p-4 space-y-2 border-2" style={{ background: out ? '#4A2626' : '#4A3B22', borderColor: out ? '#D93025' : '#6B5528' }}>
-          <p className="text-xl font-black" style={{ color: out ? '#FF9E94' : '#F7C873' }}>{out ? `⛔ Điểm danh lúc ${hh(sd?.inAt)} là NGOÀI GIỜ, chưa tính công` : '📍 Điểm danh vào ca ngay'}</p>
+          <p className="text-xl font-black" style={{ color: out ? '#FF9E94' : '#F7C873' }}>{out ? `Điểm danh lúc ${hh(sd?.inAt)} là NGOÀI GIỜ, chưa tính công` : 'Điểm danh vào ca ngay'}</p>
           <p className="text-sm font-bold" style={{ color: out ? '#FF9E94' : '#F7C873' }}>Ca sáng điểm danh 06:00–08:00 · Ca chiều 14:00–16:00. Điểm danh ngoài giờ sẽ không được tính công ngày đó và kế toán thấy báo đỏ.</p>
-          <button className="btn-p w-full text-xl !py-4 wiggle" onClick={() => s.checkIn()}>✅ {out ? 'ĐIỂM DANH LẠI TRONG GIỜ CA' : 'ĐIỂM DANH NGAY'}</button></div>; })()}
+          <button className="btn-p w-full text-xl !py-4 wiggle" onClick={() => s.checkIn()}>{out ? 'ĐIỂM DANH LẠI TRONG GIỜ CA' : 'ĐIỂM DANH NGAY'}</button></div>; })()}
       {(() => { const rk = rankOf(lv); const m = streakMult(s.streak); const xpToNext = rk.next ? null : null; void xpToNext; return (
         <div className="rounded-2xl p-3 flex items-center gap-3 border" style={{ background: rk.color + '14', borderColor: rk.color + '55' }}>
           <span className="text-4xl wiggle">{rk.icon}</span>
           <div className="flex-1 min-w-0"><p className="text-[11px] font-extrabold tracking-wider" style={{ color: rk.color }}>CẤP BẬC · CẤP {lv}</p><p className="font-black text-g-d leading-tight">{rk.title}</p><p className="text-xs font-semibold text-gray-600">{rk.next ? `Đạt cấp ${rk.next.at} để lên "${rk.next.title}"` : 'Bạn đã ở bậc cao nhất!'}</p></div>
-          {m > 1 && <span className="pill bg-[#4A3B22] text-[#F7C873] whitespace-nowrap">🔥 Hạt ×{m}</span>}
+          {m > 1 && <span className="pill bg-[#4A3B22] text-[#F7C873] whitespace-nowrap"><Ic n="flame" s={16} /> Hạt ×{m}</span>}
         </div>); })()}
       <RemindCard />
       <div className="rounded-[30px] p-3 space-y-2" style={{ background: 'linear-gradient(180deg,#0F3A30,#0A2923)', border: '1.5px solid #1F5A4A' }}>
@@ -45,7 +45,7 @@ export default function Home() {
       <AiCard title="Gợi ý hôm nay">{thirsty ? 'Một cây đang khát. Tưới rồi hoàn thành Quiz 5 phút nhé!' : !s.daily.quiz ? 'Hoàn thành Quiz 5 phút để nhận XP và nước cho vườn nhé!' : 'Vườn đang ổn. Thử thêm một module trong mục Học nhé!'}</AiCard>
       {(() => { const d = s.token ? s.srv?.day : s.dayLog[today()]; const ok = !!(d && d.in && d.quiz && d.learn) || !!s.srv?.offToday; return (
         <div className={`rounded-3xl p-4 flex items-center gap-3 border ${ok ? 'border-[#235C4C] bg-[#143A31]' : 'border-[#6B5528] bg-[#4A3B22]'}`}>
-          <span className="text-4xl">{ok ? '✅' : '🏆'}</span>
+          <span className="text-4xl"><Ic n={ok ? 'check' : 'trophy'} s={36} /></span>
           <div className="flex-1 min-w-0"><p className="font-black text-g-d leading-tight">{s.srv?.offToday ? 'Hôm nay là ngày nghỉ của bạn' : ok ? 'Hôm nay đã được tính điểm' : 'Điểm danh + quiz + 1 module mới được tính điểm'}</p><p className="text-sm font-semibold text-gray-600">Cuối tháng: hạng 1 thưởng 500K, hạng 2 thưởng 300K, hạng 3 thưởng 200K</p></div>
           {!d?.in ? <button className="btn-p !px-4 !py-2.5" onClick={() => s.checkIn()}>Điểm danh</button> : <Link to="/rank" className="btn-s !px-4 !py-2.5">Xếp hạng</Link>}
         </div>); })()}
@@ -61,8 +61,8 @@ export default function Home() {
           {ok && !s.daily.claimed.includes(id) ? <button className="btn-a !py-1.5 !px-3 text-sm" onClick={() => s.claim(id, c)}>Nhận +{c}</button> : <span className={`w-9 h-9 rounded-full flex items-center justify-center ${ok ? 'bg-[#143A31] text-g' : 'bg-white text-gray-300'}`}><Ic n="check" s={20} /></span>}
         </div>
       ))}
-      {doneN === 3 && !s.daily.claimed.includes('chest') && <button className="btn-a w-full text-lg !py-4 wiggle" onClick={() => s.openChest()}>🎁 Xong 3 nhiệm vụ! Mở rương hôm nay</button>}
-      {doneN === 3 && s.daily.claimed.includes('chest') && <p className="text-center text-sm font-bold text-g-d">🎁 Đã mở rương hôm nay. Mai quay lại để có rương mới!</p>}
+      {doneN === 3 && !s.daily.claimed.includes('chest') && <button className="btn-a w-full text-lg !py-4 wiggle" onClick={() => s.openChest()}>Xong 3 nhiệm vụ! Mở rương hôm nay</button>}
+      {doneN === 3 && s.daily.claimed.includes('chest') && <p className="text-center text-sm font-bold text-g-d">Đã mở rương hôm nay. Mai quay lại để có rương mới!</p>}
       {s.daily.quiz && !s.daily.claimed.includes('q') && <button className="btn-a w-full" onClick={() => s.claim('q', 15)}>Nhận thưởng quiz +15 hạt</button>}
       <h3 className="text-2xl font-black text-g-d pt-2">Ô đất của bạn</h3>
       <div className="grid grid-cols-3 gap-3">
@@ -76,7 +76,7 @@ export default function Home() {
       </div>
       <div className="flex justify-center gap-1 text-2xl">{s.items.map((id) => <span key={id}>{ITEMS.find((x) => x.id === id)?.emoji}</span>)}</div>
       <div className="grid grid-cols-2 gap-3">
-        <Link to="/checkin" className="btn-s">📅 Điểm danh</Link><Link to="/avatar" className="btn-s">🧑‍🌾 Nhân vật</Link><Link to="/arcade" className="btn-s">Góc thư giãn</Link><Link to="/path" className="btn-s">Lộ trình 30 ngày</Link>
+        <Link to="/checkin" className="btn-s"><Ic n="calendar" s={18} /> Điểm danh</Link><Link to="/avatar" className="btn-s"><Ic n="user" s={18} /> Nhân vật</Link><Link to="/arcade" className="btn-s">Góc thư giãn</Link><Link to="/path" className="btn-s">Lộ trình 30 ngày</Link>
       </div>
     </Shell>
   );

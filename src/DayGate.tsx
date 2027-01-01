@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { Ic } from './icons';
 import { Link } from 'react-router-dom';
 import { useStore } from './store';
 import { today, DAY_XP_MAX } from './game';
@@ -14,7 +15,7 @@ export default function DayGate({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-[#143A31]">
       <div className="card max-w-sm w-full text-center space-y-3">
-        <div className="text-6xl">🏆</div>
+        <div className="flex justify-center" style={{ color: '#F7C873' }}><Ic n="trophy" s={64} /></div>
         <h1 className="text-2xl font-black text-g-d">Hôm nay bạn đã hoàn thành 100%!</h1>
         <p className="font-bold text-g-d">{DAY_XP_MAX}/{DAY_XP_MAX} XP</p>
         <p className="text-sm font-semibold text-gray-600">Mỗi ngày chỉ tính tối đa {DAY_XP_MAX} XP cho tất cả mọi người, nên không cần làm thêm. Mai quay lại để giữ chuỗi ngày và tiếp tục thi đấu nhé.</p>

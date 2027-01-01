@@ -1,11 +1,12 @@
 import { useState } from 'react';
+import { Ic } from '../icons';
 import { Shell, Done } from '../ui';
 import { NEWS } from '../data';
 import { useStore } from '../store';
 
 export default function News() {
   const s = useStore(); const [i, setI] = useState<number | null>(null); const [step, setStep] = useState(0); const [ok, setOk] = useState(0); const [sel, setSel] = useState<number | null>(null); const [fin, setFin] = useState(false);
-  if (i === null) return <Shell title="Tin nông sản 3 phút" back>{NEWS.map((n, k) => <button key={n.id} onClick={() => { setI(k); setStep(0); setOk(0); setSel(null); setFin(false); }} className="card w-full text-left"><b className="text-g-d">📰 {n.title}</b><p className="text-xs text-gray-500">{n.src}</p></button>)}</Shell>;
+  if (i === null) return <Shell title="Tin nông sản 3 phút" back>{NEWS.map((n, k) => <button key={n.id} onClick={() => { setI(k); setStep(0); setOk(0); setSel(null); setFin(false); }} className="card w-full text-left"><b className="text-g-d">{n.title}</b><p className="text-xs text-gray-500">{n.src}</p></button>)}</Shell>;
   const n = NEWS[i];
   if (fin) return <Shell title="Tin nông sản" back><Done title="Xong bản tin!" lines={[`Đúng ${ok}/${n.qs.length} câu`]} /></Shell>;
   return (

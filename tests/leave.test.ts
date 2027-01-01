@@ -30,4 +30,7 @@ assert.equal((await call('/api/leave', undefined, nv)).body.mine[0].status, 'app
 const o2 = await call('/api/leave', { from: day(5), to: day(5), reason: 'Việc riêng' }, nv2); await call('/api/leave/decide', { id: o2.body.request.id, decision: 'rejected' }, gd);
 assert.ok(!(await call('/api/me', undefined, nv2)).body.emp.leave.includes(day(5)));
 const o3 = await call('/api/leave', { from: day(6), to: day(6), reason: 'Rút thử' }, nv2); assert.equal((await call('/api/leave/cancel', { id: o3.body.request.id }, nv)).status, 400); assert.equal((await call('/api/leave/cancel', { id: o3.body.request.id }, nv2)).status, 200);
+// Nhiệm vụ tuần chung: đếm lượt quiz của cả công ty
+const ms = await call('/api/mission', undefined, nv); assert.equal(ms.status, 200); assert.equal(ms.body.done, 0); assert.ok(ms.body.target >= 10); assert.equal(ms.body.reached, false);
+assert.equal((await call('/api/mission')).status, 401);
 console.log('leave.test: tất cả đạt');

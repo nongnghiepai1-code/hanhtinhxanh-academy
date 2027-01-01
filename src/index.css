@@ -224,3 +224,6 @@ nav a[aria-current=page] svg,nav a.active svg{animation:tabPop .45s ease}
 @keyframes puffUp{0%{opacity:.9;transform:translateY(0) scale(.7)}100%{opacity:0;transform:translateY(-22px) scale(1.5)}}
 @keyframes trotA{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
 .btn-a:disabled { background: #25443C !important; box-shadow: none !important; color: #6E8C82 !important; cursor: not-allowed; }
+
+/* Ô nhập nằm trong khung riêng (đăng nhập, tìm kiếm): bỏ viền kép */
+input.bg-transparent, textarea.bg-transparent { background-color: transparent !important; border: 0 !important; border-radius: 0 !important; }

@@ -1,4 +1,5 @@
 import { playFx } from '../sfx';
+import { Ic } from '../icons';
 import { useMemo, useState, useEffect } from 'react';
 import { Shell, Done } from '../ui';
 import { QUESTIONS } from '../data';
@@ -19,11 +20,11 @@ export default function TrueFalse() {
   const it = items[k];
   return (
     <Shell title="Đúng hay Sai?" back>
-      <div className="flex justify-between text-sm font-extrabold"><span>Câu {k + 1}/{items.length}</span><span className={t <= 3 ? 'text-coral' : ''}>⏱ {t}s</span><span>🔥 Combo {combo}</span></div>
+      <div className="flex justify-between text-sm font-extrabold"><span>Câu {k + 1}/{items.length}</span><span className={t <= 3 ? 'text-coral' : ''}><Ic n="clock" s={16} /> {t}s</span><span className="inline-flex items-center gap-1"><Ic n="flame" s={16} /> Combo {combo}</span></div>
       <div className="xpbar"><i style={{ width: `${(t / 8) * 100}%` }} /></div>
       <div className="card space-y-3 text-center"><p className="font-bold text-gray-600 text-sm">{it.s}</p><p className="text-xl font-black text-g-d leading-snug">“{it.o}”</p>
-        {fb !== null && <p className={`text-sm font-bold rise ${fb ? 'text-g' : 'text-coral'}`}>{fb ? '✅ Chuẩn!' : `❌ Sai rồi. Đáp án: câu này ${it.truth ? 'ĐÚNG' : 'SAI'}.`} {it.exp}</p>}</div>
-      <div className="grid grid-cols-2 gap-3"><button disabled={fb !== null} className="btn-p !py-5 text-2xl" onClick={() => ans(true)}>✅ ĐÚNG</button><button disabled={fb !== null} className="btn-a !py-5 text-2xl" onClick={() => ans(false)}>❌ SAI</button></div>
+        {fb !== null && <p className={`text-sm font-bold rise ${fb ? 'text-g' : 'text-coral'}`}>{fb ? 'Chuẩn!' : `Sai rồi. Đáp án: câu này ${it.truth ? 'ĐÚNG' : 'SAI'}.`} {it.exp}</p>}</div>
+      <div className="grid grid-cols-2 gap-3"><button disabled={fb !== null} className="btn-p !py-5 text-2xl" onClick={() => ans(true)}>ĐÚNG</button><button disabled={fb !== null} className="btn-a !py-5 text-2xl" onClick={() => ans(false)}>SAI</button></div>
     </Shell>
   );
 }

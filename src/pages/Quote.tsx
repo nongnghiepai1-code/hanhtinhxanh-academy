@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Ic } from '../icons';
 import { Shell } from '../ui';
 import { COMBOS } from '../data';
 import { shuffle, fmt, dayShuffle, dayRand } from '../game';
@@ -19,7 +20,7 @@ export default function Quote() {
       <p className="font-bold">Tổng cộng khách phải trả (sau chiết khấu, cộng phí ship) là bao nhiêu?</p>
       <input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value)} placeholder="Nhập số tiền (đồng)" className="w-full rounded-2xl border-2 border-g/30 px-4 py-3 text-lg outline-none focus:border-g" />
       {done === null ? <button disabled={!v} className="btn-p w-full disabled:opacity-40" onClick={check}>Kiểm tra</button> : (
-        <div className={`card rise border-l-8 ${done ? 'border-g' : 'border-coral'}`}><b>{done ? '🎉 Chuẩn rồi bà con!' : 'Chưa đúng, xem cách tính nhé.'}</b>
+        <div className={`card rise border-l-8 ${done ? 'border-g' : 'border-coral'}`}><b>{done ? 'Chuẩn rồi bà con!' : 'Chưa đúng, xem cách tính nhé.'}</b>
           <div className="text-sm mt-2 space-y-1"><p>Tạm tính: {fmt(sub)}</p><p>Chiết khấu {pct}%: −{fmt(disc)}</p><p>Phí ship: {fmt(ship)}</p><p className="font-extrabold text-g-d">Tổng: {fmt(total)}</p></div>
           <button className="btn-p w-full mt-3" onClick={() => { setRound(round + 1); setV(''); setDone(null); }}>Đề mới</button></div>)}
     </Shell>

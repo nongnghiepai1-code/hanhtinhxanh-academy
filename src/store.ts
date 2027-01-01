@@ -12,7 +12,7 @@ export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipM
 export interface Stats { quizzes: number; quotes: number; tabooPerfect: number; roleBest: number; harvests: number; matches: number; doctors: number; cares: number; practice: number }
 export type DayRec = { in: boolean; quiz: boolean; learn: boolean; xp: number };
 interface S {
-  avatar: Avatar; ciClaimed: string[]; spin: () => number; claimMilestone: (n: number, coins: number) => void; evt: { k: 'ok' | 'bad' | 'done'; t: number } | null; react: (k: 'ok' | 'bad' | 'done') => void; vehicle: number; setVehicle: (v: number) => void; live: any; rankUp: string | null; openChest: () => void; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
+  avatar: Avatar; ciClaimed: string[]; spin: () => number; claimMilestone: (n: number, coins: number) => void; claimMission: (week: string, coins: number) => void; evt: { k: 'ok' | 'bad' | 'done'; t: number } | null; react: (k: 'ok' | 'bad' | 'done') => void; vehicle: number; setVehicle: (v: number) => void; live: any; rankUp: string | null; openChest: () => void; setAvatar: (a: Avatar) => void; act: { kind: 'water' | 'fert' | 'sun' | 'dig' | 'harvest'; plot: number; t: number } | null; facePhoto: string; faceMeta: string; faceThumb: string; sharePhoto: boolean; setFace: (p: string, share: boolean, meta?: string, thumb?: string) => void; flash: { k: Mood; t: number } | null; flashMood: (k: Mood) => void;
   token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string; director?: boolean }) => void; director: boolean; faceOwner: string; stReady: boolean; stateOwner: string; savedAt: number; applyProfile: (emp: any) => void; logout: () => void; setName: (n: string) => void; seenQ: Record<string, number>; seenN: number; markSeen: (ids: string[]) => void;
   email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
@@ -85,6 +85,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     }, 3300);
     return idx;
   },
+  claimMission: (week, coins) => { const k = 'm-' + week; if (get().ciClaimed.includes(k)) return; set((s) => ({ ciClaimed: [...s.ciClaimed, k] })); playUi('unlock'); get().award({ coins }, `Cả công ty hoàn thành nhiệm vụ tuần! +${coins} hạt`); },
   claimMilestone: (n, coins) => { const k = `${today().slice(0, 7)}-${n}`; if (get().ciClaimed.includes(k)) return; set((s) => ({ ciClaimed: [...s.ciClaimed, k] })); playUi('unlock'); get().award({ coins, xp: 0 }, `🎁 Mốc điểm danh ${n} ngày: +${coins} hạt`); },
   react: (k) => set({ evt: { k, t: Date.now() } }),
   setVehicle: (v) => set({ vehicle: v }),

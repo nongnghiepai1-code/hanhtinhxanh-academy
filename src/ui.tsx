@@ -45,6 +45,8 @@ export function Plant({ crop, stage, thirst, size = 120 }: { crop: Crop | null; 
 export function PlantArt({ crop, stage, thirst, size = 200 }: { crop: Crop | null; stage: number; thirst?: boolean; size?: number }) {
   if (crop === 'coffee' && stage >= 2 && !thirst) return <img src="/img/ui/coffee3d.jpg" alt="Cây cà phê" className="object-contain rounded-3xl" style={{ height: size }} />;
   if (crop === 'coffee' && stage >= 2 && thirst) return <img src="/img/ui/sick.jpg" alt="Cây cà phê khát" className="object-cover rounded-3xl" style={{ height: size, width: size * 1.6 }} />;
+  const pic = crop === 'coffee' ? (stage === 1 ? 'sprout' : '') : crop ? (stage === 1 ? 'sprout' : stage === 2 ? 'seedling' : stage >= 3 ? (crop === 'pepper' ? 'pepper' : crop === 'durian' ? 'durian' : '') : '') : '';
+  if (pic) return <img src={`/img/ui/${pic}.jpg`} alt="Cây trồng" className="object-cover rounded-3xl" style={{ height: size, width: size, border: '1.5px solid #2E8A6C', filter: thirst ? 'saturate(.45) sepia(.55) brightness(.85)' : undefined }} />;
   return <Plant crop={crop} stage={stage} thirst={thirst} size={size} />;
 }
 

@@ -174,6 +174,18 @@ export default {
         if (JSON.stringify(rec.days[today]) !== JSON.stringify(prev)) await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
         return json({ ok: true, ...(await status(env, e)) });
       }
+      // ---- nhiệm vụ tuần chung của cả công ty: số lượt làm quiz hằng ngày trong tuần ----
+      if (p === '/api/mission' && req.method === 'GET') {
+        const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401);
+        const td = shiftDate(0); const dow = (new Date(td + 'T00:00:00Z').getUTCDay() + 6) % 7; const dates: string[] = [];
+        for (let i = 0; i <= dow; i++) dates.push(new Date(new Date(td + 'T00:00:00Z').getTime() - (dow - i) * 864e5).toISOString().slice(0, 10));
+        const list = await env.LB.list({ prefix: 'emp:' });
+        const emps = ((await Promise.all(list.keys.map((k) => env.LB.get(k.name, 'json')))) as Emp[]).filter((e) => e && !DIRECTORS.includes(e.code));
+        const months = Array.from(new Set(dates.map((d) => d.slice(0, 7)))); let done = 0;
+        await Promise.all(emps.map(async (e) => { for (const m of months) { const rec = await getRec(env, m, e.code); for (const d of dates) if (d.startsWith(m) && rec.days[d]?.quiz) done++; } }));
+        const target = Math.max(10, emps.length * 4); const weekStart = dates[0];
+        return json({ week: weekStart, done, target, reached: done >= target, daysLeft: 6 - dow, people: emps.length });
+      }
       // ---- xin nghỉ phép: nhân viên gửi, Giám đốc duyệt, Kế toán xem ----
       if (p === '/api/leave' || p === '/api/leave/decide' || p === '/api/leave/cancel') {
         const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401);

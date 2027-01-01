@@ -24,7 +24,7 @@ export default function Garden() {
         <div className="flex gap-2 overflow-x-auto pb-1">{s.plots.slice(0, unl).map((_, k) => <button key={k} onClick={() => { setI(k); setRescue(null); }} className={`pill shrink-0 ${k === i ? 'bg-g text-[#06281F]' : 'bg-white text-g-d'}`}>Ô {k + 1}</button>)}</div>
         {rescue && rq ? (
           <div className="card space-y-3 rise"><b className="text-g-d">Cứu cây: câu {rescue.k + 1}/3 (đúng ≥ 2 để cứu)</b><p className="font-bold">{rq.stem}</p>
-            {rq.options.map((o, k) => <button key={k} className="opt" onClick={() => { const ok = rescue.ok + (k === rq.a ? 1 : 0); if (rescue.k === 2) { if (ok >= 2) { s.rescue(i); s.toast('💧 Đã cứu cây! Cây hết khát.'); } else s.toast('Chưa đủ 2 câu đúng, thử lại nhé.'); setRescue(null); } else setRescue({ ...rescue, k: rescue.k + 1, ok }); }}><span className="letter">{String.fromCharCode(65 + k)}</span>{o}</button>)}</div>
+            {rq.options.map((o, k) => <button key={k} className="opt" onClick={() => { const ok = rescue.ok + (k === rq.a ? 1 : 0); if (rescue.k === 2) { if (ok >= 2) { s.rescue(i); s.toast('Đã cứu cây! Cây hết khát.'); } else s.toast('Chưa đủ 2 câu đúng, thử lại nhé.'); setRescue(null); } else setRescue({ ...rescue, k: rescue.k + 1, ok }); }}><span className="letter">{String.fromCharCode(65 + k)}</span>{o}</button>)}</div>
         ) : !p.crop ? (
           <div className="card space-y-3"><b className="text-g-d text-lg">Gieo hạt vào ô {i + 1}</b><div className="grid grid-cols-3 gap-2">{(Object.keys(CROPS) as Crop[]).map((c) => <button key={c} onClick={() => s.plant(i, c)} className="card !p-2 flex flex-col items-center"><Plant crop={c} stage={3} size={80} /><b className="text-xs">{CROPS[c].name}</b></button>)}</div></div>
         ) : (<>

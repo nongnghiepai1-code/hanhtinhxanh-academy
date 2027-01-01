@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Ic } from '../icons';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store';
 
@@ -18,12 +19,12 @@ export default function Director() {
   const [Y, M] = month.split('-').map(Number);
   return (
     <div className="min-h-full bg-cream text-[#E6F5EE]">
-      <header className="flex flex-wrap items-center gap-3 px-5 lg:px-8 py-4 border-b border-[#235C4C] bg-[#12302A]"><Link to="/profile" className="btn-s !py-2 text-sm">← Quay lại</Link><Link to="/leave" className="btn-a !py-2 text-sm">📝 Đơn nghỉ phép</Link><h1 className="text-2xl lg:text-3xl font-black text-g-d flex-1">Bảng chấm công tháng {String(M).padStart(2, '0')}/{Y}</h1></header>
+      <header className="flex flex-wrap items-center gap-3 px-5 lg:px-8 py-4 border-b border-[#235C4C] bg-[#12302A]"><Link to="/profile" className="btn-s !py-2 text-sm">← Quay lại</Link><Link to="/leave" className="btn-a !py-2 text-sm"><Ic n="pencil" s={16} /> Đơn nghỉ phép</Link><h1 className="text-2xl lg:text-3xl font-black text-g-d flex-1">Bảng chấm công tháng {String(M).padStart(2, '0')}/{Y}</h1></header>
       <main className="px-5 lg:px-8 py-5 space-y-5 max-w-[1500px] mx-auto">
         <div className="card flex flex-wrap items-end gap-3">
           <label className="font-bold text-sm text-gray-600">Chọn tháng<input type="month" value={month} max={curMonth()} onChange={(e) => { setMonth(e.target.value); if (e.target.value) load(e.target.value); }} className="block mt-1 rounded-2xl border-2 border-[#235C4C] px-4 py-2.5 font-bold outline-none focus:border-g" /></label>
           <button className="btn-s" onClick={() => load()} disabled={busy}>{busy ? 'Đang tải…' : 'Tải lại'}</button>
-          <button className="btn-p" disabled={!rep || !rep.rows.length} onClick={() => rep && exportXlsx(rep)}>⬇️ Tải file Excel gửi kế toán</button>
+          <button className="btn-p" disabled={!rep || !rep.rows.length} onClick={() => rep && exportXlsx(rep)}>Tải file Excel gửi kế toán</button>
         </div>
         {err && <div className="card text-[#FF9E94] font-bold">{err}</div>}
         {rep && rep.provisional && <div className="rounded-2xl px-4 py-3 bg-[#4A3B22] border border-[#6B5528] font-bold text-[#F7C873]">Tháng này chưa kết thúc nên số liệu là TẠM TÍNH. Cuối tháng hãy bấm "Tải lại" rồi tải file để có số chính thức.</div>}
@@ -33,7 +34,7 @@ export default function Director() {
           </div>
           <div className="card overflow-x-auto"><h3 className="font-black text-g-d text-xl mb-2">Tổng hợp công, xếp hạng và thưởng</h3>
             <table className="w-full text-sm min-w-[1000px]"><thead><tr className="text-left text-gray-500 font-extrabold">{['Hạng', 'Mã', 'Họ tên', 'Nhóm', 'Ca', 'Công chuẩn', 'Công thực', 'Vắng', 'Ngoài giờ', 'Phép', 'Nghỉ tuần', 'Chưa đủ 3 việc', 'Điểm', 'Thưởng'].map((h) => <th key={h} className="py-2 pr-3">{h}</th>)}</tr></thead>
-              <tbody>{rep.rows.map((x) => <tr key={x.code} className={`border-t border-[#235C4C] ${x.prize ? 'bg-[#0F2B25]' : ''}`}><td className="py-2 pr-3 font-black">{x.prize ? ['🥇', '🥈', '🥉'][rep.rows.filter((y) => y.prize && y.rank < x.rank).length] : x.rank}</td><td className="pr-3 font-bold">{x.code}</td><td className="pr-3 font-extrabold text-g-d">{x.name}</td><td className="pr-3">{x.team}</td><td className="pr-3 whitespace-nowrap">{CA_LABEL[x.ca] || 'Cả 2 ca'}</td><td className="pr-3">{x.congChuan}</td><td className="pr-3 font-black">{x.congThuc}</td><td className={`pr-3 font-black ${x.vang ? 'text-[#FF9E94]' : ''}`}>{x.vang}</td><td className={`pr-3 font-black ${x.ngoaiGio ? 'bg-[#FF0000] text-white text-center rounded' : ''}`}>{x.ngoaiGio}</td><td className="pr-3">{x.phep}</td><td className="pr-3">{x.nghiTuan}</td><td className="pr-3">{x.chuaDu3Viec}</td><td className="pr-3 font-bold">{x.score}</td><td className="pr-3 font-black text-[#F7C873]">{vnd(x.prize)}</td></tr>)}
+              <tbody>{rep.rows.map((x) => <tr key={x.code} className={`border-t border-[#235C4C] ${x.prize ? 'bg-[#0F2B25]' : ''}`}><td className="py-2 pr-3 font-black">{x.prize ? ['1', '2', '3'][rep.rows.filter((y) => y.prize && y.rank < x.rank).length] : x.rank}</td><td className="pr-3 font-bold">{x.code}</td><td className="pr-3 font-extrabold text-g-d">{x.name}</td><td className="pr-3">{x.team}</td><td className="pr-3 whitespace-nowrap">{CA_LABEL[x.ca] || 'Cả 2 ca'}</td><td className="pr-3">{x.congChuan}</td><td className="pr-3 font-black">{x.congThuc}</td><td className={`pr-3 font-black ${x.vang ? 'text-[#FF9E94]' : ''}`}>{x.vang}</td><td className={`pr-3 font-black ${x.ngoaiGio ? 'bg-[#FF0000] text-white text-center rounded' : ''}`}>{x.ngoaiGio}</td><td className="pr-3">{x.phep}</td><td className="pr-3">{x.nghiTuan}</td><td className="pr-3">{x.chuaDu3Viec}</td><td className="pr-3 font-bold">{x.score}</td><td className="pr-3 font-black text-[#F7C873]">{vnd(x.prize)}</td></tr>)}
                 {!rep.rows.length && <tr><td colSpan={12} className="py-4 text-gray-500 font-semibold">Chưa có nhân viên nào.</td></tr>}</tbody></table>
           </div>
           <div className="card overflow-x-auto"><h3 className="font-black text-g-d text-xl mb-2">Chấm công theo ngày</h3>

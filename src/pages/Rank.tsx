@@ -40,16 +40,46 @@ export function useSync() {
   useEffect(() => { if (token) api('/api/me', token).then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) { setSrv(d); useStore.getState().applyProfile(d.emp); } }).catch(() => {}); }, [token]);
 }
 
+type Mission = { week: string; done: number; target: number; reached: boolean; daysLeft: number; people: number };
+function MissionCard({ token }: { token: string }) {
+  const s = useStore(); const [m, setM] = useState<Mission | null>(null);
+  useEffect(() => { api('/api/mission', token).then((r) => (r.ok ? r.json() : null)).then((d) => d && setM(d)).catch(() => {}); }, [token]);
+  if (!m) return null;
+  const pct = Math.min(100, Math.round((m.done / m.target) * 100)); const got = s.ciClaimed.includes('m-' + m.week);
+  return (
+    <div className="card space-y-3">
+      <div className="flex items-center justify-between gap-2"><b className="text-lg text-white inline-flex items-center gap-2"><Ic n="target" s={22} /> Nhiệm vụ tuần của cả công ty</b><span className="pill !py-1 text-xs whitespace-nowrap" style={{ background: '#143A31', color: '#47E0A0', borderColor: '#1F5A4A' }}>{m.reached ? 'Đã hoàn thành' : `Còn ${m.daysLeft + 1} ngày`}</span></div>
+      <p className="text-sm font-semibold">Cả công ty cùng làm đủ <b className="text-g-d">{m.target} lượt quiz hằng ngày</b> trong tuần này. Đã có <b className="text-g-d">{m.done}</b> lượt.</p>
+      <div className="xpbar"><i style={{ width: `${pct}%` }} /></div>
+      {m.reached ? <button className="btn-p w-full" disabled={got} onClick={() => s.claimMission(m.week, 50)}>{got ? 'Đã nhận thưởng chung tuần này' : 'Nhận thưởng chung +50 hạt'}</button> : <p className="text-xs text-gray-500 font-semibold">Mỗi bạn làm quiz hôm nay là góp thêm 1 lượt. Đủ số lượt, ai cũng nhận +50 hạt.</p>}
+    </div>
+  );
+}
+
+function TeamBoard({ rows }: { rows: Row[] }) {
+  const by: Record<string, { n: number; sum: number; ok: number }> = {};
+  rows.forEach((r) => { const k = r.team || 'Khác'; const b = (by[k] ||= { n: 0, sum: 0, ok: 0 }); b.n++; b.sum += r.score; if (r.eligible) b.ok++; });
+  const list = Object.entries(by).map(([team, b]) => ({ team, avg: Math.round(b.sum / b.n), n: b.n, ok: b.ok })).sort((a, b) => b.avg - a.avg); const max = Math.max(1, ...list.map((x) => x.avg));
+  return (
+    <div className="card space-y-3">
+      <b className="text-lg text-white inline-flex items-center gap-2"><Ic n="users" s={22} /> Xếp hạng theo nhóm</b>
+      {!list.length && <p className="text-gray-500 font-semibold text-sm">Chưa có dữ liệu.</p>}
+      {list.map((x, i) => <div key={x.team} className="space-y-1"><div className="flex justify-between text-sm font-extrabold"><span>{i + 1}. {x.team} <span className="text-gray-500 font-semibold">({x.n} người)</span></span><span className="text-g-d">{x.avg} XP trung bình</span></div><div className="xpbar"><i style={{ width: `${(x.avg / max) * 100}%` }} /></div></div>)}
+      <p className="text-xs text-gray-500 font-semibold">Điểm nhóm là trung bình XP tháng của từng người, để nhóm ít người và nhóm đông người công bằng với nhau.</p>
+    </div>
+  );
+}
+
 function ExportAttendance({ token }: { token: string }) {
   const canDl = useStore((x) => x.director || !!x.srv?.emp?.director); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
-  return <div className="space-y-1"><button className="btn-a w-full" disabled={busy || !canDl} title={canDl ? undefined : 'Chỉ Giám đốc và Kế toán được tải'} onClick={async () => { setBusy(true); setMsg(''); setMsg(await downloadAttendance(token).catch(() => 'Không kết nối được máy chủ.')); setBusy(false); }}>{busy ? 'Đang tạo file…' : `⬇️ Tải bảng chấm công gửi kế toán tính lương tháng ${Number(curMonth().slice(5))}/${curMonth().slice(0, 4)}`}</button>{msg && <p className="text-coral text-sm font-bold">{msg}</p>}{!canDl && <p className="text-xs text-amber font-bold">🔒 Chỉ Giám đốc và Kế toán được tải file này. Bà con xem bảng chấm công ở nút bên trên.</p>}<p className="text-xs text-gray-500 font-semibold">Tháng này, có ngày giờ điểm danh từng người. Chọn tháng khác ở mục "Bảng chấm công" trong Hồ sơ.</p></div>;
+  return <div className="space-y-1"><button className="btn-a w-full inline-flex items-center justify-center gap-2" disabled={busy || !canDl} title={canDl ? undefined : 'Chỉ Giám đốc và Kế toán được tải'} onClick={async () => { setBusy(true); setMsg(''); setMsg(await downloadAttendance(token).catch(() => 'Không kết nối được máy chủ.')); setBusy(false); }}>{busy ? 'Đang tạo file…' : <Ic n={canDl ? 'download' : 'lock'} s={20} />}{busy ? '' : `Tải bảng chấm công gửi kế toán tính lương tháng ${Number(curMonth().slice(5))}/${curMonth().slice(0, 4)}`}</button>{msg && <p className="text-coral text-sm font-bold">{msg}</p>}{!canDl && <p className="text-xs text-amber font-bold">Chỉ Giám đốc và Kế toán được tải file này. Bà con xem bảng chấm công ở nút bên trên.</p>}<p className="text-xs text-gray-500 font-semibold">Tháng này, có ngày giờ điểm danh từng người. Chọn tháng khác ở mục "Bảng chấm công" trong Hồ sơ.</p></div>;
 }
 export default function Rank() {
   const s = useStore(); const srv = s.srv; const [rows, setRows] = useState<Row[] | null>(null); const [err, setErr] = useState(false);
   useEffect(() => { if (!s.token) return; const id = setTimeout(() => api('/api/leaderboard', s.token).then((r) => r.json()).then((d) => setRows(d.rows)).catch(() => setErr(true)), 800); return () => clearTimeout(id); }, [s.token, srv?.score, srv?.day?.xp]);
   if (!s.token) return (
     <Shell bare><div className="pt-4"><p className="eyebrow">Giải đấu tháng</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
-      <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#6B5528]" style={{ background: '#4A3B22' }}><span className="text-5xl">🏆</span><div><p className="text-sm font-extrabold text-[#F7C873]">Thưởng cuối tháng</p><p className="text-lg font-black text-[#F7C873] leading-snug">🥇 500.000đ · 🥈 300.000đ · 🥉 200.000đ</p></div></div>
+      <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#6B5528]" style={{ background: '#4A3B22' }}><span className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ background: '#5A4626', color: '#F7C873' }}><Ic n="trophy" s={32} /></span><div><p className="text-sm font-extrabold text-[#F7C873]">Thưởng cuối tháng</p><p className="text-lg font-black text-[#F7C873] leading-snug">Thưởng: 500.000đ · 300.000đ · 🥉 200.000đ</p></div></div>
       <Arena top={DEMO.slice(0, 3)} hide={false} />
       <Climb rows={DEMO} hide={false} offcut={false} />
       <p className="text-center text-xs font-bold text-gray-500">Hình minh họa với dữ liệu mẫu. Khi đăng nhập, đấu trường dùng nhân vật thật của đồng nghiệp.</p>
@@ -63,8 +93,10 @@ export default function Rank() {
     <Shell bare>
       <div className="pt-4"><p className="eyebrow">Giải đấu tháng {srv?.month.slice(5)}/{srv?.month.slice(0, 4)}</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
       <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#6B5528]" style={{ background: '#4A3B22' }}>
-        <MyHero act="idle" mood={ok ? 'proud' : 'cool'} size={52} /><div><p className="text-lg font-black text-[#F7C873] leading-snug">🥇 500K · 🥈 300K · 🥉 200K cuối tháng 🏆</p><p className="font-semibold text-[#F7C873] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn. Điểm danh mỗi ngày được +20 điểm.</p></div>
+        <span className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ background: '#5A4626', color: '#F7C873' }}><Ic n="trophy" s={32} /></span><div><p className="text-lg font-black text-[#F7C873] leading-snug">Thưởng cuối tháng: 500K · 300K · 200K</p><p className="font-semibold text-[#F7C873] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn. Điểm danh mỗi ngày được +20 điểm.</p></div>
       </div>
+      {s.token && <MissionCard token={s.token} />}
+      {rows && <TeamBoard rows={rows} />}
       {rows && <Arena top={eligible.slice(0, 3)} hide={!!s.settings.hideRank} />}
       {rows && <Climb rows={eligible} hide={!!s.settings.hideRank} offcut={!!srv && srv.missed > 0} />}
       <div className="card space-y-3">
@@ -82,12 +114,12 @@ export default function Rank() {
       </div>
       <div className="card space-y-2">
         <b className="text-xl text-g-d">Bảng xếp hạng nhân viên</b>
-        <Link to="/attendance" className="btn-s !py-2 text-sm inline-block">📋 Xem bảng chấm công của mọi người</Link>
+        <Link to="/attendance" className="btn-s !py-2 text-sm inline-flex items-center gap-2"><Ic n="clipboard" s={18} /> Xem bảng chấm công của mọi người</Link>
         {(s.director || srv?.emp?.director) && <ExportAttendance token={s.token} />}
         {err && <p className="text-coral text-sm font-bold">Không tải được bảng xếp hạng.</p>}
         {!rows && !err && <p className="text-gray-500 font-semibold">Đang tải…</p>}
         {rows && eligible.length === 0 && <p className="text-gray-500 font-semibold">Chưa có ai đủ điều kiện.</p>}
-        {eligible.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? 'bg-[#143A31] ring-2 ring-g' : i === 0 ? 'bg-[#4A3B22]' : ''}`}><span className="w-8 text-center text-xl font-black">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span><Face a={r.avatar} p={r.photo} m={r.meta} /><div className="flex-1 min-w-0"><p className="font-extrabold text-g-d truncate">{s.settings.hideRank && r.me ? 'Ẩn danh (bạn)' : r.name}</p><p className="text-xs text-gray-500 font-semibold">{r.team} · {r.okDays} ngày đủ</p></div><b className="text-g-d">{r.score} XP</b></div>)}
+        {eligible.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? 'bg-[#143A31] ring-2 ring-g' : i === 0 ? 'bg-[#4A3B22]' : ''}`}><span className="w-8 text-center text-xl font-black">{i < 3 ? <span className="inline-flex w-7 h-7 rounded-full items-center justify-center text-sm font-black" style={{ background: ['#F7C873', '#BFD3CC', '#D79A62'][i], color: '#1A1408' }}>{i + 1}</span> : i + 1}</span><Face a={r.avatar} p={r.photo} m={r.meta} /><div className="flex-1 min-w-0"><p className="font-extrabold text-g-d truncate">{s.settings.hideRank && r.me ? 'Ẩn danh (bạn)' : r.name}</p><p className="text-xs text-gray-500 font-semibold">{r.team} · {r.okDays} ngày đủ</p></div><b className="text-g-d">{r.score} XP</b></div>)}
         {rest.length > 0 && <><p className="eyebrow pt-2">Chưa đủ điều kiện nhận thưởng</p>{rest.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 px-3 py-2 opacity-70 ${r.me ? 'font-black' : ''}`}><span className="w-8 text-center">–</span><div className="flex-1"><p className="font-bold truncate">{r.name}{r.me ? ' (bạn)' : ''}</p><p className="text-xs">{r.team} · bỏ lỡ {r.missed} ngày</p></div><span className="font-bold">{r.score} XP</span></div>)}</>}
       </div>
     </Shell>

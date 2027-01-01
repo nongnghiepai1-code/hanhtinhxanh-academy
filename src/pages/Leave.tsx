@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Ic } from '../icons';
 import { useStore } from '../store';
 import { Shell, AiCard } from '../ui';
 import { curMonth } from '../attendance';
@@ -45,8 +46,8 @@ export default function Leave() {
             <Card key={r.id} r={r} who>
               <input className="w-full" placeholder="Ghi chú cho nhân viên (không bắt buộc)" value={notes[r.id] || ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} />
               <div className="grid grid-cols-2 gap-2">
-                <button className="btn-p" disabled={busy} onClick={() => post('/api/leave/decide', { id: r.id, decision: 'approved', note: notes[r.id] })}>✅ Cho nghỉ</button>
-                <button className="btn-s" disabled={busy} onClick={() => post('/api/leave/decide', { id: r.id, decision: 'rejected', note: notes[r.id] })}>❌ Không nghỉ</button>
+                <button className="btn-p" disabled={busy} onClick={() => post('/api/leave/decide', { id: r.id, decision: 'approved', note: notes[r.id] })}>Cho nghỉ</button>
+                <button className="btn-s" disabled={busy} onClick={() => post('/api/leave/decide', { id: r.id, decision: 'rejected', note: notes[r.id] })}>Không nghỉ</button>
               </div>
             </Card>
           ))}

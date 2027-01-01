@@ -5,7 +5,7 @@ const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 const toks = (s: string) => new Set(norm(s).split(' ').filter((w) => w.length > 1));
 const jac = (a: Set<string>, b: Set<string>) => { let i = 0; a.forEach((x) => { if (b.has(x)) i++; }); const u = a.size + b.size - i; return u ? i / u : 0; };
 type Sig = { stem: string; st: Set<string>; ans: Set<string> };
-const sig = (q: Q): Sig => ({ stem: norm(q.stem), st: toks(q.stem), ans: toks(String(q.options[q.a] ?? '')) });
+export const sig = (q: Q): Sig => ({ stem: norm(q.stem), st: toks(q.stem), ans: toks(String(q.options[q.a] ?? '')) });
 export const isDup = (a: Sig, b: Sig) => { if (a.stem === b.stem) return true; const s = jac(a.st, b.st); return s >= 0.85 || (s >= 0.55 && jac(a.ans, b.ans) >= 0.5); };
 
 let base: Sig[] | null = null;

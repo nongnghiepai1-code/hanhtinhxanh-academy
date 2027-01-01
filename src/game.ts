@@ -48,11 +48,18 @@ export const dayShuffle = <T,>(a: T[], salt = '') => { const r = [...a]; const r
 // Chọn n câu, ưu tiên câu người chơi CHƯA từng gặp; hết câu mới thì lấy câu gặp lâu nhất (xoay vòng).
 // `score`: điểm thấp = ưu tiên hơn. `seen`: id -> số thứ tự lần gặp (nhỏ = cũ).
 export function pickFresh<T extends { id: string }>(pool: T[], n: number, seen: Record<string, number>, score: (q: T) => number = () => Math.random()): T[] {
-  const fresh = pool.filter((q) => !seen[q.id]).sort((a, b) => score(a) - score(b));
+  // Câu mới của hôm nay (cập nhật theo thời điểm hiện tại) được ưu tiên trước; rồi đến câu người chơi chưa từng gặp; hết thì xoay vòng câu gặp lâu nhất.
+  const liveNow = (q: T) => (q.id.startsWith('L-' + today()) ? 0 : 1);
+  const fresh = pool.filter((q) => !seen[q.id]).sort((a, b) => liveNow(a) - liveNow(b) || score(a) - score(b));
   const old = pool.filter((q) => seen[q.id]).sort((a, b) => seen[a.id] - seen[b.id]);
   const ordered = [...fresh, ...old];
-  const top = ordered.slice(0, Math.min(ordered.length, fresh.length >= n ? Math.min(fresh.length, n + 3) : n));
-  return shuffle(top).slice(0, n);
+  const top = shuffle(ordered.slice(0, Math.min(ordered.length, fresh.length >= n ? Math.min(fresh.length, n + 3) : n)));
+  // Tránh một lượt có nhiều câu cùng khuôn ("Giá lẻ của ...", "Một thùng ... đóng theo quy cách nào?"): mỗi khuôn tối đa 1 câu nếu còn câu khác để chọn.
+  const tpl = (q: T) => String((q as any).stem || '').toLowerCase().split(/\s+/).slice(0, 4).join(' ');
+  const out: T[] = []; const used = new Set<string>();
+  for (const q of [...[...top].sort((a, b) => liveNow(a) - liveNow(b)), ...ordered.slice(top.length)]) { if (out.length >= n) break; const k = tpl(q); if (k && used.has(k)) continue; used.add(k); out.push(q); }
+  for (const q of ordered) { if (out.length >= n) break; if (!out.includes(q)) out.push(q); }
+  return shuffle(out.slice(0, n));
 }
 
 // ===== Bảng XP cố định mỗi ngày (tổng 500). Làm lại chỉ để ôn luyện, không cộng thêm XP. =====

@@ -20,12 +20,6 @@ export default function Home() {
           <p className="text-xl font-black" style={{ color: out ? '#FF9E94' : '#F7C873' }}>{out ? `Điểm danh lúc ${hh(sd?.inAt)} là NGOÀI GIỜ, chưa tính công` : 'Điểm danh vào ca ngay'}</p>
           <p className="text-sm font-bold" style={{ color: out ? '#FF9E94' : '#F7C873' }}>Ca sáng điểm danh 06:00–08:00 · Ca chiều 14:00–16:00. Điểm danh ngoài giờ sẽ không được tính công ngày đó và kế toán thấy báo đỏ.</p>
           <button className="btn-p w-full text-xl !py-4 wiggle" onClick={() => s.checkIn()}>{out ? 'ĐIỂM DANH LẠI TRONG GIỜ CA' : 'ĐIỂM DANH NGAY'}</button></div>; })()}
-      {(() => { const rk = rankOf(lv); const m = streakMult(s.streak); const xpToNext = rk.next ? null : null; void xpToNext; return (
-        <div className="rounded-2xl p-3 flex items-center gap-3 border" style={{ background: rk.color + '14', borderColor: rk.color + '55' }}>
-          <span className="text-4xl wiggle">{rk.icon}</span>
-          <div className="flex-1 min-w-0"><p className="text-[11px] font-extrabold tracking-wider" style={{ color: rk.color }}>CẤP BẬC · CẤP {lv}</p><p className="font-black text-g-d leading-tight">{rk.title}</p><p className="text-xs font-semibold text-gray-600">{rk.next ? `Đạt cấp ${rk.next.at} để lên "${rk.next.title}"` : 'Bạn đã ở bậc cao nhất!'}</p></div>
-          {m > 1 && <span className="pill bg-[#4A3B22] text-[#F7C873] whitespace-nowrap"><Ic n="flame" s={16} /> Hạt ×{m}</span>}
-        </div>); })()}
       <RemindCard />
       <div className="rounded-[30px] p-3 space-y-2" style={{ background: 'linear-gradient(180deg,#0F3A30,#0A2923)', border: '1.5px solid #1F5A4A' }}>
         <Link to="/garden" className="block">
@@ -42,14 +36,7 @@ export default function Home() {
         <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#4A2626', color: '#F2B5A8' }}><Ic n="flask" s={20} />Phân {s.fert}</span>
         <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#4A3B22', color: '#F7C873' }}><Ic n="sun" s={20} />Nắng {s.sun}</span>
       </div>
-      <AiCard title="Gợi ý hôm nay">{thirsty ? 'Một cây đang khát. Tưới rồi hoàn thành Quiz 5 phút nhé!' : !s.daily.quiz ? 'Hoàn thành Quiz 5 phút để nhận XP và nước cho vườn nhé!' : 'Vườn đang ổn. Thử thêm một module trong mục Học nhé!'}</AiCard>
-      {(() => { const d = s.token ? s.srv?.day : s.dayLog[today()]; const ok = !!(d && d.in && d.quiz && d.learn) || !!s.srv?.offToday; return (
-        <div className={`rounded-3xl p-4 flex items-center gap-3 border ${ok ? 'border-[#235C4C] bg-[#143A31]' : 'border-[#6B5528] bg-[#4A3B22]'}`}>
-          <span className="text-4xl"><Ic n={ok ? 'check' : 'trophy'} s={36} /></span>
-          <div className="flex-1 min-w-0"><p className="font-black text-g-d leading-tight">{s.srv?.offToday ? 'Hôm nay là ngày nghỉ của bạn' : ok ? 'Hôm nay đã được tính điểm' : 'Điểm danh + quiz + 1 module mới được tính điểm'}</p><p className="text-sm font-semibold text-gray-600">Cuối tháng: hạng 1 thưởng 500K, hạng 2 thưởng 300K, hạng 3 thưởng 200K</p></div>
-          {!d?.in ? <button className="btn-p !px-4 !py-2.5" onClick={() => s.checkIn()}>Điểm danh</button> : <Link to="/rank" className="btn-s !px-4 !py-2.5">Xếp hạng</Link>}
-        </div>); })()}
-      <div className="flex items-baseline justify-between pt-1"><h3 className="text-2xl font-black text-g-d">Nhiệm vụ hôm nay</h3><span className="font-bold text-gray-500">{doneN}/3</span></div>
+      <div className="flex items-baseline justify-between pt-1"><h3 className="text-xl font-black text-g-d">Nhiệm vụ hôm nay</h3><span className="font-bold text-gray-500">{doneN}/3</span></div>
       <div className="card !p-3 flex items-center gap-3">
         <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-g-d shrink-0" style={{ background: '#143A31' }}><Ic n="book" s={34} /></span>
         <div className="flex-1"><p className="text-lg font-black text-g-d whitespace-nowrap">Quiz 5 phút</p><p className="text-gray-500 font-semibold text-sm whitespace-nowrap">+75 XP · +3 nước</p></div>
@@ -64,7 +51,19 @@ export default function Home() {
       {doneN === 3 && !s.daily.claimed.includes('chest') && <button className="btn-a w-full text-lg !py-4 wiggle" onClick={() => s.openChest()}>Xong 3 nhiệm vụ! Mở rương hôm nay</button>}
       {doneN === 3 && s.daily.claimed.includes('chest') && <p className="text-center text-sm font-bold text-g-d">Đã mở rương hôm nay. Mai quay lại để có rương mới!</p>}
       {s.daily.quiz && !s.daily.claimed.includes('q') && <button className="btn-a w-full" onClick={() => s.claim('q', 15)}>Nhận thưởng quiz +15 hạt</button>}
-      <h3 className="text-2xl font-black text-g-d pt-2">Ô đất của bạn</h3>
+      {(() => { const d = s.token ? s.srv?.day : s.dayLog[today()]; const ok = !!(d && d.in && d.quiz && d.learn) || !!s.srv?.offToday; return (
+        <div className={`rounded-3xl p-4 flex items-center gap-3 border ${ok ? 'border-[#235C4C] bg-[#143A31]' : 'border-[#6B5528] bg-[#4A3B22]'}`}>
+          <span className="text-4xl"><Ic n={ok ? 'check' : 'trophy'} s={36} /></span>
+          <div className="flex-1 min-w-0"><p className="font-black text-g-d leading-tight">{s.srv?.offToday ? 'Hôm nay là ngày nghỉ của bạn' : ok ? 'Hôm nay đã được tính điểm' : 'Điểm danh + quiz + 1 module mới được tính điểm'}</p><p className="text-sm font-semibold text-gray-600">Cuối tháng: hạng 1 thưởng 500K, hạng 2 thưởng 300K, hạng 3 thưởng 200K</p></div>
+          {!d?.in ? <button className="btn-p !px-4 !py-2.5" onClick={() => s.checkIn()}>Điểm danh</button> : <Link to="/rank" className="btn-s !px-4 !py-2.5">Xếp hạng</Link>}
+        </div>); })()}
+      {(() => { const rk = rankOf(lv); const m = streakMult(s.streak); const xpToNext = rk.next ? null : null; void xpToNext; return (
+        <div className="rounded-2xl p-3 flex items-center gap-3 border" style={{ background: rk.color + '14', borderColor: rk.color + '55' }}>
+          <span className="text-4xl wiggle">{rk.icon}</span>
+          <div className="flex-1 min-w-0"><p className="text-[11px] font-extrabold tracking-wider" style={{ color: rk.color }}>CẤP BẬC · CẤP {lv}</p><p className="font-black text-g-d leading-tight">{rk.title}</p><p className="text-xs font-semibold text-gray-600">{rk.next ? `Đạt cấp ${rk.next.at} để lên "${rk.next.title}"` : 'Bạn đã ở bậc cao nhất!'}</p></div>
+          {m > 1 && <span className="pill bg-[#4A3B22] text-[#F7C873] whitespace-nowrap"><Ic n="flame" s={16} /> Hạt ×{m}</span>}
+        </div>); })()}
+      <h3 className="text-xl font-black text-g-d pt-1">Ô đất của bạn</h3>
       <div className="grid grid-cols-3 gap-3">
         {s.plots.map((p, i) => i >= unlocked ? (
           <div key={i} className="aspect-square rounded-2xl bg-white/70 border border-dashed border-[#235C4C] flex flex-col items-center justify-center text-gray-400 text-xs font-extrabold"><Ic n="lock" s={24} />Cấp {[0, 0, 2, 3, 5, 7][i]}</div>
@@ -75,8 +74,8 @@ export default function Home() {
         ))}
       </div>
       <div className="flex justify-center gap-1 text-2xl">{s.items.map((id) => <span key={id}>{ITEMS.find((x) => x.id === id)?.emoji}</span>)}</div>
-      <div className="grid grid-cols-2 gap-3">
-        <Link to="/checkin" className="btn-s"><Ic n="calendar" s={18} /> Điểm danh</Link><Link to="/avatar" className="btn-s"><Ic n="user" s={18} /> Nhân vật</Link><Link to="/arcade" className="btn-s">Góc thư giãn</Link><Link to="/path" className="btn-s">Lộ trình 30 ngày</Link>
+      <div className="grid grid-cols-4 gap-2 text-center">
+        {([['/checkin', 'calendar', 'Điểm danh'], ['/avatar', 'user', 'Nhân vật'], ['/arcade', 'puzzle', 'Thư giãn'], ['/path', 'map', 'Lộ trình']] as const).map(([to, ic, lb]) => <Link key={to} to={to} className="rounded-2xl py-3 flex flex-col items-center gap-1.5 text-[13px] font-extrabold text-g-d" style={{ background: '#0F3A30', border: '1.5px solid #1F5A4A' }}><Ic n={ic} s={26} />{lb}</Link>)}
       </div>
     </Shell>
   );

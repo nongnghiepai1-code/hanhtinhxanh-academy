@@ -66,7 +66,7 @@ export function Companion() {
   return (
     <div className="fixed left-1/2 -translate-x-1/2 w-full max-w-[480px] pointer-events-none z-30" style={{ bottom: 78, height: 120 }}>
       <div className="absolute bottom-0" style={{ left: `${x}%`, transition: 'left 3s linear' }}>
-        {say && <div className="absolute bottom-full mb-1 -translate-x-1/4 w-max max-w-[210px] bg-white border-2 border-[#CFE5BF] rounded-2xl px-3 py-1.5 text-[12px] font-extrabold text-g-d shadow-soft pop" style={{ left: 0 }}>{say}<span className="absolute -bottom-2 left-6 w-3 h-3 bg-white border-r-2 border-b-2 border-[#CFE5BF] rotate-45" /></div>}
+        {say && /#\/(learn|rank)?$/.test(location.hash) && <div className="absolute bottom-full mb-1 -translate-x-1/4 w-max max-w-[210px] bg-white border-2 border-[#CFE5BF] rounded-2xl px-3 py-1.5 text-[12px] font-extrabold text-g-d shadow-soft pop" style={{ left: 0 }}>{say}<span className="absolute -bottom-2 left-6 w-3 h-3 bg-white border-r-2 border-b-2 border-[#CFE5BF] rotate-45" /></div>}
         <MyRide act={act} mood={mood} size={34} flip={flip} go={mode === 'walk'} quiet={!reacting} />
       </div>
     </div>

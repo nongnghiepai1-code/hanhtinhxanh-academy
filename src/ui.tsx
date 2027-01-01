@@ -63,12 +63,12 @@ export function HomeHeader() {
   const s = useStore(); const lv = levelOf(s.xp);
   const dayXp = Math.min(DAY_XP_MAX, Math.max(s.dayLog[today()]?.xp || 0, s.srv?.day?.xp || 0));
   return (
-    <div className="px-5 pt-5 pb-1 space-y-3">
-      <Brand right={<Link to="/notifications" className="iconbtn !w-14 !h-14 !rounded-2xl" aria-label="Thông báo"><Ic n="bell" s={26} /></Link>} />
+    <div className="px-5 pt-4 pb-1 space-y-2.5">
       <div className="flex items-center gap-3">
-        <Link to="/profile"><Avatar size={66} /></Link>
-        <div className="flex-1 min-w-0"><p className="text-[27px] font-black leading-tight text-white whitespace-nowrap">Chào bà con!</p><p className="text-base font-semibold text-gray-500 whitespace-nowrap">Cấp {lv.level} · {dayXp}/{DAY_XP_MAX} XP</p></div>
-        <span className="pill !px-3.5 !py-2 whitespace-nowrap" style={{ background: '#4A3B22', color: '#F7C873', borderColor: '#6B5528' }}><Ic n="flame" s={20} />{s.streak} ngày</span>
+        <Link to="/profile" className="shrink-0"><Avatar size={56} /></Link>
+        <div className="flex-1 min-w-0"><p className="text-[22px] font-black leading-tight text-white truncate">Chào bà con!</p><p className="text-sm font-semibold text-gray-500 truncate">Cấp {lv.level} · {dayXp}/{DAY_XP_MAX} XP</p></div>
+        <span className="pill !px-3 !py-1.5 whitespace-nowrap" style={{ background: '#4A3B22', color: '#F7C873', borderColor: '#6B5528' }}><Ic n="flame" s={18} />{s.streak}</span>
+        <Link to="/notifications" className="iconbtn !w-11 !h-11 !rounded-2xl shrink-0" aria-label="Thông báo"><Ic n="bell" s={22} /></Link>
       </div>
       <div className="xpbar"><i style={{ width: `${(dayXp / DAY_XP_MAX) * 100}%` }} /></div>
     </div>

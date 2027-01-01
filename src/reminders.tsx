@@ -48,7 +48,8 @@ export function RemindCard() {
   return (
     <div className="card space-y-2 !p-3 ring-1 ring-[#6B5528]" style={{ background: '#4A3B22' }}>
       <p className="eyebrow !m-0">NHẮC VIỆC HÔM NAY</p>
-      {list.map((r) => <div key={r.key} className="flex items-center gap-2"><span className={`text-2xl ${r.urgent ? 'wiggle' : ''}`}><Ic n={r.icon} s={26} /></span><p className="flex-1 text-sm font-bold leading-snug text-g-d">{r.text}</p>{r.act ? <button onClick={r.act} className={`${r.urgent ? 'btn-a' : 'btn-s'} !px-3 !py-1.5 !text-sm whitespace-nowrap`}>{r.cta}</button> : <Link to={r.to} className={`${r.urgent ? 'btn-a' : 'btn-s'} !px-3 !py-1.5 !text-sm whitespace-nowrap`}>{r.cta}</Link>}</div>)}
+      {[...list].sort((a, b) => Number(!!b.urgent) - Number(!!a.urgent)).slice(0, 2).map((r) => <div key={r.key} className="flex items-center gap-2"><span className={`text-2xl ${r.urgent ? 'wiggle' : ''}`}><Ic n={r.icon} s={26} /></span><p className="flex-1 text-sm font-bold leading-snug text-g-d">{r.text}</p>{r.act ? <button onClick={r.act} className={`${r.urgent ? 'btn-a' : 'btn-s'} !px-3 !py-1.5 !text-sm whitespace-nowrap`}>{r.cta}</button> : <Link to={r.to} className={`${r.urgent ? 'btn-a' : 'btn-s'} !px-3 !py-1.5 !text-sm whitespace-nowrap`}>{r.cta}</Link>}</div>)}
+      {list.length > 2 && <p className="text-xs font-bold text-[#F7C873]">Còn {list.length - 2} việc khác trong mục Nhiệm vụ bên dưới</p>}
       {canAsk && <button className="text-xs font-extrabold text-[#F7C873] underline" onClick={() => Notification.requestPermission().then((p) => p === 'granted' && s.toast('Đã bật thông báo nhắc việc'))}>🔔 Bật thông báo nhắc việc khi mở tab khác</button>}
     </div>
   );

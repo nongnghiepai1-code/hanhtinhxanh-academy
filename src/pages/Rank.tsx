@@ -41,8 +41,8 @@ export function useSync() {
 }
 
 function ExportAttendance({ token }: { token: string }) {
-  const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
-  return <div className="space-y-1"><button className="btn-a w-full" disabled={busy} onClick={async () => { setBusy(true); setMsg(''); setMsg(await downloadAttendance(token).catch(() => 'Không kết nối được máy chủ.')); setBusy(false); }}>{busy ? 'Đang tạo file…' : `⬇️ Tải bảng chấm công gửi kế toán tính lương tháng ${Number(curMonth().slice(5))}/${curMonth().slice(0, 4)}`}</button>{msg && <p className="text-coral text-sm font-bold">{msg}</p>}<p className="text-xs text-gray-500 font-semibold">Tháng này, có ngày giờ điểm danh từng người. Chọn tháng khác ở mục "Bảng chấm công" trong Hồ sơ.</p></div>;
+  const canDl = useStore((x) => x.director || !!x.srv?.emp?.director); const [busy, setBusy] = useState(false); const [msg, setMsg] = useState('');
+  return <div className="space-y-1"><button className="btn-a w-full" disabled={busy || !canDl} title={canDl ? undefined : 'Chỉ Giám đốc và Kế toán được tải'} onClick={async () => { setBusy(true); setMsg(''); setMsg(await downloadAttendance(token).catch(() => 'Không kết nối được máy chủ.')); setBusy(false); }}>{busy ? 'Đang tạo file…' : `⬇️ Tải bảng chấm công gửi kế toán tính lương tháng ${Number(curMonth().slice(5))}/${curMonth().slice(0, 4)}`}</button>{msg && <p className="text-coral text-sm font-bold">{msg}</p>}{!canDl && <p className="text-xs text-amber font-bold">🔒 Chỉ Giám đốc và Kế toán được tải file này. Bà con xem bảng chấm công ở nút bên trên.</p>}<p className="text-xs text-gray-500 font-semibold">Tháng này, có ngày giờ điểm danh từng người. Chọn tháng khác ở mục "Bảng chấm công" trong Hồ sơ.</p></div>;
 }
 export default function Rank() {
   const s = useStore(); const srv = s.srv; const [rows, setRows] = useState<Row[] | null>(null); const [err, setErr] = useState(false);

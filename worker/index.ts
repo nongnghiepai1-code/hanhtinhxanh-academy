@@ -23,7 +23,7 @@ const newPw = () => Array.from(rand(8), (x) => 'abcdefghjkmnpqrstuvwxyz23456789'
 // "ngày học" của nhân viên: 24 giờ tính từ giờ vào ca (giờ Việt Nam)
 const shiftDate = (shift: number, now = Date.now()) => new Date(now + 7 * 3600e3 - shift * 3600e3).toISOString().slice(0, 10);
 const weekday = (date: string) => new Date(date + 'T00:00:00Z').getUTCDay();
-const DIRECTORS = ['gd']; // mã tài khoản Giám đốc: được xem và xuất bảng chấm công
+const DIRECTORS = ['gd', 'ketoan', 'kt']; // mã tài khoản Giám đốc và Kế toán: được xem và tải bảng chấm công (mọi người khác chỉ thấy nút, không tải được)
 const PRIZES = [500000, 300000, 200000];
 const withProfile = (e: Emp) => ({ ...pub(e), avatar: e.avatar, photo: e.photo, meta: e.meta });
 const pub = (e: Emp) => ({ code: e.code, name: e.name, team: e.team, shift: e.shift, off: e.off, leave: e.leave, from: e.from, ca: e.ca || '', director: DIRECTORS.includes(e.code) });
@@ -119,7 +119,7 @@ export default {
       }
       // ---- bảng chấm công: chỉ tài khoản Giám đốc ----
       if (p === '/api/director/attendance' && req.method === 'GET') {
-        const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401); if (!DIRECTORS.includes(me.code)) return json({ error: 'Chỉ Giám đốc được xem bảng chấm công.' }, 403);
+        const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401); if (!DIRECTORS.includes(me.code)) return json({ error: 'Chỉ Giám đốc và Kế toán được tải bảng chấm công.' }, 403);
         const m = url.searchParams.get('month') || shiftDate(0).slice(0, 7); if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)) return json({ error: 'month không hợp lệ' }, 400);
         return json(await monthReport(env, m));
       }

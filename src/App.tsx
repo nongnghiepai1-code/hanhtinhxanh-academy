@@ -28,6 +28,7 @@ import Profile from './pages/Profile';
 import Notifications from './pages/Notifications';
 import Manager from './pages/Manager';
 import Director from './pages/Director';
+import Leave from './pages/Leave';
 import Attendance from './pages/Attendance';
 import Admin from './pages/Admin';
 import Checkin from './pages/Checkin';
@@ -73,6 +74,7 @@ export default function App() {
       <Route path="/avatar" element={<AvatarEditor />} />
       <Route path="/notifications" element={<Notifications />} />
       <Route path="/director" element={<Director />} />
+      <Route path="/leave" element={<Leave />} />
       <Route path="/attendance" element={<Attendance />} />
       <Route path="/manager" element={<Manager />} />
       <Route path="/manager/report" element={<Manager />} />

@@ -23,6 +23,7 @@ const newPw = () => Array.from(rand(8), (x) => 'abcdefghjkmnpqrstuvwxyz23456789'
 // "ngày học" của nhân viên: 24 giờ tính từ giờ vào ca (giờ Việt Nam)
 const shiftDate = (shift: number, now = Date.now()) => new Date(now + 7 * 3600e3 - shift * 3600e3).toISOString().slice(0, 10);
 const weekday = (date: string) => new Date(date + 'T00:00:00Z').getUTCDay();
+const APPROVERS = ['gd']; // chỉ Giám đốc duyệt đơn nghỉ phép
 const DIRECTORS = ['gd', 'ketoan', 'kt']; // mã tài khoản Giám đốc và Kế toán: được xem và tải bảng chấm công (mọi người khác chỉ thấy nút, không tải được)
 const PRIZES = [500000, 300000, 200000];
 const withProfile = (e: Emp) => ({ ...pub(e), avatar: e.avatar, photo: e.photo, meta: e.meta });
@@ -172,6 +173,47 @@ export default {
         e.lastTotal = total; if (JSON.stringify({ a: e.avatar, p: e.photo, m: e.meta, t: e.lastTotal }) !== before) await env.LB.put(`emp:${e.code}`, JSON.stringify(e));
         if (JSON.stringify(rec.days[today]) !== JSON.stringify(prev)) await env.LB.put(`u:${month}:${e.code}`, JSON.stringify(rec), { expirationTtl: 70 * 86400 });
         return json({ ok: true, ...(await status(env, e)) });
+      }
+      // ---- xin nghỉ phép: nhân viên gửi, Giám đốc duyệt, Kế toán xem ----
+      if (p === '/api/leave' || p === '/api/leave/decide' || p === '/api/leave/cancel') {
+        const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401);
+        type LR = { id: string; code: string; name: string; team: string; from: string; to: string; days: string[]; reason: string; status: 'pending' | 'approved' | 'rejected' | 'cancelled'; at: number; decidedAt?: number; note?: string };
+        const all = ((await env.LB.get('leaves', 'json')) as LR[] | null) || [];
+        const isApprover = APPROVERS.includes(me.code), isView = DIRECTORS.includes(me.code);
+        if (p === '/api/leave' && req.method === 'GET') {
+          const mine = all.filter((r) => r.code === me.code).sort((a, b) => b.at - a.at);
+          const month = url.searchParams.get('month') || '';
+          const team = isView ? all.filter((r) => !month || r.days.some((d) => d.startsWith(month))).sort((a, b) => b.at - a.at) : [];
+          return json({ mine, all: team, approver: isApprover, viewer: isView, pending: isView ? all.filter((r) => r.status === 'pending').length : 0 });
+        }
+        if (req.method !== 'POST') return json({ error: 'method' }, 405);
+        const b = (await req.json().catch(() => ({}))) as any;
+        if (p === '/api/leave') {
+          if (isView) return json({ error: 'Tài khoản Giám đốc và Kế toán không xin nghỉ phép ở đây.' }, 400);
+          const from = clean(b.from, 10), to = clean(b.to || b.from, 10), reason = clean(b.reason, 300);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to)) return json({ error: 'Ngày không hợp lệ.' }, 400);
+          if (to < from) return json({ error: 'Ngày kết thúc phải sau ngày bắt đầu.' }, 400);
+          if (from < shiftDate(0)) return json({ error: 'Chỉ xin nghỉ từ hôm nay trở đi. Nghỉ đã qua hãy báo trực tiếp Giám đốc.' }, 400);
+          if (reason.length < 3) return json({ error: 'Vui lòng ghi lý do nghỉ.' }, 400);
+          const days: string[] = []; for (let d = new Date(from + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= to && days.length < 31; d.setUTCDate(d.getUTCDate() + 1)) days.push(d.toISOString().slice(0, 10));
+          if (days.length > 30) return json({ error: 'Một đơn tối đa 30 ngày.' }, 400);
+          const mineOpen = all.filter((r) => r.code === me.code && r.status === 'pending');
+          if (mineOpen.length >= 5) return json({ error: 'Bạn còn 5 đơn đang chờ duyệt. Chờ Giám đốc duyệt bớt rồi gửi tiếp.' }, 400);
+          if (all.some((r) => r.code === me.code && ['pending', 'approved'].includes(r.status) && r.days.some((d) => days.includes(d)))) return json({ error: 'Đã có đơn nghỉ trùng ngày này.' }, 400);
+          const r: LR = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), code: me.code, name: me.name, team: me.team, from, to, days, reason, status: 'pending', at: Date.now() };
+          await env.LB.put('leaves', JSON.stringify([...all, r].slice(-600))); return json({ ok: true, request: r });
+        }
+        const r = all.find((x) => x.id === clean(b.id, 40)); if (!r) return json({ error: 'Không tìm thấy đơn.' }, 404);
+        if (p === '/api/leave/cancel') {
+          if (r.code !== me.code || r.status !== 'pending') return json({ error: 'Chỉ rút được đơn của mình đang chờ duyệt.' }, 400);
+          r.status = 'cancelled'; await env.LB.put('leaves', JSON.stringify(all)); return json({ ok: true });
+        }
+        if (!isApprover) return json({ error: 'Chỉ Giám đốc được duyệt đơn nghỉ.' }, 403);
+        if (r.status !== 'pending') return json({ error: 'Đơn này đã được xử lý.' }, 400);
+        const dec = b.decision === 'approved' ? 'approved' : b.decision === 'rejected' ? 'rejected' : ''; if (!dec) return json({ error: 'Thiếu quyết định.' }, 400);
+        r.status = dec; r.decidedAt = Date.now(); r.note = clean(b.note, 200);
+        if (dec === 'approved') { const e = (await env.LB.get(`emp:${r.code}`, 'json')) as Emp | null; if (e) { e.leave = Array.from(new Set([...e.leave, ...r.days])).sort(); await env.LB.put(`emp:${r.code}`, JSON.stringify(e)); } }
+        await env.LB.put('leaves', JSON.stringify(all)); return json({ ok: true, request: r });
       }
       if (p === '/api/me') { const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401); return json({ emp: withProfile(e), ...(await status(env, e)) }); }
       if (p === '/api/leaderboard') {

@@ -1,0 +1,33 @@
+// Xin nghỉ phép: nhân viên gửi, Giám đốc duyệt, đơn duyệt vào bảng chấm công (kế toán thấy), phân quyền đúng.
+import assert from 'node:assert/strict';
+const store = new Map<string, string>();
+const LB = { get: async (k: string, t?: string) => { const v = store.get(k); return v === undefined ? null : t === 'json' ? JSON.parse(v) : v; }, put: async (k: string, v: string) => { store.set(k, v); }, delete: async (k: string) => { store.delete(k); }, list: async ({ prefix = '' } = {}) => ({ keys: [...store.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }) };
+const env: any = { LB, ADMIN_KEY: 'k', ASSETS: { fetch: async () => new Response('x') } };
+const worker = (await import('../worker/index')).default as any;
+const call = async (path: string, body?: any, token?: string, admin = false) => { const h: any = { 'content-type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}), ...(admin ? { 'x-admin-key': 'k' } : {}) }; const r = await worker.fetch(new Request('https://x' + path, { method: body ? 'POST' : 'GET', headers: h, body: body ? JSON.stringify(body) : undefined }), env); return { status: r.status, body: await r.json().catch(() => ({})) as any }; };
+const mk = async (code: string) => { const r = await call('/api/admin/employee', { code, name: 'NV ' + code, team: 'KD', shift: 8, off: [], resetPassword: true }, undefined, true); return (await call('/api/login', { code, password: r.body.password })).body.token as string; };
+const nv = await mk('nv1'), nv2 = await mk('nv2'), gd = await mk('gd'), kt = await mk('ketoan');
+const day = (n: number) => new Date(Date.now() + 7 * 3600e3 + n * 864e5).toISOString().slice(0, 10);
+
+assert.equal((await call('/api/leave', { from: day(1), to: day(2), reason: '' }, nv)).status, 400, 'thiếu lý do');
+assert.equal((await call('/api/leave', { from: day(-3), to: day(-3), reason: 'ốm' }, nv)).status, 400, 'ngày đã qua');
+assert.equal((await call('/api/leave', { from: day(3), to: day(1), reason: 'việc nhà' }, nv)).status, 400, 'đảo ngày');
+const ok = await call('/api/leave', { from: day(1), to: day(2), reason: 'Con ốm' }, nv); assert.equal(ok.status, 200); assert.deepEqual(ok.body.request.days, [day(1), day(2)]);
+assert.equal((await call('/api/leave', { from: day(2), to: day(2), reason: 'Trùng ngày' }, nv)).status, 400, 'trùng ngày');
+assert.equal((await call('/api/leave', { from: day(1), to: day(1), reason: 'GD nghỉ' }, gd)).status, 400, 'GD không xin ở đây');
+const id = ok.body.request.id;
+// Phân quyền: nhân viên khác không thấy đơn, không duyệt được; kế toán xem nhưng không duyệt
+assert.equal((await call('/api/leave', undefined, nv2)).body.mine.length, 0); assert.equal((await call('/api/leave', undefined, nv2)).body.all.length, 0);
+assert.equal((await call('/api/leave/decide', { id, decision: 'approved' }, nv2)).status, 403);
+assert.equal((await call('/api/leave/decide', { id, decision: 'approved' }, kt)).status, 403);
+assert.equal((await call('/api/leave', undefined, kt)).body.all.length, 1); assert.equal((await call('/api/leave', undefined, gd)).body.pending, 1);
+// Duyệt: vào danh sách nghỉ phép của nhân viên
+assert.equal((await call('/api/leave/decide', { id, decision: 'approved', note: 'Ok em' }, gd)).status, 200);
+assert.equal((await call('/api/leave/decide', { id, decision: 'rejected' }, gd)).status, 400, 'không duyệt lại');
+const me = (await call('/api/me', undefined, nv)).body; assert.ok(me.emp.leave.includes(day(1)) && me.emp.leave.includes(day(2)), 'ngày nghỉ vào hồ sơ');
+assert.equal((await call('/api/leave', undefined, nv)).body.mine[0].status, 'approved');
+// Không duyệt: không vào ngày nghỉ; rút đơn
+const o2 = await call('/api/leave', { from: day(5), to: day(5), reason: 'Việc riêng' }, nv2); await call('/api/leave/decide', { id: o2.body.request.id, decision: 'rejected' }, gd);
+assert.ok(!(await call('/api/me', undefined, nv2)).body.emp.leave.includes(day(5)));
+const o3 = await call('/api/leave', { from: day(6), to: day(6), reason: 'Rút thử' }, nv2); assert.equal((await call('/api/leave/cancel', { id: o3.body.request.id }, nv)).status, 400); assert.equal((await call('/api/leave/cancel', { id: o3.body.request.id }, nv2)).status, 200);
+console.log('leave.test: tất cả đạt');

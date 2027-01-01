@@ -18,7 +18,7 @@ export default function Director() {
   const [Y, M] = month.split('-').map(Number);
   return (
     <div className="min-h-full bg-cream text-[#E6F5EE]">
-      <header className="flex flex-wrap items-center gap-3 px-5 lg:px-8 py-4 border-b border-[#235C4C] bg-[#12302A]"><Link to="/profile" className="btn-s !py-2 text-sm">← Quay lại</Link><h1 className="text-2xl lg:text-3xl font-black text-g-d flex-1">Bảng chấm công tháng {String(M).padStart(2, '0')}/{Y}</h1></header>
+      <header className="flex flex-wrap items-center gap-3 px-5 lg:px-8 py-4 border-b border-[#235C4C] bg-[#12302A]"><Link to="/profile" className="btn-s !py-2 text-sm">← Quay lại</Link><Link to="/leave" className="btn-a !py-2 text-sm">📝 Đơn nghỉ phép</Link><h1 className="text-2xl lg:text-3xl font-black text-g-d flex-1">Bảng chấm công tháng {String(M).padStart(2, '0')}/{Y}</h1></header>
       <main className="px-5 lg:px-8 py-5 space-y-5 max-w-[1500px] mx-auto">
         <div className="card flex flex-wrap items-end gap-3">
           <label className="font-bold text-sm text-gray-600">Chọn tháng<input type="month" value={month} max={curMonth()} onChange={(e) => { setMonth(e.target.value); if (e.target.value) load(e.target.value); }} className="block mt-1 rounded-2xl border-2 border-[#235C4C] px-4 py-2.5 font-bold outline-none focus:border-g" /></label>

@@ -1,5 +1,5 @@
 import { dedupe, type Q } from './dedupe';
-import { judge, vnMinutes, hhmmOf, caFromMinutes, WINDOWS, type Ca } from './attendance';
+import { judge, vnMinutes, hhmmOf, caFromMinutes, WINDOWS, CA_NAME, type Ca } from './attendance';
 // Worker: tài khoản nhân viên, đăng nhập, ngày học theo ca, bảng xếp hạng. Dữ liệu trong KV.
 interface Env { LB: KVNamespace; ASSETS: Fetcher; ADMIN_KEY: string }
 // in = điểm danh HỢP LỆ (đúng khung giờ ca) mới tính công. out = có bấm điểm danh nhưng ngoài giờ (không tính công, báo đỏ). inAt = giờ bấm do máy chủ ghi.
@@ -55,18 +55,24 @@ const isAdmin = (req: Request, env: Env) => !!env.ADMIN_KEY && req.headers.get('
 const getRec = async (env: Env, month: string, code: string) => ((await env.LB.get(`u:${month}:${code}`, 'json')) as Rec | null) || { days: {} };
 const emptyDay = (): Day => ({ in: false, quiz: false, learn: false, xp: 0 });
 // Công ty làm việc online: KHÔNG có ngày lễ mặc định. Chỉ miễn chấm công ngày nghỉ tuần riêng của từng người và ngày phép đã duyệt; điểm danh ngày lễ vẫn tính công bình thường.
-const exempt = (e: Emp, date: string) => date < CONTEST_START || date < e.from || e.off.includes(weekday(date)) || e.leave.includes(date);
+// Lịch trực theo ngày (lấy từ bảng ca trực của công ty): S = ca sáng, T = ca tối (chiều), N = nghỉ. Khoá KV `sched:YYYY-MM` = { mã nhân viên: { 'YYYY-MM-DD': 'S'|'T'|'N' } }.
+// Nhân viên có lịch trong tháng thì ca và ngày nghỉ LẤY THEO LỊCH (thay ngày nghỉ tuần cố định); người chưa có lịch giữ quy tắc cũ.
+type Sched = Record<string, Record<string, 'S' | 'T' | 'N'>>;
+const loadSched = async (env: Env, month: string) => ((await env.LB.get(`sched:${month}`, 'json')) as Sched | null) || {};
+const planOf = (sc: Sched, e: Emp, date: string): 'S' | 'T' | 'N' | undefined => sc[e.code]?.[date];
+const hasPlan = (sc: Sched, e: Emp) => !!sc[e.code] && Object.keys(sc[e.code]).length > 0;
+const exempt = (e: Emp, date: string, sc: Sched = {}) => date < CONTEST_START || date < e.from || (hasPlan(sc, e) ? planOf(sc, e, date) === 'N' : e.off.includes(weekday(date))) || e.leave.includes(date);
 
 async function status(env: Env, e: Emp) {
-  const today = shiftDate(0); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code);
+  const today = shiftDate(0); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code); const sc = await loadSched(env, month);
   const dom = Number(today.slice(8)); let score = 0, ok = 0, missed = 0, ci = 0; const cal: Record<number, string> = {};
   for (let d = 1; d <= dom; d++) {
     const k = `${month}-${String(d).padStart(2, '0')}`; const day = rec.days[k]; const good = !!day && day.in && day.quiz && day.learn;
-    if (exempt(e, k)) { cal[d] = 'off'; continue; }
+    if (exempt(e, k, sc)) { cal[d] = 'off'; continue; }
     if (day?.in) { ci++; score += CHECKIN_PTS; }
     if (good) { ok++; score += day.xp; cal[d] = 'ok'; } else if (d < dom) { missed++; cal[d] = day?.out && !day.in ? 'out' : 'miss'; } else cal[d] = day?.in ? 'part' : day?.out ? 'out' : 'todo';
   }
-  return { today, month, dom, day: rec.days[today] || emptyDay(), offToday: exempt(e, today), score, ok, missed, cal, checkins: ci, ciPts: ci * CHECKIN_PTS };
+  return { today, month, dom, day: rec.days[today] || emptyDay(), offToday: exempt(e, today, sc), planToday: planOf(sc, e, today) || '', score, ok, missed, cal, checkins: ci, ciPts: ci * CHECKIN_PTS };
 }
 
 // Bảng chấm công một tháng cho Giám đốc.
@@ -76,6 +82,7 @@ async function monthReport(env: Env, month: string) {
   const [Y, M] = month.split('-').map(Number); const last = new Date(Date.UTC(Y, M, 0)).getUTCDate();
   const list = await env.LB.list({ prefix: 'emp:' });
   const emps = ((await Promise.all(list.keys.map((k) => env.LB.get(k.name, 'json')))) as Emp[]).filter((e) => e && !DIRECTORS.includes(e.code));
+  const sc = await loadSched(env, month);
   const today = shiftDate(0); const dom = month < today.slice(0, 7) ? last + 1 : month === today.slice(0, 7) ? Number(today.slice(8)) : 0;
   const rows = await Promise.all(emps.map(async (e) => {
     const rec = await getRec(env, month, e.code);
@@ -85,7 +92,7 @@ async function monthReport(env: Env, month: string) {
       if (d > dom) { days.push({ d, st: '' }); continue; }
       if (date < CONTEST_START || date < e.from) { days.push({ d, st: 'pre' }); continue; }
       if (e.leave.includes(date)) { phep++; days.push({ d, st: 'leave' }); continue; }
-      if (e.off.includes(weekday(date))) { nghiTuan++; days.push({ d, st: 'off' }); continue; }
+      if (hasPlan(sc, e) ? planOf(sc, e, date) === 'N' : e.off.includes(weekday(date))) { nghiTuan++; days.push({ d, st: 'off' }); continue; }
       if (day?.in) {
         const ca = day.inCa || (day.inAt ? caFromMinutes(vnMinutes(new Date(day.inAt))) : undefined);
         congChuan++; congThuc++; score += CHECKIN_PTS; if (ca === 'sang') congSang++; else if (ca === 'chieu') congChieu++;
@@ -145,8 +152,12 @@ export default {
       // ---- điểm danh: máy chủ ghi ngày, giờ thật và kiểm tra khung giờ của ca ----
       if (p === '/api/checkin' && req.method === 'POST') {
         const e = await auth(req, env); if (!e) return json({ error: 'auth' }, 401);
-        const now = new Date(); const j = judge(e.ca, vnMinutes(now));
-        const today = shiftDate(0); const month = today.slice(0, 7); const rec = await getRec(env, month, e.code); const prev = rec.days[today] || emptyDay();
+        const now = new Date(); const today = shiftDate(0); const month = today.slice(0, 7); const sc = await loadSched(env, month);
+        const plan = planOf(sc, e, today); const planCa: Ca | undefined = plan === 'S' ? 'sang' : plan === 'T' ? 'chieu' : e.ca;
+        const mins = vnMinutes(now); let j = judge(planCa, mins);
+        if (plan === 'N') j = { ok: false, reason: 'Hôm nay bạn nghỉ theo lịch trực nên không cần điểm danh. Nếu được gọi đi làm, hãy báo Giám đốc để xếp lại ca.' };
+        else if (!j.ok && plan) { const other = judge(planCa === 'sang' ? 'chieu' : 'sang', mins); if (other.ok) j = { ok: false, reason: `SAI CA: lịch trực hôm nay của bạn là ${CA_NAME[planCa!]}, bạn đang điểm danh vào khung ${CA_NAME[other.ca!]}. Không tính công, Giám đốc sẽ thấy báo đỏ.` }; }
+        const rec = await getRec(env, month, e.code); const prev = rec.days[today] || emptyDay();
         let changed = false;
         if (!prev.in) {
           if (j.ok) { rec.days[today] = { ...prev, in: true, out: false, inAt: now.toISOString(), inCa: j.ca }; changed = true; }
@@ -253,6 +264,15 @@ export default {
       // ---- quản trị (khoá admin) ----
       if (p.startsWith('/api/admin/')) {
         if (!isAdmin(req, env)) return json({ error: 'Khoá quản trị không đúng.' }, 403);
+        // Nạp lịch trực của tháng: { month:'2027-01', plan:{ nv001:{ '2027-01-01':'S', ... } } }. Ghi đè lịch cũ của tháng đó.
+        if (p === '/api/admin/schedule' && req.method === 'POST') {
+          const b = (await req.json()) as { month?: string; plan?: Sched }; const m = String(b.month || '');
+          if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m) || !b.plan || typeof b.plan !== 'object') return json({ error: 'Cần month (YYYY-MM) và plan.' }, 400);
+          const out: Sched = {}; let n = 0;
+          for (const [code, days] of Object.entries(b.plan)) { if (!(await env.LB.get(`emp:${normCode(code)}`))) return json({ error: `Không có nhân viên ${code}.` }, 400); const c = normCode(code); out[c] = {}; for (const [d, v] of Object.entries(days || {})) if (d.startsWith(m + '-') && /^\d{4}-\d{2}-\d{2}$/.test(d) && (v === 'S' || v === 'T' || v === 'N')) { out[c][d] = v; n++; } }
+          await env.LB.put(`sched:${m}`, JSON.stringify(out)); return json({ ok: true, month: m, employees: Object.keys(out).length, days: n });
+        }
+        if (p === '/api/admin/schedule' && req.method === 'GET') { const m = url.searchParams.get('month') || shiftDate(0).slice(0, 7); return json({ month: m, plan: await loadSched(env, m) }); }
         if (p === '/api/admin/content' && req.method === 'POST') {
           const c = (await req.json()) as any; const t = (x: unknown, n: number) => String(x ?? '').slice(0, n);
           if (!/^\d{4}-\d{2}-\d{2}$/.test(String(c.date))) return json({ error: 'date không hợp lệ' }, 400);

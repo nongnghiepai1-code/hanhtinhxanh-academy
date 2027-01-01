@@ -67,7 +67,7 @@ export function playUi(k: Ui) {
 }
 
 // ===== Âm thanh vui nhộn cho vườn, học, giải trí =====
-export type Fx2 = 'water' | 'fert' | 'sun' | 'plant' | 'dig' | 'harvest' | 'pop' | 'combo' | 'fanfare' | 'spin' | 'chest' | 'streak' | 'page' | 'flip' | 'match' | 'tick' | 'chirp' | 'cricket' | 'cow' | 'pig' | 'rooster' | 'frog' | 'elephant' | 'turtle' | 'clap' | 'cheer' | 'whistle' | 'drum' | 'aww' | 'wow' | 'horn' | 'bell';
+export type Fx2 = 'water' | 'fert' | 'sun' | 'plant' | 'dig' | 'harvest' | 'pop' | 'combo' | 'fanfare' | 'spin' | 'chest' | 'streak' | 'page' | 'flip' | 'match' | 'tick' | 'chirp' | 'cricket' | 'cow' | 'pig' | 'rooster' | 'frog' | 'elephant' | 'turtle' | 'clap' | 'cheer' | 'whistle' | 'drum' | 'aww' | 'wow' | 'horn' | 'bell' | 'sparkle' | 'jingle' | 'crowd' | 'wind' | 'drip' | 'gong' | 'harp' | 'swoosh' | 'hello' | 'check';
 let lastFx = 0;
 export function playFx(k: Fx2) {
   if (!soundOn()) return;
@@ -105,6 +105,16 @@ export function playFx(k: Fx2) {
     case 'wow': tone(c, { f: 330, f2: 880, d: .35, type: 'triangle', v: .12, vib: 8, vibHz: 10 }); tone(c, { f: 880, f2: 990, t: .35, d: .35, type: 'sine', v: .1 }); break;
     case 'horn': [0, .16].forEach((t0) => { tone(c, { f: 466, t: t0, d: .14, type: 'sawtooth', v: .1 }); tone(c, { f: 587, t: t0, d: .14, type: 'sawtooth', v: .08 }); }); tone(c, { f: 466, t: .34, d: .5, type: 'sawtooth', v: .1 }); tone(c, { f: 698, t: .34, d: .5, type: 'sawtooth', v: .08 }); break; // kèn mừng
     case 'bell': [1319, 1760, 2093].forEach((f, i) => tone(c, { f, t: i * .09, d: .6, type: 'sine', v: .08 })); break; // chuông ting ting
+    case 'sparkle': for (let i = 0; i < 6; i++) tone(c, { f: 1800 + Math.random() * 2400, t: i * .06 + Math.random() * .03, d: .25, type: 'sine', v: .05 }); break; // lấp lánh
+    case 'jingle': [1568, 1976, 2349, 2637].forEach((f, i) => tone(c, { f, t: i * .055, d: .22, type: 'triangle', v: .08 })); tone(c, { f: 3136, t: .25, d: .4, type: 'sine', v: .05 }); break; // đồng xu leng keng
+    case 'crowd': noise(c, { d: 1.3, f: 1200, f2: 2400, v: .07, q: .4 }); for (let i = 0; i < 8; i++) noise(c, { t: .4 + i * .07, d: .05, f: 2000 + Math.random() * 2000, v: .08, q: .8 }); break; // khán đài xôn xao
+    case 'wind': noise(c, { d: 1.6, f: 400, f2: 900, v: .05, q: .3 }); break; // gió nhẹ
+    case 'drip': tone(c, { f: 1400, f2: 700, d: .12, type: 'sine', v: .09 }); tone(c, { f: 1100, f2: 600, t: .35, d: .1, type: 'sine', v: .05 }); break; // giọt nước
+    case 'gong': tone(c, { f: 196, d: 1.4, type: 'sine', v: .16, vib: 2, vibHz: 3 }); tone(c, { f: 392, d: 1, type: 'triangle', v: .07 }); noise(c, { d: .5, f: 900, v: .05, q: .5 }); break; // cồng khai cuộc
+    case 'harp': [392, 494, 587, 784, 988].forEach((f, i) => tone(c, { f, t: i * .07, d: .6, type: 'triangle', v: .07 })); break; // đàn hạc lướt
+    case 'swoosh': noise(c, { d: .28, f: 500, f2: 3200, v: .09, q: .5 }); break; // vụt chuyển cảnh
+    case 'hello': [523, 659, 784].forEach((f, i) => tone(c, { f, t: i * .1, d: .3, type: 'sine', v: .08 })); break; // chào
+    case 'check': tone(c, { f: 660, d: .09, type: 'triangle', v: .1 }); tone(c, { f: 990, t: .09, d: .22, type: 'triangle', v: .1 }); break; // "ting" đã xong
     case 'turtle': tone(c, { f: 330, f2: 300, d: .35, type: 'triangle', v: .08, vib: 4, vibHz: 4 }); tone(c, { f: 310, f2: 270, t: .45, d: .4, type: 'triangle', v: .08 }); break; // rùa khò khè
   }
 }
@@ -171,4 +181,39 @@ export function cheerResult(ratio: number, name: string) {
   if (ratio >= 0.9) { playFx('drum'); setTimeout(() => { playFx('cheer'); playFx('horn'); }, 800); setTimeout(() => playFx('clap'), 1800); congrats('perfect', name); }
   else if (ratio >= 0.6) { playFx('clap'); setTimeout(() => playFx('whistle'), 500); congrats('win', name); }
   else { playFx('aww'); congrats('try', name); }
+}
+
+// ===== Âm thanh theo từng menu: vào trang có tiếng riêng, trong trang có âm nền sinh động =====
+const ROUTE_ENTER: [RegExp, Fx2[]][] = [
+  [/^\/$/, ['chirp', 'harp']], [/^\/garden/, ['drip', 'chirp']], [/^\/learn$/, ['page', 'bell']], [/^\/quiz/, ['gong']],
+  [/^\/rank/, ['drum', 'crowd']], [/^\/rewards/, ['sparkle', 'jingle']], [/^\/profile/, ['hello']], [/^\/checkin/, ['bell', 'sparkle']],
+  [/^\/leave/, ['page']], [/^\/avatar/, ['sparkle']], [/^\/arcade/, ['combo']], [/^\/path/, ['harp']], [/^\/learn\/(doctor|season)/, ['chirp', 'wind']], [/^\/learn\//, ['swoosh']],
+];
+export function enterRoute(path: string) {
+  if (!soundOn()) return; const hit = ROUTE_ENTER.find(([re]) => re.test(path)); if (!hit) { playFx('swoosh'); return; }
+  hit[1].forEach((k, i) => setTimeout(() => playFx(k), i * 220));
+}
+const AMB: [RegExp, Fx2[]][] = [
+  [/^\/$|^\/garden/, ['chirp', 'cricket', 'drip', 'wind', 'chirp']], [/^\/learn/, ['tick', 'page']], [/^\/rank/, ['crowd', 'clap']],
+  [/^\/rewards/, ['sparkle', 'jingle']], [/^\/checkin/, ['sparkle', 'bell']],
+];
+let rAmb: number | undefined;
+/** Âm nền theo trang đang mở (chim, gió, giọt nước ở vườn; khán đài ở thi đấu; lấp lánh ở quà). */
+export function startRouteAmbient() {
+  if (rAmb) return; rAmb = window.setInterval(() => {
+    if (document.hidden || !soundOn()) return; const path = (location.hash || '#/').slice(1).split('?')[0] || '/';
+    const hit = AMB.find(([re]) => re.test(path)); if (!hit || Math.random() < 0.45) return;
+    const h = new Date().getHours(); let k = hit[1][Math.floor(Math.random() * hit[1].length)];
+    if ((k === 'chirp') && (h < 6 || h >= 18)) k = 'cricket'; playFx(k);
+  }, 9000);
+}
+/** Tiếng bấm nhẹ cho mọi nút, tiếng "ting" cho nút chính. Gọi một lần khi mở ứng dụng. */
+export function installClickSounds() {
+  if ((window as any).__clickSnd) return; (window as any).__clickSnd = true; let last = 0;
+  document.addEventListener('click', (e) => {
+    if (!soundOn()) return; const el = (e.target as HTMLElement)?.closest?.('button, a, label, [role=button]') as HTMLElement | null; if (!el) return;
+    if ((el as HTMLButtonElement).disabled) return; const now = Date.now(); if (now - last < 120) return; last = now;
+    const cl = el.className?.toString() || '';
+    if (/btn-p|btn-a/.test(cl)) playFx('check'); else if (el.closest('nav')) playFx('pop'); else playUi('tap');
+  }, true);
 }

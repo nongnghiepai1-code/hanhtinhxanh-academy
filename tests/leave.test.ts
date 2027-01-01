@@ -45,4 +45,13 @@ store.set('bank:daily', JSON.stringify([
 const bank = (await call('/api/bank')).body.questions.map((q: any) => q.id); const sameMonth = d0(9).slice(0, 7) === d0(0).slice(0, 7);
 assert.equal(bank.length, sameMonth ? 2 : 1, 'chỉ giữ câu của tháng hiện tại, bỏ câu quá hạn');
 assert.ok(bank.every((id: string) => id.slice(2, 9) === d0(0).slice(0, 7)), 'không còn câu của tháng trước');
+// Lịch trực: nghỉ theo lịch không điểm danh được; đi sai ca bị báo SAI CA; nạp lịch cần khoá admin
+const todayS = day(0); const mon = todayS.slice(0, 7);
+assert.equal((await call('/api/admin/schedule', { month: mon, plan: { nv1: { [todayS]: 'N' } } })).status, 403);
+assert.equal((await call('/api/admin/schedule', { month: mon, plan: { khongco: { [todayS]: 'N' } } }, undefined, true)).status, 400, 'mã lạ');
+const mins = (() => { const d = new Date(Date.now() + 7 * 3600e3); return d.getUTCHours() * 60 + d.getUTCMinutes(); })();
+const wrong = mins >= 360 && mins <= 480 ? 'T' : mins >= 840 && mins <= 960 ? 'S' : '';
+await call('/api/admin/schedule', { month: mon, plan: { nv1: { [todayS]: 'N' }, nv2: wrong ? { [todayS]: wrong } : {} } }, undefined, true);
+const c1 = await call('/api/checkin', {}, nv); assert.equal(c1.body.counted, false); assert.match(c1.body.reason, /nghỉ theo lịch/); assert.equal(c1.body.planToday, 'N'); assert.equal(c1.body.offToday, true);
+if (wrong) { const c2 = await call('/api/checkin', {}, nv2); assert.equal(c2.body.counted, false); assert.match(c2.body.reason, /SAI CA/); }
 console.log('leave.test: tất cả đạt');

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { loadLive } from './live';
 import { useReminders } from './reminders';
-import { playUi, playFx } from './sfx';
+import { playUi, playFx, enterRoute, startRouteAmbient, installClickSounds } from './sfx';
 import { RANKS } from './game';
 import { Celebrate } from './hero';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
@@ -36,7 +36,7 @@ import Memory from './pages/Memory';
 import TrueFalse from './pages/TrueFalse';
 
 export default function App() {
-  const loc = useLocation(); useEffect(() => { playFx('page'); }, [loc.pathname]);
+  const loc = useLocation(); useEffect(() => { enterRoute(loc.pathname); }, [loc.pathname]); useEffect(() => { startRouteAmbient(); installClickSounds(); }, []);
   const onboarded = useStore((s) => s.onboarded); const rollover = useStore((s) => s.rollover);
   useSync(); useReminders();
   useEffect(() => { const f = (e: MouseEvent) => { const t = (e.target as HTMLElement)?.closest?.('button,a,.opt,.iconbtn'); if (t) playUi('tap'); }; document.addEventListener('click', f, true); return () => document.removeEventListener('click', f, true); }, []);

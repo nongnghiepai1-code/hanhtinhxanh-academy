@@ -18,7 +18,7 @@ export default function Home() {
         if (done) return <div className="rounded-2xl px-4 py-2.5 flex items-center gap-2 bg-[#143A31] text-g-d font-extrabold"><Ic n="check" s={20} /> Đã điểm danh, tính công hôm nay{sd?.inAt ? ` (lúc ${hh(sd.inAt)})` : ''}</div>;
         return <div className="rounded-3xl p-4 space-y-2 border-2" style={{ background: out ? '#4A2626' : '#4A3B22', borderColor: out ? '#D93025' : '#6B5528' }}>
           <p className="text-xl font-black" style={{ color: out ? '#FF9E94' : '#F7C873' }}>{out ? `Điểm danh lúc ${hh(sd?.inAt)} là NGOÀI GIỜ, chưa tính công` : 'Điểm danh vào ca ngay'}</p>
-          <p className="text-sm font-bold" style={{ color: out ? '#FF9E94' : '#F7C873' }}>Ca sáng điểm danh 06:00–08:00 · Ca chiều 14:00–16:00. Điểm danh ngoài giờ sẽ không được tính công ngày đó và kế toán thấy báo đỏ.</p>
+          <p className="text-sm font-bold" style={{ color: out ? '#FF9E94' : '#F7C873' }}>{s.srv?.planToday === 'S' ? 'Lịch trực hôm nay của bạn: CA SÁNG (6h–14h), điểm danh 06:00–08:00. ' : s.srv?.planToday === 'T' ? 'Lịch trực hôm nay của bạn: CA TỐI (14h–22h), điểm danh 14:00–16:00. ' : s.srv?.planToday === 'N' ? 'Hôm nay bạn nghỉ theo lịch trực. ' : 'Ca sáng điểm danh 06:00–08:00 · Ca chiều 14:00–16:00. '}Điểm danh sai giờ hoặc sai ca sẽ không được tính công và Giám đốc thấy báo đỏ.</p>
           <button className="btn-p w-full text-xl !py-4 wiggle" onClick={() => s.checkIn()}>{out ? 'ĐIỂM DANH LẠI TRONG GIỜ CA' : 'ĐIỂM DANH NGAY'}</button></div>; })()}
       <RemindCard />
       <div className="rounded-[30px] p-3 space-y-2" style={{ background: 'linear-gradient(180deg,#0F3A30,#0A2923)', border: '1.5px solid #1F5A4A' }}>

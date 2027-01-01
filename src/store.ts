@@ -191,6 +191,7 @@ export const useStore = create<S>()(persist((set, get) => ({
   },
   rescue: (i) => set((s) => { const plots = [...s.plots]; plots[i] = { ...plots[i], thirst: false }; return { plots }; }),
   buy: (id) => {
+    playFx('jingle');
     const it = ITEMS.find((x) => x.id === id)!; const s = get();
     if (levelOf(s.xp).level < it.lv) return get().toast(`Cần đạt cấp ${it.lv}.`);
     if (s.coins < it.price) return get().toast('Chưa đủ hạt.');
@@ -199,6 +200,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     set({ coins: s.coins - it.price, items: [...s.items, id] }); get().toast(`Đã mua ${it.name}`);
   },
   redeem: (id) => {
+    playFx('sparkle'); setTimeout(() => playFx('harp'), 200);
     const r = REWARDS.find((x) => x.id === id)!; const s = get();
     if (s.coins < r.cost) return get().toast('Chưa đủ hạt để đổi quà.');
     set({ coins: s.coins - r.cost, rewardReq: [{ id: 'rq' + Date.now(), reward: r.name, cost: r.cost, status: 'pending', date: today() }, ...s.rewardReq] });
@@ -216,7 +218,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     else get().award({ coins: 30 + big, xp: 25 }, '🎁 Rương hôm nay: hạt + 25 XP', 'chest');
     get().flashMood('wow');
   },
-  claim: (id, coins) => { if (get().daily.claimed.includes(id)) return; set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, id] } })); get().award({ coins, xp: 20 }, `+${coins} hạt nhiệm vụ`, 'quest'); },
+  claim: (id, coins) => { if (get().daily.claimed.includes(id)) return; playFx('jingle'); set((s) => ({ daily: { ...s.daily, claimed: [...s.daily.claimed, id] } })); get().award({ coins, xp: 20 }, `+${coins} hạt nhiệm vụ`, 'quest'); },
   arcadeEnd: (score) => {
     const s = get(); const room = Math.max(0, 20 - s.arcade.coins); const counted = s.arcade.plays < 3;
     const c = counted ? Math.min(room, Math.floor(score / 10)) : 0;

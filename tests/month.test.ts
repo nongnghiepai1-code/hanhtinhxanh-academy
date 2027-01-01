@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 const mem = new Map<string, string>();
 (globalThis as any).localStorage = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
-(globalThis as any).window = globalThis; (globalThis as any).document = { addEventListener() {}, hidden: false };
+(globalThis as any).window = globalThis; (globalThis as any).document = { addEventListener() {}, hidden: false, createElement: () => ({ style: {}, classList: { add() {}, remove() {} }, appendChild() {}, remove() {}, setAttribute() {} }), body: { appendChild() {} } };
 const { useStore } = await import('../src/store');
 const S = () => useStore.getState();
 useStore.setState({ xp: 1200, weekXp: 300, coins: 77, xpMonth: '2000-01', xpHist: {} } as any);
@@ -13,4 +13,9 @@ useStore.setState({ xp: 50 } as any); S().rollover();
 assert.equal(S().xp, 50, 'cùng tháng thì không reset');
 useStore.setState({ xp: 900, xpMonth: '' } as any); S().rollover();
 assert.equal(S().xp, 900, 'dữ liệu cũ chưa có tháng thì giữ nguyên');
+// Hoàn thành bài rồi rời trang trước khi chấm xong vẫn được cộng XP đúng mục
+(globalThis as any).location = { hash: '#/' };
+useStore.setState({ xp: 0, daily: { date: (await import('../src/game')).today(), quiz: false, module: false, care: 0, claimed: [], xpBy: {} } } as any);
+S().markModule('tf'); S().award({ xp: 12, coins: 1 });
+assert.equal(S().xp, 12, 'rời trang giữa chừng vẫn được XP');
 console.log('month.test: tất cả đạt');

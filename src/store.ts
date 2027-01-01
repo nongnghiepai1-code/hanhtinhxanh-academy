@@ -125,7 +125,8 @@ export const useStore = create<S>()(persist((set, get) => ({
   }),
   award: (a, why, src) => {
     if (a.xp) { // XP chỉ được cộng theo hạn mức từng mục mỗi ngày (tổng 100), làm lại chỉ để ôn luyện
-      const t = today(); const d = get().daily; const by = d.date === t ? d.xpBy || {} : {}; const key = src ?? srcFromHash(typeof location !== 'undefined' ? location.hash : '');
+      const t = today(); const d = get().daily; const by = d.date === t ? d.xpBy || {} : {}; const lm = (globalThis as any).__lastMod as { k: string; at: number } | undefined; // mục vừa hoàn thành (kể cả khi người chơi đã rời trang trong lúc chờ chấm)
+      const key = src ?? (lm && Date.now() - lm.at < 5000 ? lm.k : srcFromHash(typeof location !== 'undefined' ? location.hash : ''));
       const g = capXp(key, by, a.xp);
       if (g > 0 && key) set((st) => ({ daily: { ...st.daily, xpBy: { ...(st.daily.date === t ? st.daily.xpBy || {} : {}), [key]: (by[key] || 0) + g } } }));
       if (g < a.xp && Date.now() - ((globalThis as any).__xpFullToast || 0) > 20000) { (globalThis as any).__xpFullToast = Date.now(); get().toast(g === 0 ? '📚 Mục này đã đủ điểm hôm nay. Chơi tiếp để ôn luyện, không cộng thêm XP.' : '✅ Đủ điểm mục này hôm nay rồi!'); }
@@ -162,7 +163,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     return { counted };
   },
   checkIn: () => { const t = today(); const st = get(); if (st.token) { void pushCheckin(); return; } if (st.dayLog[t]?.in) return; playUi('checkin'); get().flashMood('happy'); set((x) => ({ dayLog: patchDay(x.dayLog, t, { in: true }) })); get().award({ xp: 5, coins: 2 }, '✅ Điểm danh thành công!'); },
-  markModule: (id) => { if (id && !((get().daily as any).played || []).includes(id) && get().daily.date === today()) get().toast('✅ Đã ghi nhận: ' + (MOD_NAME[id] || 'mục học') + ' hôm nay'); set((s) => ({ dayLog: id && id !== 'quiz' ? patchDay(s.dayLog, today(), { in: true, learn: true }) : s.dayLog, daily: { ...s.daily, module: s.daily.module || (!!id && id !== 'quiz'), played: id ? Array.from(new Set([...((s.daily as any).played || []), id])) : (s.daily as any).played }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })) },
+  markModule: (id) => { if (id && id !== 'arcade') (globalThis as any).__lastMod = { k: id === 'path' ? 'quiz' : id, at: Date.now() }; if (id && !((get().daily as any).played || []).includes(id) && get().daily.date === today()) get().toast('✅ Đã ghi nhận: ' + (MOD_NAME[id] || 'mục học') + ' hôm nay'); set((s) => ({ dayLog: id && id !== 'quiz' ? patchDay(s.dayLog, today(), { in: true, learn: true }) : s.dayLog, daily: { ...s.daily, module: s.daily.module || (!!id && id !== 'quiz'), played: id ? Array.from(new Set([...((s.daily as any).played || []), id])) : (s.daily as any).played }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })) },
   bump: (k, n = 1) => set((s) => ({ stats: { ...s.stats, [k]: s.stats[k] + n } })),
   care: (i, kind) => {
     const s = get(); const p = s.plots[i]; if (!p?.crop) return;

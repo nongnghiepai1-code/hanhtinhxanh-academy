@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useStore } from '../store';
 import { Ic } from '../icons';
+import { Logo } from '../ui';
 
 export default function Login() {
   const login = useStore((s) => s.login); const setSession = useStore((s) => s.setSession); const [err, setErr] = useState(''); const [busy, setBusy] = useState(false); const [email, setEmail] = useState(''); const [pw, setPw] = useState(''); const [show, setShow] = useState(false);
   return (
     <div className="mx-auto max-w-[480px] min-h-full flex flex-col relative overflow-hidden px-5">
-      <div className="flex items-center gap-3 pt-5"><span className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: '#0F3A30', border: '1.5px solid #1F5A4A', color: '#47E0A0' }}><Ic n="leaf" s={30} /></span><div className="flex-1 leading-tight"><p className="text-[21px] font-black text-white">Hành Tinh Xanh</p><p className="text-sm font-extrabold tracking-[.12em]" style={{ color: '#47E0A0' }}>ACADEMY</p></div><span className="pill !px-4 !py-2.5" style={{ background: '#0F3A30', color: '#47E0A0', borderColor: '#1F5A4A' }}><Ic n="spark" s={20} />Trợ lý AI</span></div>
+      <div className="flex items-center gap-3 pt-5"><Logo size={64} /><div className="flex-1 leading-tight"><p className="text-[21px] font-black text-white">Hành Tinh Xanh</p><p className="text-sm font-extrabold tracking-[.12em]" style={{ color: '#47E0A0' }}>ACADEMY</p></div><span className="pill !px-4 !py-2.5" style={{ background: '#0F3A30', color: '#47E0A0', borderColor: '#1F5A4A' }}><Ic n="spark" s={20} />Trợ lý AI</span></div>
       <div className="text-center relative z-10">
         <img src="/img/ui/mascot.jpg" alt="Cu Xanh AI" className="mx-auto w-[300px] max-w-[78%] rounded-[36px] object-cover" style={{ maskImage: 'radial-gradient(closest-side, #000 72%, transparent 100%)', WebkitMaskImage: 'radial-gradient(closest-side, #000 72%, transparent 100%)' }} />
         <h1 className="text-[44px] leading-[1.08] font-black text-white -mt-2">Hành Tinh Xanh<br /><span style={{ color: '#6BF0B8' }}>Academy</span></h1>

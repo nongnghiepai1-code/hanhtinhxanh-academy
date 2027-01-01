@@ -55,7 +55,7 @@ export function Toasts() {
   return <div className="fixed top-3 inset-x-0 z-50 flex flex-col items-center gap-2 pointer-events-none">{t.map((x) => <div key={x.id} style={{ background: 'linear-gradient(90deg,#8EF5C8,#3BE3A4)' }} className="rise text-[#06281F] px-4 py-2 rounded-2xl shadow-soft text-sm font-bold max-w-[90%]">{x.msg}</div>)}</div>;
 }
 
-export function Logo() { return <span className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: '#0F3A30', border: '1.5px solid #1F5A4A', color: '#47E0A0' }}><Ic n="leaf" s={30} /></span>; }
+export function Logo({ size = 56 }: { size?: number }) { return <span className="rounded-2xl flex items-center justify-center overflow-hidden shrink-0" style={{ width: size, height: size, background: '#fff', border: '1.5px solid #47E0A0', boxShadow: '0 0 14px rgba(71,224,160,.35)' }}><img src="/img/logo.jpg" alt="Phân hữu cơ Hành Tinh Xanh" style={{ width: '100%', height: '100%', objectFit: 'contain' }} /></span>; }
 export function Brand({ right }: { right?: ReactNode }) {
   return <div className="flex items-center gap-3"><Logo /><div className="flex-1 leading-tight"><p className="text-[21px] font-black text-white">Hành Tinh Xanh</p><p className="text-sm font-extrabold tracking-[.12em]" style={{ color: '#47E0A0' }}>ACADEMY</p></div>{right}</div>;
 }

@@ -11,8 +11,9 @@ assert.equal(S().xp, 0); assert.equal(S().weekXp, 0); assert.equal(S().coins, 77
 assert.equal(S().xpHist['2000-01'], 1200);
 useStore.setState({ xp: 50 } as any); S().rollover();
 assert.equal(S().xp, 50, 'cùng tháng thì không reset');
-useStore.setState({ xp: 900, xpMonth: '' } as any); S().rollover();
-assert.equal(S().xp, 900, 'dữ liệu cũ chưa có tháng thì giữ nguyên');
+const tm = (await import('../src/game')).monthKey();
+useStore.setState({ xp: 900, xpMonth: '', xpHist: {}, dayLog: { [tm + '-01']: { xp: 120 }, '2020-12-30': { xp: 400 } } } as any); S().rollover();
+assert.equal(S().xp, 120, 'dữ liệu cũ chưa có tháng: chỉ giữ XP đã kiếm trong tháng này');
 // Hoàn thành bài rồi rời trang trước khi chấm xong vẫn được cộng XP đúng mục
 (globalThis as any).location = { hash: '#/' };
 useStore.setState({ xp: 0, daily: { date: (await import('../src/game')).today(), quiz: false, module: false, care: 0, claimed: [], xpBy: {} } } as any);

@@ -109,7 +109,7 @@ export const useStore = create<S>()(persist((set, get) => ({
   rollover: () => set((s) => {
     const t = today(); let { streak, freeze, plots, daily, week, weekXp, arcade } = s; let { xp, xpMonth, xpHist } = s; const mk = monthKey();
     // Sang tháng mới: lưu lại XP tháng cũ rồi đưa kinh nghiệm về 0 để mọi người thi đấu lại từ đầu. Hạt, vật phẩm, huy hiệu, chuỗi ngày được giữ.
-    if (!xpMonth) xpMonth = mk; else if (xpMonth !== mk) { xpHist = { ...(xpHist || {}), [xpMonth]: xp }; xp = 0; weekXp = 0; xpMonth = mk; }
+    if (!xpMonth) { /* dữ liệu cũ chưa ghi tháng: chỉ giữ phần XP đã kiếm trong tháng hiện tại (theo nhật ký từng ngày), phần còn lại là của tháng trước */ const cur = Object.entries(s.dayLog || {}).filter(([d]) => d.startsWith(mk)).reduce((a, [, v]) => a + ((v as any)?.xp || 0), 0); xpHist = { ...(xpHist || {}), ['truoc-' + mk]: Math.max(0, xp - cur) }; xp = Math.min(xp, cur); weekXp = Math.min(weekXp, xp); xpMonth = mk; } else if (xpMonth !== mk) { xpHist = { ...(xpHist || {}), [xpMonth]: xp }; xp = 0; weekXp = 0; xpMonth = mk; }
     if (daily.date !== t) daily = { date: t, quiz: false, module: false, care: 0, claimed: [], xpBy: {} };
     if (arcade.date !== t) arcade = { date: t, coins: 0, plays: 0 };
     if (week !== weekKey()) { week = weekKey(); weekXp = 0; }

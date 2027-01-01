@@ -3,6 +3,7 @@ export const need = (L: number) => 100 + 50 * (L - 1) + 10 * (L - 1) ** 2;
 export function levelOf(xp: number) { let L = 1, rest = xp; while (rest >= need(L)) { rest -= need(L); L++; } return { level: L, into: rest, next: need(L) }; }
 export const stageOf = (gp: number) => { let s = 0; STAGE_AT.forEach((t, i) => { if (gp >= t) s = i; }); return s; };
 export const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+export const monthKey = () => today().slice(0, 7);
 export const dayDiff = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 export const weekKey = () => { const d = new Date(Date.now() + 7 * 3600e3); const day = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - day); return d.toISOString().slice(0, 10); };
 export const fmt = (n: number) => n.toLocaleString('vi-VN') + 'đ';

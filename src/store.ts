@@ -5,7 +5,7 @@ import { persist } from 'zustand/middleware';
 import { playUi, playFx, congrats } from './sfx';
 import { floatText } from './fx';
 import { Crop, Question, QUESTIONS, BADGES, ITEMS, REWARDS, TOPICS } from './data';
-import { levelOf, stageOf, today, dayDiff, weekKey, rankOf, streakMult, capXp, srcFromHash, DAY_XP_MAX } from './game';
+import { levelOf, stageOf, today, dayDiff, weekKey, monthKey, rankOf, streakMult, capXp, srcFromHash, DAY_XP_MAX } from './game';
 
 export interface Plot { crop: Crop | null; gp: number; thirst: boolean; harvests: number; careDate: string; careToday: number }
 export interface PricingRules { tiers: { min: number; pct: number }[]; freeShipMin: number; shipFee: number }
@@ -16,7 +16,7 @@ interface S {
   token: string; srv: any; setSrv: (v: any) => void; setSession: (token: string, emp: { code: string; name: string; team: string; director?: boolean }) => void; director: boolean; faceOwner: string; stReady: boolean; stateOwner: string; savedAt: number; applyProfile: (emp: any) => void; logout: () => void; setName: (n: string) => void; seenQ: Record<string, number>; seenN: number; markSeen: (ids: string[]) => void;
   email: string; dayLog: Record<string, DayRec>; checkIn: () => void;
   loggedIn: boolean; mods: Record<string, number>; onboarded: boolean; name: string; team: string; role: 'employee' | 'manager' | 'admin';
-  xp: number; weekXp: number; week: string; coins: number; streak: number; longest: number; freeze: number; lastQuiz: string; lastSeen: string;
+  xp: number; weekXp: number; week: string; xpMonth: string; xpHist: Record<string, number>; coins: number; streak: number; longest: number; freeze: number; lastQuiz: string; lastSeen: string;
   water: number; fert: number; sun: number; plots: Plot[]; items: string[]; badges: string[];
   mastery: Record<string, number>; wrong: string[]; stats: Stats;
   daily: { date: string; quiz: boolean; module: boolean; care: number; claimed: string[]; xpBy?: Record<string, number> };
@@ -56,7 +56,7 @@ export const MOD_NAME: Record<string, string> = { quiz: 'Quiz 5 phút', match: '
 const emptyPlot = (): Plot => ({ crop: null, gp: 0, thirst: false, harvests: 0, careDate: '', careToday: 0 });
 const initial = () => ({
   avatar: DEFAULT_AVATAR as Avatar, facePhoto: '', faceMeta: '', faceThumb: '', flash: null as any, ciClaimed: [] as string[], evt: null as any, vehicle: 0, live: null as any, rankUp: null as any, sharePhoto: false, act: null as any, token: '', director: false, faceOwner: '', stReady: false, stateOwner: '', savedAt: 0, seenQ: {} as Record<string, number>, seenN: 0, srv: null as any, email: '', dayLog: {} as Record<string, DayRec>, loggedIn: false, mods: {} as Record<string, number>, onboarded: false, name: 'Bạn', team: 'Kinh doanh', role: 'employee' as const,
-  xp: 0, weekXp: 0, week: weekKey(), coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
+  xp: 0, weekXp: 0, week: weekKey(), xpMonth: monthKey(), xpHist: {}, coins: 20, streak: 0, longest: 0, freeze: 0, lastQuiz: '', lastSeen: today(),
   water: 8, fert: 2, sun: 2, plots: Array.from({ length: 6 }, emptyPlot), items: [] as string[], badges: [] as string[],
   mastery: {} as Record<string, number>, wrong: [] as string[],
   stats: { quizzes: 0, quotes: 0, tabooPerfect: 0, roleBest: 0, harvests: 0, matches: 0, doctors: 0, cares: 0, practice: 0 },
@@ -107,7 +107,9 @@ export const useStore = create<S>()(persist((set, get) => ({
   login: (email) => set((s) => ({ loggedIn: true, email: email.trim().toLowerCase(), name: s.onboarded ? s.name : (email.split('@')[0] || 'Bạn').slice(0, 20) })),
   onboard: (name, team, crop) => set((s) => { const plots = [...s.plots]; plots[0] = { ...emptyPlot(), crop }; return { onboarded: true, name: name || 'Bạn', team, plots }; }),
   rollover: () => set((s) => {
-    const t = today(); let { streak, freeze, plots, daily, week, weekXp, arcade } = s;
+    const t = today(); let { streak, freeze, plots, daily, week, weekXp, arcade } = s; let { xp, xpMonth, xpHist } = s; const mk = monthKey();
+    // Sang tháng mới: lưu lại XP tháng cũ rồi đưa kinh nghiệm về 0 để mọi người thi đấu lại từ đầu. Hạt, vật phẩm, huy hiệu, chuỗi ngày được giữ.
+    if (!xpMonth) xpMonth = mk; else if (xpMonth !== mk) { xpHist = { ...(xpHist || {}), [xpMonth]: xp }; xp = 0; weekXp = 0; xpMonth = mk; }
     if (daily.date !== t) daily = { date: t, quiz: false, module: false, care: 0, claimed: [], xpBy: {} };
     if (arcade.date !== t) arcade = { date: t, coins: 0, plays: 0 };
     if (week !== weekKey()) { week = weekKey(); weekXp = 0; }
@@ -119,7 +121,7 @@ export const useStore = create<S>()(persist((set, get) => ({
         plots = plots.map((p) => (p.crop && !p.thirst ? { ...p, thirst: true } : p));
       }
     }
-    return { streak, freeze, plots, daily, week, weekXp, arcade, lastSeen: t };
+    return { streak, freeze, plots, daily, week, weekXp, arcade, xp, xpMonth, xpHist, lastSeen: t };
   }),
   award: (a, why, src) => {
     if (a.xp) { // XP chỉ được cộng theo hạn mức từng mục mỗi ngày (tổng 100), làm lại chỉ để ôn luyện

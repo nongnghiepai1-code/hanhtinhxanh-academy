@@ -39,7 +39,7 @@ const hhmm = (d: Date) => d.toTimeString().slice(0, 5);
 const HINTS = ['Hỏi rõ nguyên nhân, tư vấn phù hợp với tình trạng cây. Không hứa hiệu quả tuyệt đối.', 'Xưng "em", gọi "bà con"/"chú", hỏi giai đoạn và tình trạng đất, bộ rễ trước khi gợi ý sản phẩm.', 'Nhắc chính sách: COD kiểm tra hàng, đổi trả 7 ngày nếu lỗi nhà sản xuất. Mời nhắn Zalo để tư vấn thêm.'];
 export default function Roleplay() {
   const s = useStore(); const nav = useNavigate(); const [ni, setNi] = useState<number | null>(null); const [msgs, setMsgs] = useState<(Msg & { at: string })[]>([]); const [txt, setTxt] = useState(''); const [turn, setTurn] = useState(0); const [res, setRes] = useState<ReturnType<typeof grade> | null>(null); const [typing, setTyping] = useState(false);
-  const end = useRef<HTMLDivElement>(null); useEffect(() => end.current?.scrollIntoView({ behavior: 'smooth' }), [msgs, typing]);
+  const end = useRef<HTMLDivElement>(null); useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }); }, [msgs, typing]);
   const finish = (m: Msg[]) => { setTyping(true); setTimeout(() => { setTyping(false); const g = grade(m); setRes(g); s.markModule('role'); s.award({ xp: Math.round((g.total / 100) * 30), coins: 5 }); if (g.total > s.stats.roleBest) useStore.setState((st) => ({ stats: { ...st.stats, roleBest: g.total } })); s.checkBadges(); }, 700); };
   if (ni === null) return (
     <Shell title="Đại lý ảo" back>

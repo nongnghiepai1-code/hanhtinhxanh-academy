@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { today } from '../game';
 import { useStore, plotsUnlocked } from '../store';
 import { levelOf, stageOf, rankOf, streakMult } from '../game';
-import { Shell, Plant, AiCard } from '../ui';
+import { Shell, PlantArt, AiCard } from '../ui';
 import { Ic } from '../icons';
 import { RemindCard } from '../reminders';
 import { STAGES, ITEMS } from '../data';
@@ -66,10 +66,10 @@ export default function Home() {
       <h3 className="text-xl font-black text-g-d pt-1">Ô đất của bạn</h3>
       <div className="grid grid-cols-3 gap-3">
         {s.plots.map((p, i) => i >= unlocked ? (
-          <div key={i} className="aspect-square rounded-2xl bg-white/70 border border-dashed border-[#235C4C] flex flex-col items-center justify-center text-gray-400 text-xs font-extrabold"><Ic n="lock" s={24} />Cấp {[0, 0, 2, 3, 5, 7][i]}</div>
+          <div key={i} className="aspect-square rounded-2xl border border-dashed border-[#235C4C] flex flex-col items-center justify-center text-gray-400 text-xs font-extrabold"><Ic n="lock" s={24} />Cấp {[0, 0, 2, 3, 5, 7][i]}</div>
         ) : (
-          <button key={i} onClick={() => nav('/garden', { state: { i } })} className="aspect-square rounded-2xl bg-white border border-[#235C4C] flex flex-col items-center justify-end overflow-hidden active:scale-95 transition shadow-sm">
-            {p.crop ? <><Plant crop={p.crop} stage={stageOf(p.gp)} thirst={p.thirst} size={84} /><span className="text-[11px] font-extrabold text-g-d mb-1">{STAGES[stageOf(p.gp)]}</span></> : <div className="m-auto text-center text-g font-extrabold text-xs"><Ic n="plus" s={28} /><br />Gieo hạt</div>}
+          <button key={i} onClick={() => nav('/garden', { state: { i } })} className="aspect-square rounded-2xl border border-[#235C4C] bg-[#04201A] flex flex-col items-center justify-end overflow-hidden active:scale-95 transition shadow-sm">
+            {p.crop ? <><PlantArt crop={p.crop} stage={stageOf(p.gp)} thirst={p.thirst} size={84} /><span className="text-[11px] font-extrabold text-g-d mb-1">{STAGES[stageOf(p.gp)]}</span></> : <div className="m-auto text-center text-g font-extrabold text-xs"><Ic n="plus" s={28} /><br />Gieo hạt</div>}
           </button>
         ))}
       </div>

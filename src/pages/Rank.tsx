@@ -95,8 +95,6 @@ export default function Rank() {
       <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#6B5528]" style={{ background: '#4A3B22' }}>
         <span className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style={{ background: '#5A4626', color: '#F7C873' }}><Ic n="trophy" s={32} /></span><div><p className="text-lg font-black text-[#F7C873] leading-snug">Thưởng cuối tháng: 500K · 300K · 200K</p><p className="font-semibold text-[#F7C873] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn. Điểm danh mỗi ngày được +20 điểm.</p></div>
       </div>
-      {s.token && <MissionCard token={s.token} />}
-      {rows && <TeamBoard rows={rows} />}
       {rows && <Arena top={eligible.slice(0, 3)} hide={!!s.settings.hideRank} />}
       {rows && <Climb rows={eligible} hide={!!s.settings.hideRank} offcut={!!srv && srv.missed > 0} />}
       <div className="card space-y-3">
@@ -122,6 +120,8 @@ export default function Rank() {
         {eligible.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? 'bg-[#143A31] ring-2 ring-g' : i === 0 ? 'bg-[#4A3B22]' : ''}`}><span className="w-8 text-center text-xl font-black">{i < 3 ? <span className="inline-flex w-7 h-7 rounded-full items-center justify-center text-sm font-black" style={{ background: ['#F7C873', '#BFD3CC', '#D79A62'][i], color: '#1A1408' }}>{i + 1}</span> : i + 1}</span><Face a={r.avatar} p={r.photo} m={r.meta} /><div className="flex-1 min-w-0"><p className="font-extrabold text-g-d truncate">{s.settings.hideRank && r.me ? 'Ẩn danh (bạn)' : r.name}</p><p className="text-xs text-gray-500 font-semibold">{r.team} · {r.okDays} ngày đủ</p></div><b className="text-g-d">{r.score} XP</b></div>)}
         {rest.length > 0 && <><p className="eyebrow pt-2">Chưa đủ điều kiện nhận thưởng</p>{rest.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 px-3 py-2 opacity-70 ${r.me ? 'font-black' : ''}`}><span className="w-8 text-center">–</span><div className="flex-1"><p className="font-bold truncate">{r.name}{r.me ? ' (bạn)' : ''}</p><p className="text-xs">{r.team} · bỏ lỡ {r.missed} ngày</p></div><span className="font-bold">{r.score} XP</span></div>)}</>}
       </div>
+      {s.token && <MissionCard token={s.token} />}
+      {rows && <TeamBoard rows={rows} />}
     </Shell>
   );
 }

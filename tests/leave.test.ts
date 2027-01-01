@@ -33,4 +33,5 @@ const o3 = await call('/api/leave', { from: day(6), to: day(6), reason: 'Rút th
 // Nhiệm vụ tuần chung: đếm lượt quiz của cả công ty
 const ms = await call('/api/mission', undefined, nv); assert.equal(ms.status, 200); assert.equal(ms.body.done, 0); assert.ok(ms.body.target >= 10); assert.equal(ms.body.reached, false);
 assert.equal((await call('/api/mission')).status, 401);
+const lb = await call('/api/leaderboard', undefined, nv); assert.ok(lb.body.rows.length >= 2); assert.ok(!lb.body.rows.some((r: any) => r.name === 'NV gd' || r.name === 'NV ketoan'), 'Giám đốc và Kế toán không có trong bảng xếp hạng');
 console.log('leave.test: tất cả đạt');

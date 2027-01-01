@@ -231,7 +231,7 @@ export default {
       if (p === '/api/leaderboard') {
         const me = await auth(req, env); if (!me) return json({ error: 'auth' }, 401);
         const list = await env.LB.list({ prefix: 'emp:' });
-        const rows = await Promise.all(list.keys.map(async (k) => { const e = (await env.LB.get(k.name, 'json')) as Emp; const s = await status(env, e); return { name: e.name, team: e.team, score: s.score, okDays: s.ok, missed: s.missed, eligible: s.missed === 0, me: e.code === me.code, avatar: e.avatar, photo: e.photo, meta: e.meta }; }));
+        const rows = (await Promise.all(list.keys.map(async (k) => { const e = (await env.LB.get(k.name, 'json')) as Emp; if (!e || DIRECTORS.includes(e.code)) return null; /* Giám đốc và Kế toán không có mặt trong bảng xếp hạng */ const s = await status(env, e); return { name: e.name, team: e.team, score: s.score, okDays: s.ok, missed: s.missed, eligible: s.missed === 0, me: e.code === me.code, avatar: e.avatar, photo: e.photo, meta: e.meta }; }))).filter((r): r is NonNullable<typeof r> => !!r);
         rows.sort((a, b) => Number(b.eligible) - Number(a.eligible) || b.score - a.score || b.okDays - a.okDays);
         return json({ rows });
       }

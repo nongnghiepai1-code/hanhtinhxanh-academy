@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { today } from '../game';
 import { useStore, plotsUnlocked } from '../store';
 import { levelOf, stageOf, rankOf, streakMult } from '../game';
-import { Shell, PlantArt, AiCard } from '../ui';
+import { Shell, PlantArt, AiCard, I3 } from '../ui';
 import { Ic } from '../icons';
 import { RemindCard } from '../reminders';
 import { STAGES, ITEMS } from '../data';
@@ -27,18 +27,18 @@ export default function Home() {
           <img src="/img/ui/garden3d.jpg" alt="Vườn thông minh" className="w-full block rounded-[22px] mt-2" />
         </Link>
         <div className="flex items-center justify-between gap-2">
-          {thirsty > 0 ? <span className="pill !py-2.5 !text-base" style={{ background: '#16404A', color: '#6FD6E8', borderColor: '#1F5A6A' }}><Ic n="drop" s={20} />{thirsty} cây cần tưới</span> : <span className="pill !py-2.5 !text-base" style={{ background: '#143A31', color: '#47E0A0' }}><Ic n="leaf" s={20} />Vườn khoẻ re</span>}
-          <span className="pill !py-2.5 !text-base" style={{ background: '#4A3B22', color: '#F7C873', borderColor: '#6B5528' }}><Ic n="coin" s={20} />{s.coins} hạt</span>
+          {thirsty > 0 ? <span className="pill !py-2.5 !text-base" style={{ background: '#16404A', color: '#6FD6E8', borderColor: '#1F5A6A' }}><I3 n="drop" s={24} />{thirsty} cây cần tưới</span> : <span className="pill !py-2.5 !text-base" style={{ background: '#143A31', color: '#47E0A0' }}><Ic n="leaf" s={20} />Vườn khoẻ re</span>}
+          <span className="pill !py-2.5 !text-base" style={{ background: '#4A3B22', color: '#F7C873', borderColor: '#6B5528' }}><I3 n="coin" s={26} />{s.coins} hạt</span>
         </div>
       </div>
       <div className="grid grid-cols-3 gap-3 font-extrabold">
-        <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#16404A', color: '#6FD6E8' }}><Ic n="drop" s={20} />Nước {s.water}</span>
-        <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#4A2626', color: '#F2B5A8' }}><Ic n="flask" s={20} />Phân {s.fert}</span>
-        <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#4A3B22', color: '#F7C873' }}><Ic n="sun" s={20} />Nắng {s.sun}</span>
+        <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#16404A', color: '#6FD6E8' }}><I3 n="drop" s={30} />Nước {s.water}</span>
+        <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#4A2626', color: '#F2B5A8' }}><I3 n="fert" s={30} />Phân {s.fert}</span>
+        <span className="rounded-2xl py-3 px-2 flex items-center justify-center gap-1.5 whitespace-nowrap text-[15px]" style={{ background: '#4A3B22', color: '#F7C873' }}><I3 n="sun" s={30} />Nắng {s.sun}</span>
       </div>
       <div className="flex items-baseline justify-between pt-1"><h3 className="text-xl font-black text-g-d">Nhiệm vụ hôm nay</h3><span className="font-bold text-gray-500">{doneN}/3</span></div>
       <div className="card !p-3 flex items-center gap-3">
-        <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-g-d shrink-0" style={{ background: '#143A31' }}><Ic n="book" s={34} /></span>
+        <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-g-d shrink-0" style={{ background: '#143A31' }}><I3 n="book" s={44} /></span>
         <div className="flex-1"><p className="text-lg font-black text-g-d whitespace-nowrap">Quiz 5 phút</p><p className="text-gray-500 font-semibold text-sm whitespace-nowrap">+75 XP · +3 nước</p></div>
         <Link to="/quiz" className="btn-p !px-4 !py-3 whitespace-nowrap">{s.daily.quiz ? 'Luyện thêm' : 'Bắt đầu'}</Link>
       </div>
@@ -75,7 +75,7 @@ export default function Home() {
       </div>
       <div className="flex justify-center gap-1 text-2xl">{s.items.map((id) => <span key={id}>{ITEMS.find((x) => x.id === id)?.emoji}</span>)}</div>
       <div className="grid grid-cols-4 gap-2 text-center">
-        {([['/checkin', 'calendar', 'Điểm danh'], ['/avatar', 'user', 'Nhân vật'], ['/arcade', 'puzzle', 'Thư giãn'], ['/path', 'map', 'Lộ trình']] as const).map(([to, ic, lb]) => <Link key={to} to={to} className="rounded-2xl py-3 flex flex-col items-center gap-1.5 text-[13px] font-extrabold text-g-d" style={{ background: '#0F3A30', border: '1.5px solid #1F5A4A' }}><Ic n={ic} s={26} />{lb}</Link>)}
+        {([['/checkin', 'calendar', 'Điểm danh'], ['/avatar', 'farmer', 'Nhân vật'], ['/arcade', 'puzzle', 'Thư giãn'], ['/path', 'garden', 'Lộ trình']] as const).map(([to, ic, lb]) => <Link key={to} to={to} className="rounded-2xl py-3 flex flex-col items-center gap-1.5 text-[13px] font-extrabold text-g-d" style={{ background: '#0F3A30', border: '1.5px solid #1F5A4A' }}><I3 n={ic} s={38} />{lb}</Link>)}
       </div>
     </Shell>
   );

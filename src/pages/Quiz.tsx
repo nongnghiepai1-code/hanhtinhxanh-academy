@@ -3,7 +3,7 @@ import { useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useStore, allQuestions } from '../store';
 import { QUESTIONS, Question, TOPICS, CROPS } from '../data';
 import { shuffle, pickFresh } from '../game';
-import { Shell, Segs, Mascot, Plant, AiCard } from '../ui';
+import { Shell, Segs, Mascot, Plant, AiCard, I3 } from '../ui';
 import { MyHero, Celebrate } from '../hero';
 import { Ic } from '../icons';
 
@@ -53,11 +53,11 @@ export default function Quiz() {
           <p className="text-xl font-extrabold text-gray-500">{ok}/{qs.length} câu đúng</p>
         </div>
         <div className="grid grid-cols-3 gap-3 text-center">
-          {[['spark', `+${dx} XP`, 'Kinh nghiệm', '#143A31', '#47E0A0'], ['coin', `+${dc} hạt`, 'Xu thưởng', '#4A3B22', '#F7C873'], ['drop', `+${dw} nước`, 'Chăm cây', '#16404A', '#6FD6E8']].map(([ic, a, b, bg, col]) => (
-            <div key={a} className="card !p-3 space-y-1"><span className="mx-auto w-12 h-12 rounded-2xl flex items-center justify-center" style={{ background: bg, color: col }}><Ic n={ic} s={26} /></span><p className="font-black text-xl text-g-d">{a}</p><p className="text-sm text-gray-500 font-semibold">{b}</p></div>))}
+          {[['nexus', `+${dx} XP`, 'Kinh nghiệm', '#143A31', '#47E0A0'], ['coin', `+${dc} hạt`, 'Xu thưởng', '#4A3B22', '#F7C873'], ['drop', `+${dw} nước`, 'Chăm cây', '#16404A', '#6FD6E8']].map(([ic, a, b, bg, col]) => (
+            <div key={a} className="card !p-3 space-y-1"><span className="mx-auto w-14 h-14 rounded-2xl flex items-center justify-center" style={{ background: bg, color: col }}><I3 n={ic} s={46} /></span><p className="font-black text-xl text-g-d">{a}</p><p className="text-sm text-gray-500 font-semibold">{b}</p></div>))}
         </div>
         <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#6B5528]" style={{ background: '#4A3B22' }}>
-          <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-[#F7C873]" style={{ background: '#4A3B22' }}><Ic n="flame" s={30} /></span>
+          <span className="w-14 h-14 rounded-2xl flex items-center justify-center text-[#F7C873]" style={{ background: '#4A3B22' }}><I3 n="flame" s={46} /></span>
           <div className="flex-1"><p className="text-xl font-black text-[#F7C873]">Chuỗi {s.streak} ngày</p><p className="font-semibold text-[#F7C873]">Giữ nhịp học mỗi ngày nhé!</p></div>
           {done.counted && <span className="pill bg-[#4A3B22] text-[#F7C873]">+1 ngày</span>}
         </div>

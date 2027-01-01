@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { MyRide } from '../vehicles';
 import { today } from '../game';
-import { Shell, Avatar, Ring, AiCard, Logo } from '../ui';
+import { Shell, Avatar, Ring, AiCard, Logo, I3 } from '../ui';
 import { Ic } from '../icons';
 import { useStore } from '../store';
 import { TOPICS } from '../data';
@@ -16,6 +16,7 @@ const mods: M[] = [
   ['/learn/quote', 'quote', 'Thử thách báo giá', BA, AMB, 'calc'], ['/learn/news', 'news', 'Tin nông sản', BM, MINT, 'news'],
   ['/learn/memory', 'memory', 'Lật thẻ trí nhớ', BC, CY, 'grid'], ['/learn/tf', 'tf', 'Đúng hay Sai?', BA, AMB, 'spark'], ['/checkin', 'checkin', 'Điểm danh & Vòng quay', BM, MINT, 'calendar'],
 ];
+const I3MAP: Record<string, string> = { quiz: 'book', match: 'puzzle', doctor: 'doctor', role: 'chat', taboo: 'shield', season: 'calendar', quote: 'calc', news: 'news', memory: 'nexus', tf: 'search', checkin: 'sun' };
 const ROT = ['news', 'season', 'match', 'doctor', 'taboo', 'role', 'quote', 'memory', 'tf'];
 const NAME: Record<string, string> = { quiz: 'Quiz 5 phút', match: 'Ghép đôi', doctor: 'Bác sĩ cây trồng', role: 'Đại lý ảo', taboo: 'Tiểu phẩm Cấm kỵ', season: 'Lịch mùa vụ', quote: 'Thử thách báo giá', news: 'Tin nông sản', memory: 'Lật thẻ trí nhớ', tf: 'Đúng hay Sai?', checkin: 'Điểm danh' };
 const TO: Record<string, string> = Object.fromEntries(mods.map((m) => [m[1], m[0]]));
@@ -58,7 +59,7 @@ export default function Learn() {
       <p className="text-xs font-semibold text-gray-500 -mb-2">Mỗi mục chỉ tính điểm 1 lần/ngày, làm lại để ôn luyện. Tiến độ lưu theo tài khoản.</p>
       <div className="grid grid-cols-2 gap-3">{mods.map(([to, id, lb, bg, col, ic]) => { const pct = Math.min(100, (s.mods[id] || 0) * 10); return (
         <Link key={id} to={to} className={`card !p-3.5 space-y-2 active:scale-[.98] transition relative ${hot === id ? 'ring-2 ring-amber glow' : ''}`}>{hot === id && <span className="absolute -top-2 left-3 pill !py-0.5 !text-xs bg-amber text-white wiggle">Làm ngay</span>}
-          <div className="flex items-start justify-between"><span className="w-[48px] h-[48px] rounded-2xl flex items-center justify-center overflow-hidden" style={{ background: bg, color: col, border: '1.5px solid #1F5A4A' }}>{ic.startsWith('/') ? <img src={ic} alt="" className="w-full h-full object-cover" /> : ic.startsWith('emoji:') ? <span className="text-4xl">{ic.slice(6)}</span> : <Ic n={ic} s={34} />}</span><Ring pct={pct} size={52} color={col} /></div>
+          <div className="flex items-start justify-between"><span className="w-[58px] h-[58px] rounded-2xl flex items-center justify-center overflow-hidden" style={{ background: bg, color: col, border: '1.5px solid #1F5A4A' }}><I3 n={I3MAP[id] || 'book'} s={54} /></span><Ring pct={pct} size={52} color={col} /></div>
           <div><p className="text-[17px] font-black text-white leading-tight min-h-[42px]">{lb}</p><p className="text-gray-500 text-[13px] font-semibold">Tiến độ {pct}%</p><p className={`mt-1 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-extrabold whitespace-nowrap ${doneToday(id) ? 'bg-[#143A31] text-g-d' : 'bg-[#143A31] text-gray-500'}`}>{doneToday(id) ? <><Ic n="check" s={14} />Đã làm</> : 'Chưa làm'}</p></div>
         </Link>); })}</div>
       <Link to="/path" className="btn-a w-full">Lộ trình 30 ngày</Link>

@@ -18,6 +18,8 @@ export const AiCard = ({ title, children, action, raw }: { title: string; childr
     <CuFace size={62} /><div className="flex-1 min-w-0"><p className="font-black text-[17px]" style={{ color: '#47E0A0' }}>{raw ? title : `Cu Xanh AI · ${title}`}</p><div className="font-bold leading-snug text-[16px]" style={{ color: '#E6F5EE' }}>{children}</div>{action}</div>
   </div>
 );
+/** Biểu tượng 3D của AI Nexus (cắt từ bộ icon 3D). */
+export const I3 = ({ n, s = 32, className = '' }: { n: string; s?: number; className?: string }) => <img src={`/img/i3/${n}.png`} alt="" width={s} height={s} className={`shrink-0 object-contain ${className}`} style={{ width: s, height: s }} draggable={false} />;
 export const Avatar = ({ size = 48 }: { size?: number }) => <span className="inline-block rounded-full overflow-hidden" style={{ border: '2.5px solid #47E0A0', background: '#0F2B25', boxShadow: '0 0 12px rgba(71,224,160,.3)', width: size, height: size }}><MyHero face size={size} /></span>;
 
 export function Plant({ crop, stage, thirst, size = 120 }: { crop: Crop | null; stage: number; thirst?: boolean; size?: number }) {
@@ -67,8 +69,8 @@ export function HomeHeader() {
       <div className="flex items-center gap-3">
         <Link to="/profile" className="shrink-0"><Avatar size={56} /></Link>
         <div className="flex-1 min-w-0"><p className="text-[22px] font-black leading-tight text-white truncate">Chào bà con!</p><p className="text-sm font-semibold text-gray-500 truncate">Cấp {lv.level} · {dayXp}/{DAY_XP_MAX} XP</p></div>
-        <span className="pill !px-3 !py-1.5 whitespace-nowrap" style={{ background: '#4A3B22', color: '#F7C873', borderColor: '#6B5528' }}><Ic n="flame" s={18} />{s.streak}</span>
-        <Link to="/notifications" className="iconbtn !w-11 !h-11 !rounded-2xl shrink-0" aria-label="Thông báo"><Ic n="bell" s={22} /></Link>
+        <span className="pill !px-3 !py-1.5 whitespace-nowrap" style={{ background: '#4A3B22', color: '#F7C873', borderColor: '#6B5528' }}><I3 n="flame" s={24} />{s.streak}</span>
+        <Link to="/notifications" className="iconbtn !w-11 !h-11 !rounded-2xl shrink-0" aria-label="Thông báo"><I3 n="bell" s={34} /></Link>
       </div>
       <div className="xpbar"><i style={{ width: `${(dayXp / DAY_XP_MAX) * 100}%` }} /></div>
     </div>
@@ -85,11 +87,15 @@ export function PageHeader({ title, back, right }: { title: string; back?: boole
   );
 }
 
-const tabs = [['/', 'leaf', 'Vườn'], ['/learn', 'book', 'Học'], ['/rank', 'trophy', 'Thi đấu'], ['/rewards', 'gift', 'Quà'], ['/profile', 'user', 'Tôi']];
+const tabs: [string, string, string][] = [['/', 'garden', 'Vườn'], ['/learn', 'book', 'Học'], ['/quiz', 'cu', 'Cu Xanh AI'], ['/rank', 'trophy', 'Thi đấu'], ['/rewards', 'gift', 'Quà'], ['/profile', 'farmer', 'Tôi']];
 export function BottomNav() {
+  const left = tabs.filter((x) => x[1] !== 'cu').slice(0, 2); const right = tabs.filter((x) => x[1] !== 'cu').slice(2);
+  const item = ([to, ic, lb]: [string, string, string]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `relative flex flex-col items-center gap-0.5 text-[12.5px] font-extrabold ${isActive ? 'text-[#47E0A0]' : 'text-[#8FB6A8]'}`}>{({ isActive }) => <><span className="w-[52px] h-[48px] rounded-2xl flex items-center justify-center transition" style={isActive ? { background: '#123B31', border: '1.5px solid #47E0A0', boxShadow: '0 0 14px rgba(71,224,160,.35)' } : { border: '1.5px solid transparent' }}><I3 n={ic} s={isActive ? 40 : 36} /></span>{lb}{isActive && <i className="absolute -top-2 h-[3px] w-8 rounded-full" style={{ background: '#47E0A0' }} />}</>}</NavLink>;
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-30"><div className="mx-auto max-w-[480px] grid grid-cols-5 pt-2.5 pb-[max(10px,env(safe-area-inset-bottom))] backdrop-blur" style={{ background: 'rgba(6,26,22,.96)', borderTop: '1.5px solid #1F5A4A' }}>
-      {tabs.map(([to, ic, lb]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => `relative flex flex-col items-center gap-1 text-[14px] font-extrabold ${isActive ? 'text-[#47E0A0]' : 'text-[#8FB6A8]'}`}>{({ isActive }) => <>{isActive && <i className="absolute -top-2.5 h-[3px] w-10 rounded-full" style={{ background: '#47E0A0' }} />}<span className="px-5 py-2 rounded-[22px]" style={isActive ? { background: '#123B31', border: '1.5px solid #1F5A4A' } : {}}><Ic n={ic} s={28} /></span>{lb}</>}</NavLink>)}
+    <nav className="fixed bottom-0 inset-x-0 z-30"><div className="mx-auto max-w-[480px] grid grid-cols-6 items-end pt-3 pb-[max(8px,env(safe-area-inset-bottom))] backdrop-blur rounded-t-[30px]" style={{ background: 'rgba(6,26,22,.97)', borderTop: '1.5px solid #1F5A4A' }}>
+      {left.map(item)}
+      <NavLink to="/quiz" className="relative flex flex-col items-center gap-0.5 text-[12.5px] font-extrabold text-[#47E0A0]"><span className="-mt-8 rounded-full" style={{ boxShadow: '0 0 22px rgba(71,224,160,.55)' }}><CuFace size={62} /></span><span className="whitespace-nowrap">Cu Xanh</span></NavLink>
+      {right.map(item)}
     </div></nav>
   );
 }

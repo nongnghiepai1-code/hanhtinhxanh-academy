@@ -122,7 +122,9 @@ export const useStore = create<S>()(persist((set, get) => ({
         plots = plots.map((p) => (p.crop && !p.thirst ? { ...p, thirst: true } : p));
       }
     }
-    return { streak, freeze, plots, daily, week, weekXp, arcade, xp, xpMonth, xpHist, lastSeen: t };
+    // Tháng mới có bộ câu hỏi mới: xoá lịch sử "đã gặp" để câu mới được ưu tiên, không mang nợ từ tháng trước.
+    const newMonth = !!s.xpMonth && s.xpMonth !== mk;
+    return { streak, freeze, plots, daily, week, weekXp, arcade, xp, xpMonth, xpHist, lastSeen: t, ...(newMonth ? { seenQ: {}, seenN: 0 } : {}) };
   }),
   award: (a, why, src) => {
     if (a.xp) { // XP chỉ được cộng theo hạn mức từng mục mỗi ngày (tổng 100), làm lại chỉ để ôn luyện

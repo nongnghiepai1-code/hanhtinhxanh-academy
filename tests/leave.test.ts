@@ -42,5 +42,7 @@ store.set('bank:daily', JSON.stringify([
   { id: `L-${d0(9)}-3`, stem: 'Cây cà phê thiếu đạm thường có dấu hiệu nào?', options: ['a', 'b', 'c', 'd'], a: 0 },
   { id: `L-${d0(0)}-4`, stem: 'Giá hồ tiêu hôm nay ở Đắk Lắk là bao nhiêu?', options: ['a', 'b', 'c', 'd'], a: 0 },
 ]));
-const bank = (await call('/api/bank')).body.questions.map((q: any) => q.id); assert.equal(bank.length, 2, 'chỉ còn câu bền vững và câu mới của hôm nay');
+const bank = (await call('/api/bank')).body.questions.map((q: any) => q.id); const sameMonth = d0(9).slice(0, 7) === d0(0).slice(0, 7);
+assert.equal(bank.length, sameMonth ? 2 : 1, 'chỉ giữ câu của tháng hiện tại, bỏ câu quá hạn');
+assert.ok(bank.every((id: string) => id.slice(2, 9) === d0(0).slice(0, 7)), 'không còn câu của tháng trước');
 console.log('leave.test: tất cả đạt');

@@ -9,7 +9,14 @@ type Rec = { days: Record<string, Day> };
 const DAY_XP_CAP = 500; // tổng XP tối đa mỗi người mỗi ngày (khớp DAY_XP_MAX ở src/game.ts)
 const CONTEST_START = '2026-12-20'; // ngày bắt đầu giải
 const BANK_KEY = 'bank:daily'; const BANK_MAX = 6000;
-const loadBank = async (env: Env) => ((await env.LB.get(BANK_KEY, 'json')) as Q[] | null) || [];
+// Câu hỏi hằng ngày gắn với một ngày cụ thể (giá nông sản, thời tiết, tin trong ngày) chỉ có giá trị vài ngày: quá hạn thì bỏ.
+const FRESH_DAYS = 3; const TIMELY = /giá|đồng\/kg|đồng\/|bảng giá|hôm nay|hôm qua|tuần này|tuần qua|thời tiết|dự báo|mưa|nắng nóng/i;
+const isStale = (q: Q, todayStr: string) => {
+  const age = (d: string) => Math.floor((Date.parse(todayStr) - Date.parse(d)) / 864e5); const text = `${q.stem} ${(q.options || []).join(' ')}`;
+  for (const m of text.matchAll(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/g)) { const d = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`; if (age(d) > FRESH_DAYS) return true; }
+  const idd = /^L-(\d{4}-\d{2}-\d{2})-/.exec(q.id); return !!idd && age(idd[1]) > FRESH_DAYS && TIMELY.test(text);
+};
+const loadBank = async (env: Env) => (((await env.LB.get(BANK_KEY, 'json')) as Q[] | null) || []).filter((q) => !isStale(q, shiftDate(0)));
 const json = (d: unknown, status = 200) => new Response(JSON.stringify(d), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const clean = (s: unknown, n: number) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, n);
 const normCode = (s: unknown) => clean(s, 30).toLowerCase().replace(/\s+/g, '');

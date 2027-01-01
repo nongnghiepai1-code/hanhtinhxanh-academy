@@ -34,4 +34,13 @@ const o3 = await call('/api/leave', { from: day(6), to: day(6), reason: 'Rút th
 const ms = await call('/api/mission', undefined, nv); assert.equal(ms.status, 200); assert.equal(ms.body.done, 0); assert.ok(ms.body.target >= 10); assert.equal(ms.body.reached, false);
 assert.equal((await call('/api/mission')).status, 401);
 const lb = await call('/api/leaderboard', undefined, nv); assert.ok(lb.body.rows.length >= 2); assert.ok(!lb.body.rows.some((r: any) => r.name === 'NV gd' || r.name === 'NV ketoan'), 'Giám đốc và Kế toán không có trong bảng xếp hạng');
+// Câu hỏi gắn ngày/giá cũ bị loại khỏi kho, câu kiến thức lâu bền được giữ
+const d0 = (n: number) => new Date(Date.now() + 7 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+store.set('bank:daily', JSON.stringify([
+  { id: `L-${d0(10)}-1`, stem: 'Theo bảng giá ngày 26/12/2026, hồ tiêu ở mức bao nhiêu?', options: ['a', 'b', 'c', 'd'], a: 0 },
+  { id: `L-${d0(9)}-2`, stem: 'Giá cà phê hôm nay tăng hay giảm?', options: ['a', 'b', 'c', 'd'], a: 0 },
+  { id: `L-${d0(9)}-3`, stem: 'Cây cà phê thiếu đạm thường có dấu hiệu nào?', options: ['a', 'b', 'c', 'd'], a: 0 },
+  { id: `L-${d0(0)}-4`, stem: 'Giá hồ tiêu hôm nay ở Đắk Lắk là bao nhiêu?', options: ['a', 'b', 'c', 'd'], a: 0 },
+]));
+const bank = (await call('/api/bank')).body.questions.map((q: any) => q.id); assert.equal(bank.length, 2, 'chỉ còn câu bền vững và câu mới của hôm nay');
 console.log('leave.test: tất cả đạt');

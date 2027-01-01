@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { Avatar, Mood } from './avatar';
 import { DEFAULT_AVATAR, isAvatar } from './avatar';
 import { persist } from 'zustand/middleware';
-import { playUi, playFx, congrats } from './sfx';
+import { playUi, playFx, congrats, cheerAnswer, cheerResult } from './sfx';
 import { floatText } from './fx';
 import { Crop, Question, QUESTIONS, BADGES, ITEMS, REWARDS, TOPICS } from './data';
 import { levelOf, stageOf, today, dayDiff, weekKey, monthKey, rankOf, streakMult, capXp, srcFromHash, DAY_XP_MAX } from './game';
@@ -138,17 +138,18 @@ export const useStore = create<S>()(persist((set, get) => ({
     set((s) => ({ dayLog: patchDay(s.dayLog, today(), {}, a.xp || 0), xp: s.xp + (a.xp || 0), weekXp: s.weekXp + (a.xp || 0), coins: s.coins + (a.coins || 0), water: Math.min(30, s.water + (a.water || 0)), fert: Math.min(15, s.fert + (a.fert || 0)), sun: Math.min(10, s.sun + (a.sun || 0)) }));
     const after = levelOf(get().xp).level;
     if (a.coins || a.xp) { get().react('ok'); playUi('coin'); floatText(`${a.xp ? '+' + a.xp + ' XP' : ''}${a.xp && a.coins ? '  ' : ''}${a.coins ? '+' + a.coins + ' 🪙' : ''}`); }
-    const dayAfter = get().dayLog[today()]?.xp || 0; if (dayBefore < DAY_XP_MAX && dayAfter >= DAY_XP_MAX) { setTimeout(() => { playFx('fanfare'); congrats('full', get().name); }, 900); }
-    if (after > before) { setTimeout(() => congrats('level', get().name, after), 600); get().toast(`🎉 Lên cấp ${after}! Vườn có thêm ô đất mới.`); get().flashMood('laugh'); setTimeout(() => playUi('level'), 350); if (rankOf(after).idx > rankOf(before).idx) set({ rankUp: rankOf(after).title } as any); }
+    const dayAfter = get().dayLog[today()]?.xp || 0; if (dayBefore < DAY_XP_MAX && dayAfter >= DAY_XP_MAX) { setTimeout(() => { playFx('fanfare'); playFx('cheer'); setTimeout(() => playFx('clap'), 900); congrats('full', get().name); }, 900); }
+    if (after > before) { setTimeout(() => { playFx('horn'); playFx('cheer'); congrats('level', get().name, after); }, 600); get().toast(`🎉 Lên cấp ${after}! Vườn có thêm ô đất mới.`); get().flashMood('laugh'); setTimeout(() => playUi('level'), 350); if (rankOf(after).idx > rankOf(before).idx) set({ rankUp: rankOf(after).title } as any); }
     if (why) get().toast(why);
     get().checkBadges();
   },
-  answer: (q, ok) => { playUi(ok ? 'ok' : 'bad'); get().react(ok ? 'ok' : 'bad'); set((s) => {
+  answer: (q, ok) => { playUi(ok ? 'ok' : 'bad'); cheerAnswer(ok); get().react(ok ? 'ok' : 'bad'); set((s) => {
     const m = s.mastery[q.topic] ?? 50; const nm = Math.round(m + 0.3 * ((ok ? 100 : 0) - m));
     const wrong = ok ? s.wrong.filter((w) => w !== q.id) : Array.from(new Set([...s.wrong, q.id]));
     return { mastery: { ...s.mastery, [q.topic]: nm }, wrong };
   }); },
   finishQuiz: (correct, total, practice) => {
+    cheerResult(total ? correct / total : 0, get().name);
     const s = get(); const t = today(); const counted = !practice && s.lastQuiz !== t;
     if (counted) {
       const streak = s.streak + 1;
@@ -164,7 +165,7 @@ export const useStore = create<S>()(persist((set, get) => ({
     return { counted };
   },
   checkIn: () => { const t = today(); const st = get(); if (st.token) { void pushCheckin(); return; } if (st.dayLog[t]?.in) return; playUi('checkin'); get().flashMood('happy'); set((x) => ({ dayLog: patchDay(x.dayLog, t, { in: true }) })); get().award({ xp: 5, coins: 2 }, '✅ Điểm danh thành công!'); },
-  markModule: (id) => { if (id && id !== 'arcade') (globalThis as any).__lastMod = { k: id === 'path' ? 'quiz' : id, at: Date.now() }; if (id && !((get().daily as any).played || []).includes(id) && get().daily.date === today()) get().toast('✅ Đã ghi nhận: ' + (MOD_NAME[id] || 'mục học') + ' hôm nay'); set((s) => ({ dayLog: id && id !== 'quiz' ? patchDay(s.dayLog, today(), { in: true, learn: true }) : s.dayLog, daily: { ...s.daily, module: s.daily.module || (!!id && id !== 'quiz'), played: id ? Array.from(new Set([...((s.daily as any).played || []), id])) : (s.daily as any).played }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })) },
+  markModule: (id) => { if (id && id !== 'arcade' && id !== 'quiz') setTimeout(() => { playFx('clap'); setTimeout(() => playFx('whistle'), 450); }, 350); if (id && id !== 'arcade') (globalThis as any).__lastMod = { k: id === 'path' ? 'quiz' : id, at: Date.now() }; if (id && !((get().daily as any).played || []).includes(id) && get().daily.date === today()) get().toast('✅ Đã ghi nhận: ' + (MOD_NAME[id] || 'mục học') + ' hôm nay'); set((s) => ({ dayLog: id && id !== 'quiz' ? patchDay(s.dayLog, today(), { in: true, learn: true }) : s.dayLog, daily: { ...s.daily, module: s.daily.module || (!!id && id !== 'quiz'), played: id ? Array.from(new Set([...((s.daily as any).played || []), id])) : (s.daily as any).played }, mods: id ? { ...s.mods, [id]: (s.mods[id] || 0) + 1 } : s.mods })) },
   bump: (k, n = 1) => set((s) => ({ stats: { ...s.stats, [k]: s.stats[k] + n } })),
   care: (i, kind) => {
     const s = get(); const p = s.plots[i]; if (!p?.crop) return;

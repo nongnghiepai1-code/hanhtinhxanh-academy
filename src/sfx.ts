@@ -67,7 +67,7 @@ export function playUi(k: Ui) {
 }
 
 // ===== Âm thanh vui nhộn cho vườn, học, giải trí =====
-export type Fx2 = 'water' | 'fert' | 'sun' | 'plant' | 'dig' | 'harvest' | 'pop' | 'combo' | 'fanfare' | 'spin' | 'chest' | 'streak' | 'page' | 'flip' | 'match' | 'tick' | 'chirp' | 'cricket' | 'cow' | 'pig' | 'rooster' | 'frog' | 'elephant' | 'turtle';
+export type Fx2 = 'water' | 'fert' | 'sun' | 'plant' | 'dig' | 'harvest' | 'pop' | 'combo' | 'fanfare' | 'spin' | 'chest' | 'streak' | 'page' | 'flip' | 'match' | 'tick' | 'chirp' | 'cricket' | 'cow' | 'pig' | 'rooster' | 'frog' | 'elephant' | 'turtle' | 'clap' | 'cheer' | 'whistle' | 'drum' | 'aww' | 'wow' | 'horn' | 'bell';
 let lastFx = 0;
 export function playFx(k: Fx2) {
   if (!soundOn()) return;
@@ -97,6 +97,14 @@ export function playFx(k: Fx2) {
     case 'rooster': [600, 800, 700, 1000].forEach((f, i) => tone(c, { f, f2: f * 1.25, t: i * .13, d: i === 3 ? .6 : .12, type: 'sawtooth', v: .09, vib: i === 3 ? 25 : 0, vibHz: 18 })); break; // ò ó o o
     case 'frog': for (let i = 0; i < 2; i++) tone(c, { f: 200, f2: 120, t: i * .2, d: .18, type: 'square', v: .09, vib: 30, vibHz: 28 }); break; // ộp ộp
     case 'elephant': tone(c, { f: 400, f2: 1100, d: .7, type: 'sawtooth', v: .12, vib: 12, vibHz: 14 }); noise(c, { d: .6, f: 1200, v: .08 }); break; // voi rống
+    case 'clap': for (let i = 0; i < 14; i++) noise(c, { t: i * .055 + Math.random() * .03, d: .05, f: 1800 + Math.random() * 2200, v: .16, q: .8 }); break; // vỗ tay rào rào
+    case 'cheer': for (let i = 0; i < 22; i++) noise(c, { t: i * .045 + Math.random() * .03, d: .07, f: 1500 + Math.random() * 2500, v: .14, q: .7 }); [520, 660, 784, 1047].forEach((f, i) => tone(c, { f, f2: f * 1.4, t: .05 + i * .09, d: .5, type: 'sawtooth', v: .05, vib: 14, vibHz: 9 })); noise(c, { t: .25, d: 1.1, f: 2200, f2: 3600, v: .12, q: .5 }); break; // đám đông reo hò "yeahhh" + vỗ tay
+    case 'whistle': tone(c, { f: 1500, f2: 2600, d: .28, type: 'sine', v: .12, vib: 60, vibHz: 22 }); tone(c, { f: 2600, f2: 2000, t: .3, d: .35, type: 'sine', v: .1 }); break; // huýt sáo cổ vũ
+    case 'drum': for (let i = 0; i < 10; i++) { tone(c, { f: 150, f2: 70, t: i * .07, d: .08, type: 'sine', v: .2 }); noise(c, { t: i * .07, d: .04, f: 900, v: .08, q: 1 }); } tone(c, { f: 110, f2: 55, t: .8, d: .3, type: 'sine', v: .3 }); noise(c, { t: .8, d: .4, f: 5000, v: .12, q: .5 }); break; // trống dồn
+    case 'aww': tone(c, { f: 440, f2: 330, d: .3, type: 'triangle', v: .1 }); tone(c, { f: 392, f2: 260, t: .3, d: .45, type: 'triangle', v: .1, vib: 6, vibHz: 6 }); break; // "ồ…" tiếc nuối nhẹ nhàng
+    case 'wow': tone(c, { f: 330, f2: 880, d: .35, type: 'triangle', v: .12, vib: 8, vibHz: 10 }); tone(c, { f: 880, f2: 990, t: .35, d: .35, type: 'sine', v: .1 }); break;
+    case 'horn': [0, .16].forEach((t0) => { tone(c, { f: 466, t: t0, d: .14, type: 'sawtooth', v: .1 }); tone(c, { f: 587, t: t0, d: .14, type: 'sawtooth', v: .08 }); }); tone(c, { f: 466, t: .34, d: .5, type: 'sawtooth', v: .1 }); tone(c, { f: 698, t: .34, d: .5, type: 'sawtooth', v: .08 }); break; // kèn mừng
+    case 'bell': [1319, 1760, 2093].forEach((f, i) => tone(c, { f, t: i * .09, d: .6, type: 'sine', v: .08 })); break; // chuông ting ting
     case 'turtle': tone(c, { f: 330, f2: 300, d: .35, type: 'triangle', v: .08, vib: 4, vibHz: 4 }); tone(c, { f: 310, f2: 270, t: .45, d: .4, type: 'triangle', v: .08 }); break; // rùa khò khè
   }
 }
@@ -142,4 +150,25 @@ export function stopAmbient() { if (amb) { clearInterval(amb); amb = undefined; 
 export function startAmbient() {
   stopAmbient();
   amb = window.setInterval(() => { if (document.hidden || !soundOn()) return; const h = new Date().getHours(); if (Math.random() < 0.5) playFx(h >= 6 && h < 18 ? 'chirp' : 'cricket'); }, 7000);
+}
+
+// ===== Cổ vũ: vỗ tay, reo hò, lời khen theo kết quả làm bài =====
+let okRun = 0; let lastCheerSay = 0;
+const CHEER = ['Chính xác!', 'Đúng rồi, giỏi quá!', 'Tuyệt vời!', 'Quá đỉnh!', 'Hoan hô!', 'Cố lên, sắp tới đích rồi!'];
+const SOFT = ['Không sao, cố lên!', 'Gần đúng rồi, thử lại nhé!', 'Bình tĩnh, bạn làm được!'];
+/** Gọi sau mỗi câu trả lời: đúng thì vỗ tay (đúng liên tiếp thì reo hò to hơn), sai thì động viên nhẹ nhàng. */
+export function cheerAnswer(ok: boolean) {
+  if (!soundOn()) return;
+  if (ok) {
+    okRun++;
+    if (okRun >= 3 && okRun % 3 === 0) { playFx('cheer'); setTimeout(() => playFx('whistle'), 500); say(`${okRun} câu đúng liên tiếp! Tuyệt vời!`, true); }
+    else { playFx('clap'); if (Date.now() - lastCheerSay > 6000 && Math.random() < 0.5) { lastCheerSay = Date.now(); say(pick(CHEER)); } }
+  } else { okRun = 0; playFx('aww'); if (Date.now() - lastCheerSay > 6000 && Math.random() < 0.5) { lastCheerSay = Date.now(); say(pick(SOFT)); } }
+}
+/** Gọi khi kết thúc một bài: điểm cao thì reo hò, vừa thì vỗ tay, thấp thì động viên. ratio từ 0 đến 1. */
+export function cheerResult(ratio: number, name: string) {
+  okRun = 0; if (!soundOn()) return;
+  if (ratio >= 0.9) { playFx('drum'); setTimeout(() => { playFx('cheer'); playFx('horn'); }, 800); setTimeout(() => playFx('clap'), 1800); congrats('perfect', name); }
+  else if (ratio >= 0.6) { playFx('clap'); setTimeout(() => playFx('whistle'), 500); congrats('win', name); }
+  else { playFx('aww'); congrats('try', name); }
 }

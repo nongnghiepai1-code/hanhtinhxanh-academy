@@ -67,9 +67,9 @@ export function HomeHeader() {
   return (
     <div className="px-5 pt-4 pb-1 space-y-2.5">
       <div className="flex items-center gap-3">
-        <Link to="/profile" className="shrink-0"><Avatar size={56} /></Link>
-        <div className="flex-1 min-w-0"><p className="text-[22px] font-black leading-tight text-white truncate">Chào bà con!</p><p className="text-sm font-semibold text-gray-500 truncate">Cấp {lv.level} · {dayXp}/{DAY_XP_MAX} XP</p></div>
-        <span className="pill !px-3 !py-1.5 whitespace-nowrap" style={{ background: '#4A3B22', color: '#F7C873', borderColor: '#6B5528' }}><I3 n="flame" s={24} />{s.streak}</span>
+        <Logo size={50} />
+        <div className="flex-1 min-w-0"><p className="text-[20px] font-black leading-tight text-white truncate">Hành Tinh Xanh</p><p className="text-[13px] font-semibold text-gray-500 truncate flex items-center gap-1"><span className="inline-flex items-center gap-1 text-[#F7C873]"><I3 n="flame" s={18} />{s.streak} ngày</span> · Cấp {lv.level} · {dayXp}/{DAY_XP_MAX} XP</p></div>
+        <Link to="/profile" className="shrink-0" aria-label="Hồ sơ"><Avatar size={42} /></Link>
         <Link to="/notifications" className="iconbtn !w-11 !h-11 !rounded-2xl shrink-0" aria-label="Thông báo"><I3 n="bell" s={34} /></Link>
       </div>
       <div className="xpbar"><i style={{ width: `${(dayXp / DAY_XP_MAX) * 100}%` }} /></div>
@@ -81,7 +81,7 @@ export function PageHeader({ title, back, right }: { title: string; back?: boole
   return (
     <div className="sticky top-0 z-20 px-5 pt-5 pb-2 flex items-center gap-3 backdrop-blur" style={{ background: 'rgba(7,33,28,.92)' }}>
       {back && <button onClick={() => nav(-1)} className="iconbtn !w-14 !h-14" aria-label="Quay lại"><Ic n="left" s={26} /></button>}
-      <h1 className="font-black text-white text-[24px] leading-[1.15] flex-1 min-w-0">{title}</h1>
+      <Logo size={36} /><h1 className="font-black text-white text-[22px] leading-[1.15] flex-1 min-w-0">{title}</h1>
       {right ?? <><span className="pill !px-2.5 bg-[#4A3B22] text-[#F7C873]"><Ic n="flame" s={16} />{s.streak}</span><span className="pill !px-2.5 bg-[#4A3B22] text-[#F7C873]"><Ic n="coin" s={16} />{s.coins}</span></>}
     </div>
   );

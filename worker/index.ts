@@ -52,6 +52,7 @@ const CHECKIN_PTS = 20; // mỗi ngày điểm danh được cộng thẳng vào
 const isAdmin = (req: Request, env: Env) => !!env.ADMIN_KEY && req.headers.get('x-admin-key') === env.ADMIN_KEY;
 const getRec = async (env: Env, month: string, code: string) => ((await env.LB.get(`u:${month}:${code}`, 'json')) as Rec | null) || { days: {} };
 const emptyDay = (): Day => ({ in: false, quiz: false, learn: false, xp: 0 });
+// Công ty làm việc online: KHÔNG có ngày lễ mặc định. Chỉ miễn chấm công ngày nghỉ tuần riêng của từng người và ngày phép đã duyệt; điểm danh ngày lễ vẫn tính công bình thường.
 const exempt = (e: Emp, date: string) => date < CONTEST_START || date < e.from || e.off.includes(weekday(date)) || e.leave.includes(date);
 
 async function status(env: Env, e: Emp) {

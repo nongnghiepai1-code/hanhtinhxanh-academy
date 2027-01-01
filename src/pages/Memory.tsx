@@ -24,7 +24,7 @@ export default function Memory() {
   return (
     <Shell title="Lật thẻ trí nhớ" back>
       <p className="text-sm text-gray-600">Lật 2 thẻ: tên sản phẩm và nhóm công dụng đúng cặp. Càng ít lượt càng nhiều điểm. <b>Lượt: {moves}</b></p>
-      <div className="grid grid-cols-3 gap-2">{cards.map((c) => { const up = open.includes(c.id) || got.includes(c.k); return <button key={c.id} onClick={() => flip(c.id)} className={`aspect-square rounded-2xl p-1.5 text-[12px] font-extrabold flex items-center justify-center text-center transition-transform duration-300 ${up ? (got.includes(c.k) ? 'bg-[#CDE9BE] text-g-d' : c.kind === 'n' ? 'bg-[#FFF0CC] text-[#7a5200]' : 'bg-[#DDF1FA] text-[#1E7FA8]') : 'bg-g text-white text-3xl'}`} style={{ transform: up ? 'rotateY(0)' : 'rotateY(180deg)' }}>{up ? c.t : <span style={{ transform: 'scaleX(-1)' }}>🌱</span>}</button>; })}</div>
+      <div className="grid grid-cols-3 gap-2">{cards.map((c) => { const up = open.includes(c.id) || got.includes(c.k); return <button key={c.id} onClick={() => flip(c.id)} className={`aspect-square rounded-2xl p-1.5 text-[12px] font-extrabold flex items-center justify-center text-center transition-transform duration-300 ${up ? (got.includes(c.k) ? 'bg-[#1F6B53] text-white' : c.kind === 'n' ? 'bg-[#4A3B22] text-[#F7C873]' : 'bg-[#16404A] text-[#6FD6E8]') : 'bg-[#1A4A3C] text-[#47E0A0] text-3xl border border-[#2E8A6C]'}`} style={{ transform: up ? 'rotateY(0)' : 'rotateY(180deg)' }}>{up ? c.t : <span style={{ transform: 'scaleX(-1)' }}>🌱</span>}</button>; })}</div>
     </Shell>
   );
 }

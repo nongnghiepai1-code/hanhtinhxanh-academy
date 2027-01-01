@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shell, Done, Plant, Mascot, Segs } from '../ui';
+import { Shell, Done, Plant, Mascot, Segs, AiCard } from '../ui';
 import { MyHero } from '../hero';
 import { Ic } from '../icons';
 import { DOCTORS } from '../data';
@@ -23,21 +23,23 @@ export default function Doctor() {
   if (fin) return <Shell title={d.title} back><Done title="Hoàn thành ca!" lines={[`${Math.max(0, pts)}/${max} điểm`, 'Nhớ: dinh dưỡng chỉ hỗ trợ, sức cây và chế độ nước mới quyết định.']} to="/learn/doctor" btn="Chọn ca khác" /></Shell>;
   return (
     <Shell bare hideNav>
-      <div className="flex items-center gap-3 pt-2"><button className="iconbtn !w-12 !h-12" onClick={() => setCi(null)} aria-label="Quay lại"><Ic n="left" /></button><h1 className="flex-1 text-center text-2xl font-black text-g-d">Bác sĩ cây trồng</h1><button className="iconbtn !border-0 !shadow-none" onClick={() => setTip(!tip)} aria-label="Trợ giúp"><Ic n="help" s={28} /></button></div>
-      {tip && <div className="card text-sm font-bold bg-[#FFF1CC] rise">Gợi ý: hỏi hiện trạng trước, không kết luận bệnh vội và không hứa kết quả tuyệt đối.</div>}
-      <div className="flex items-center justify-between"><span className="pill bg-[#DDEFD3] text-g-d"><Ic n="shield" s={18} />{pr.label}</span><span className="font-black">{Math.round((r / d.rounds.length) * 100)}%</span></div>
+      <div className="flex items-start gap-3 pt-5"><button className="iconbtn !w-14 !h-14 shrink-0" onClick={() => setCi(null)} aria-label="Quay lại"><Ic n="left" s={26} /></button><div className="flex-1 min-w-0"><h1 className="text-[32px] leading-tight font-black text-white">Bác sĩ cây trồng</h1><p className="text-lg font-semibold text-gray-500">{pr.label}</p></div></div>
+      <div className="flex justify-end -mt-2"><button onClick={() => setTip(!tip)} className="pill !px-4 !py-2.5" style={{ background: '#143A31', color: '#47E0A0', borderColor: '#1F5A4A' }}><Ic n="spark" s={20} />AI hỗ trợ</button></div>
       <Segs n={d.rounds.length} cur={r} />
-      <div className="rounded-[28px] border border-[#F0E6C4] relative flex items-center justify-center h-[250px] overflow-hidden" style={{ background: '#FFF6D8' }}>
-        {d.id === 'd1' ? <img src="/img/coffee-yellow.jpg" alt={d.title} className="h-60 object-contain mix-blend-multiply" /> : <Plant crop={d.crop} stage={3} thirst size={210} />}
-        <span className="absolute top-3 left-3 w-12 h-12 rounded-2xl bg-white shadow flex items-center justify-center text-g-d"><Ic n="search" s={26} /></span>
-        <span className="absolute bottom-2 right-2"><MyHero act={fb ? "cheer" : "idle"} mood={fb ? 'wow' : 'think'} size={56} /></span>
+      <div className="card !p-3 space-y-3" style={{ borderRadius: 30 }}>
+        <div className="rounded-[22px] relative flex items-center justify-center h-[250px] overflow-hidden" style={{ background: '#FFF6E2' }}>
+          {d.id === 'd1' ? <img src="/img/ui/sick.jpg" alt={d.title} className="w-full h-full object-cover" /> : <Plant crop={d.crop} stage={3} thirst size={210} />}
+          <i className="absolute left-4 top-4 w-9 h-9 border-l-4 border-t-4" style={{ borderColor: '#3BE3A4' }} /><i className="absolute right-4 top-4 w-9 h-9 border-r-4 border-t-4" style={{ borderColor: '#3BE3A4' }} /><i className="absolute left-4 bottom-4 w-9 h-9 border-l-4 border-b-4" style={{ borderColor: '#3BE3A4' }} /><i className="absolute right-4 bottom-4 w-9 h-9 border-r-4 border-b-4" style={{ borderColor: '#3BE3A4' }} />
+          <i className="absolute inset-x-8 top-1/2 h-[2px]" style={{ background: '#3BE3A4' }} />
+        </div>
+        <h2 className="text-[26px] leading-[1.15] font-black text-white text-center pb-1">{d.title}</h2>
       </div>
-      <h2 className="text-[32px] leading-[1.15] font-black text-g-d">{d.title}</h2>
-      <p className="text-lg font-extrabold">{pr.ask}</p>
+      <AiCard raw title="AI hỗ trợ quan sát">{tip ? 'Hỏi hiện trạng trước, không kết luận bệnh vội và không hứa kết quả tuyệt đối.' : 'Triệu chứng có nhiều nguyên nhân. Cần kiểm tra thêm bộ rễ, đất và chế độ nước.'}</AiCard>
+      <p className="text-[26px] leading-tight font-black text-white">{pr.ask}</p>
       <div className="space-y-3">{round.opts.map((o, i) => <button key={i} disabled={fb !== null} onClick={() => setSel(i)} className={`opt ${fb !== null ? (o.pts > 0 ? 'ok' : sel === i ? 'bad' : '') : sel === i ? 'sel' : ''}`}><span className="letter">{String.fromCharCode(65 + i)}</span><span className="flex-1">{o.t}</span>{(fb !== null ? o.pts > 0 : sel === i) && <span className="text-g"><Ic n="check" s={22} /></span>}</button>)}</div>
       {fb && <div className="card rise border-l-8 !border-l-g"><p className="font-bold">{fb}</p></div>}
-      <div className="fixed bottom-0 inset-x-0 z-30"><div className="mx-auto max-w-[480px] px-5 pb-6 pt-3 bg-gradient-to-t from-cream via-cream to-transparent">
-        {fb === null ? <button disabled={sel === null} className="btn-p w-full text-xl !py-4" onClick={() => { const o = round.opts[sel!]; setPts(pts + o.pts); setFb(o.fb); if (o.pts <= 0) s.react('bad'); }}>Xác nhận <Ic n="check" s={24} /></button> :
+      <div className="fixed bottom-0 inset-x-0 z-30"><div className="mx-auto max-w-[480px] px-5 pb-6 pt-3" style={{ background: 'linear-gradient(0deg,#061814 60%,transparent)' }}>
+        {fb === null ? <button disabled={sel === null} className="btn-p w-full text-xl !py-4" onClick={() => { const o = round.opts[sel!]; setPts(pts + o.pts); setFb(o.fb); if (o.pts <= 0) s.react('bad'); }}><Ic n="check" s={24} /> Xác nhận</button> :
           <button className="btn-p w-full text-xl !py-4" onClick={() => { setFb(null); setSel(null); if (r + 1 < d.rounds.length) setR(r + 1); else { setFin(true); s.bump('doctors'); s.markModule('doctor'); s.award({ xp: 15 * d.rounds.length, coins: 8, water: 1 }); } }}>{r + 1 < d.rounds.length ? 'Vòng tiếp' : 'Hoàn thành'}</button>}
       </div></div>
     </Shell>

@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { Shell, Mascot, Avatar } from '../ui';
+import { Shell, Mascot, Avatar, AiCard, Segs } from '../ui';
 import { Ic } from '../icons';
 import { useNavigate } from 'react-router-dom';
 import { NPCS } from '../data';
@@ -43,8 +43,8 @@ export default function Roleplay() {
   const finish = (m: Msg[]) => { setTyping(true); setTimeout(() => { setTyping(false); const g = grade(m); setRes(g); s.markModule('role'); s.award({ xp: Math.round((g.total / 100) * 30), coins: 5 }); if (g.total > s.stats.roleBest) useStore.setState((st) => ({ stats: { ...st.stats, roleBest: g.total } })); s.checkBadges(); }, 700); };
   if (ni === null) return (
     <Shell title="Đại lý ảo" back>
-      <div className="card text-sm bg-[#FFF1CC] font-bold">Bản demo chấm điểm bằng bộ quy tắc trong trình duyệt. Bản đầy đủ nối Claude API để khách ảo tự do hội thoại và chấm theo bảng 6 tiêu chí.</div>
-      {NPCS.map((n, i) => <button key={n.id} className="card w-full flex items-center gap-3 text-left" onClick={() => { setNi(i); setMsgs([{ who: 'npc', t: n.opening, at: hhmm(new Date()) }]); setTurn(0); setRes(null); setTxt(''); }}>{i === 0 ? <img src="/img/npc-ba.jpg" className="w-14 h-14 rounded-2xl" alt="" /> : <span className="text-4xl">{n.emoji}</span>}<div><b className="text-g-d text-lg">{n.name} · Độ khó {n.level}</b><p className="text-sm text-gray-500 font-semibold">{n.desc}</p></div></button>)}
+      <div className="card text-sm bg-[#4A3B22] font-bold">Bản demo chấm điểm bằng bộ quy tắc trong trình duyệt. Bản đầy đủ nối Claude API để khách ảo tự do hội thoại và chấm theo bảng 6 tiêu chí.</div>
+      {NPCS.map((n, i) => <button key={n.id} className="card w-full flex items-center gap-3 text-left" onClick={() => { setNi(i); setMsgs([{ who: 'npc', t: n.opening, at: hhmm(new Date()) }]); setTurn(0); setRes(null); setTxt(''); }}>{i === 0 ? <img src="/img/ui/npcba.jpg" className="w-14 h-14 rounded-full object-cover" alt="" /> : <span className="text-4xl">{n.emoji}</span>}<div><b className="text-g-d text-lg">{n.name} · Độ khó {n.level}</b><p className="text-sm text-gray-500 font-semibold">{n.desc}</p></div></button>)}
     </Shell>
   );
   const npc = NPCS[ni];
@@ -58,31 +58,29 @@ export default function Roleplay() {
       <div className="card text-center space-y-2 pop"><div className="flex justify-center"><Mascot mood={res.total >= 70 ? 'cheer' : 'happy'} size={100} /></div><div className="text-6xl font-black text-g">{res.total}<span className="text-xl text-gray-400">/100</span></div>
         {res.viol.length > 0 && <p className="text-coral font-bold text-sm">Vi phạm cấm kỵ: {res.viol.map((v) => `"${v.match}"`).join(', ')}. {res.viol[0].hint}</p>}</div>
       <div className="card space-y-3">{AXES.map(([n, mx], i) => <div key={n} className="text-sm font-bold"><div className="flex justify-between"><span>{n}</span><b>{res.sc[i]}/{mx}</b></div><div className="xpbar"><i style={{ width: `${(res.sc[i] / mx) * 100}%` }} /></div></div>)}</div>
-      <div className="card text-sm bg-cream"><b className="text-g-d">Câu mẫu tốt hơn</b><p className="mt-1 font-semibold">"Dạ chào bà con, em hỏi thêm vườn mình đang giai đoạn nào và lá vàng từ đâu để em tư vấn đúng ạ. Phân bón chỉ hỗ trợ dinh dưỡng, sức cây và chế độ nước mới quyết định. Bà con nhắn Zalo, em báo combo theo giai đoạn, thanh toán COD kiểm tra hàng ạ."</p></div>
+      <div className="card text-sm"><b className="text-g-d">Câu mẫu tốt hơn</b><p className="mt-1 font-semibold">"Dạ chào bà con, em hỏi thêm vườn mình đang giai đoạn nào và lá vàng từ đâu để em tư vấn đúng ạ. Phân bón chỉ hỗ trợ dinh dưỡng, sức cây và chế độ nước mới quyết định. Bà con nhắn Zalo, em báo combo theo giai đoạn, thanh toán COD kiểm tra hàng ạ."</p></div>
       <button className="btn-p w-full" onClick={() => setNi(null)}>Chọn khách khác</button>
     </Shell>
   );
-  const av = (i: number) => (i === 0 ? <img src="/img/npc-ba.jpg" className="w-12 h-12 rounded-2xl" alt="" /> : <span className="w-12 h-12 rounded-2xl bg-[#FFF1CC] flex items-center justify-center text-2xl">{npc.emoji}</span>);
+  const av = (i: number, sz = 48) => (i === 0 ? <img src="/img/ui/npcba.jpg" className="rounded-full object-cover" style={{ width: sz, height: sz, border: '2px solid #47E0A0' }} alt="" /> : <span className="rounded-full flex items-center justify-center text-2xl" style={{ width: sz, height: sz, background: '#4A3B22', border: '2px solid #47E0A0' }}>{npc.emoji}</span>);
   return (
     <Shell bare hideNav>
-      <div className="-mx-5 px-5 pt-3 pb-3 border-b border-[#EFE9D6] space-y-3">
-        <div className="flex items-center gap-3"><button className="iconbtn !w-12 !h-12" onClick={() => setNi(null)} aria-label="Quay lại"><Ic n="left" /></button>{av(ni)}
-          <div className="flex-1 min-w-0"><p className="text-xl font-black text-g-d truncate">{npc.name} – {npc.desc.split(',')[0]}</p><p className="text-gray-500 font-semibold flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-g-l" />Khách hàng mô phỏng</p></div></div>
-        <div className="flex items-center justify-between"><span className="pill bg-[#FFEFC4] text-[#9A6B00]">Độ khó: {npc.level}</span><span className="pill bg-[#DDEFD3] text-g-d">Lượt {Math.min(turn + 1, MAX)}/{MAX}</span></div>
-        <div className="xpbar"><i style={{ width: `${(turn / MAX) * 100}%` }} /></div>
+      <div className="space-y-3 pt-5">
+        <div className="flex items-center gap-3"><button className="iconbtn !w-14 !h-14 shrink-0" onClick={() => setNi(null)} aria-label="Quay lại"><Ic n="left" s={26} /></button>{av(ni, 66)}
+          <div className="flex-1 min-w-0"><p className="text-[24px] leading-tight font-black text-white">{npc.name} – {npc.desc.split(',')[0].split(' ở ')[0]}</p><p className="text-gray-500 font-semibold">Đại lý ảo · AI mô phỏng</p></div></div>
+        <div className="flex items-center justify-between"><span className="pill !py-2" style={{ background: '#4A3B22', color: '#F7C873', borderColor: '#6B5528' }}>Độ khó: {npc.level}</span><span className="pill !py-2" style={{ background: '#143A31', color: '#47E0A0', borderColor: '#1F5A4A' }}><Ic n="chat" s={18} />Lượt {Math.min(turn + 1, MAX)}/{MAX}</span></div>
+        <Segs n={MAX} cur={turn} />
       </div>
       <p className="text-center text-sm text-gray-400 font-semibold">Tình huống tư vấn · Hôm nay</p>
       <div className="space-y-4">{msgs.map((m, i) => m.who === 'npc' ? (
-        <div key={i} className="flex items-end gap-2"><div className="shrink-0">{i >= 0 && av(ni)}</div><div><div className="bg-white border border-[#EFE9D6] rounded-3xl rounded-bl-lg px-4 py-3 text-lg max-w-[300px] shadow-sm">{m.t}</div><span className="text-xs text-gray-400 font-semibold ml-1">{m.at}</span></div></div>
+        <div key={i} className="flex items-end gap-2"><div className="shrink-0">{i >= 0 && av(ni)}</div><div><div className="rounded-[28px] rounded-bl-lg px-5 py-4 text-[19px] leading-snug max-w-[300px] text-white" style={{ background: '#123530', border: '1.5px solid #1F5A4A' }}>{m.t}</div><span className="text-xs text-gray-400 font-semibold ml-1">{m.at}</span></div></div>
       ) : (
-        <div key={i} className="flex items-end justify-end gap-2"><div className="flex flex-col items-end"><div className="bg-g text-white rounded-3xl rounded-br-lg px-4 py-3 text-lg max-w-[300px] shadow-sm" style={{ boxShadow: '0 3px 0 #1B5E20' }}>{m.t}</div><span className="text-xs text-gray-400 font-semibold mr-1">{m.at} · ✓✓</span></div><span className="shrink-0"><Avatar size={48} /></span></div>))}
+        <div key={i} className="flex items-end justify-end gap-2"><div className="flex flex-col items-end"><div className="rounded-[28px] rounded-br-lg px-5 py-4 text-[19px] leading-snug max-w-[300px] text-white" style={{ background: '#1B4A3B', border: '1.5px solid #2E8A6C' }}>{m.t}</div><span className="text-xs text-gray-400 font-semibold mr-1">{m.at} · ✓✓</span></div><span className="shrink-0"><Avatar size={48} /></span></div>))}
         {typing && <div className="text-sm text-gray-400 font-semibold">{npc.name} đang gõ…</div>}<div ref={end} /></div>
-      <div className="rounded-3xl p-4 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}><p className="font-black text-[#7a5200] flex items-center gap-2"><Ic n="bulb" s={22} />Gợi ý từ Cu Xanh</p><p className="font-semibold text-[#8a6410] mt-1">{HINTS[Math.min(turn, 2) % 3]}</p></div>
+      <AiCard title="Huấn luyện viên">{HINTS[Math.min(turn, 2) % 3]}</AiCard>
       {turn >= 2 && <button className="btn-s w-full" onClick={() => finish(msgs)}>Kết thúc và chấm điểm</button>}
-      <div className="fixed bottom-0 inset-x-0 z-30 bg-cream border-t border-[#EFE9D6]"><div className="mx-auto max-w-[480px] px-5 pt-3 pb-5 space-y-2">
-        <div className="flex items-center gap-2 rounded-3xl border-2 border-[#E7E8DA] bg-[#F7F6EA] pl-4 pr-2 py-2"><span className="text-g"><Ic n="bulb" s={24} /></span><input value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder="Nhập câu trả lời của bạn..." className="flex-1 bg-transparent outline-none text-lg font-semibold" /><button onClick={send} className="w-12 h-12 rounded-2xl bg-g text-white flex items-center justify-center" aria-label="Gửi"><Ic n="send" s={22} /></button></div>
-        <button onClick={send} className="btn-p w-full text-lg !py-3.5">Gửi <Ic n="send" s={20} /></button>
-        <p className="text-gray-500 font-semibold text-sm">Gửi câu trả lời để tiếp tục tình huống</p>
+      <div className="fixed bottom-0 inset-x-0 z-30" style={{ background: 'linear-gradient(0deg,#061814 70%,transparent)' }}><div className="mx-auto max-w-[480px] px-5 pt-3 pb-5">
+        <div className="flex items-stretch gap-3"><input value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && send()} placeholder="Nhập câu trả lời của bạn..." className="flex-1 min-w-0 rounded-[26px] px-5 py-4 text-lg font-semibold outline-none" style={{ background: '#0B2A24', border: '1.5px solid #1F5A4A' }} /><button onClick={send} className="btn-p !px-6 !rounded-[26px] text-xl" aria-label="Gửi"><Ic n="send" s={24} />Gửi</button></div>
       </div></div>
     </Shell>
   );

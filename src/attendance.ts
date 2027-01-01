@@ -5,6 +5,8 @@ export type Report = { windows?: { sang: string[]; chieu: string[] }; month: str
 export const vnd = (n: number) => (n ? n.toLocaleString('vi-VN') + 'đ' : '');
 export const DOW = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 export const SYM: Record<string, string> = { ok: 'X', in: 'X', out: '!', miss: 'V', leave: 'P', off: 'N', pre: '-', todo: '?', '': '' };
+/** Màu ô chấm công trên giao diện tối (nền, chữ). Đỏ #FF0000 cho điểm danh ngoài giờ giữ nguyên. */
+export const WEBC: Record<string, [string, string]> = { ok: ['#2A8F6E', '#FFFFFF'], in: ['#E8C14B', '#3A2A06'], miss: ['#8A4B3F', '#FFFFFF'], out: ['#FF0000', '#FFFFFF'], leave: ['#2C7FA6', '#FFFFFF'], off: ['#1B3B33', '#93B0A5'], pre: ['#12302A', '#4E6F64'], todo: ['#0F2B25', '#7E9A90'], '': ['#0F2B25', '#7E9A90'] };
 export const COLOR: Record<string, string> = { ok: '#DDEFD3', in: '#FFF0CC', miss: '#F6E4DF', out: '#FF0000', leave: '#E1F2FA', off: '#EEEEEE', pre: '#FAFAFA', todo: '#FFFFFF', '': '#FFFFFF' };
 export const hhmm = (iso?: string) => { if (!iso) return ''; const d = new Date(new Date(iso).getTime() + 7 * 3600e3); return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
 export const curMonth = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 7);

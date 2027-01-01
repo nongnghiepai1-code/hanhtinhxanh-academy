@@ -8,7 +8,7 @@ import { useStore } from '../store';
 import { cutFace } from '../facecut';
 
 const Sw = ({ c, on, onClick }: { c: string; on: boolean; onClick: () => void }) => <button onClick={onClick} aria-label={c} className={`w-11 h-11 rounded-full border-4 ${on ? 'border-g-d scale-110' : 'border-white shadow'} transition`} style={{ background: c }} />;
-const Chips = ({ items, v, set }: { items: string[]; v: number; set: (i: number) => void }) => <div className="flex gap-2 flex-wrap">{items.map((n, i) => <button key={n} onClick={() => set(i)} className={`pill ${v === i ? 'bg-g text-white' : 'bg-white text-g-d border border-[#E7E3CF]'}`}>{n}</button>)}</div>;
+const Chips = ({ items, v, set }: { items: string[]; v: number; set: (i: number) => void }) => <div className="flex gap-2 flex-wrap">{items.map((n, i) => <button key={n} onClick={() => set(i)} className={`pill ${v === i ? 'bg-g text-white' : 'bg-white text-g-d border border-[#235C4C]'}`}>{n}</button>)}</div>;
 const Sec = ({ t, children }: { t: string; children: React.ReactNode }) => <div><p className="font-extrabold text-g-d mb-2">{t}</p>{children}</div>;
 
 // Cắt ảnh mặt: kéo để dời, thanh trượt để phóng to; xuất ảnh vuông 112px nhỏ gọn.
@@ -16,7 +16,7 @@ function Cropper({ src, onDone, onCancel }: { src: string; onDone: (c: HTMLCanva
   const [busy, setBusy] = useState(false);
   const cv = useRef<HTMLCanvasElement>(null); const img = useRef<HTMLImageElement>(); const [z, setZ] = useState(1); const [o, setO] = useState({ x: 0, y: 0 }); const drag = useRef<{ x: number; y: number } | null>(null); const S = 260;
   const base = () => (img.current ? S / Math.min(img.current.width, img.current.height) : 1);
-  const draw = (c: HTMLCanvasElement, size: number) => { const g = c.getContext('2d')!, im = img.current; if (!im) return; g.fillStyle = '#E8F3DE'; g.fillRect(0, 0, size, size); const k = (size / S) * base() * z; const w = im.width * k, h = im.height * k; g.drawImage(im, size / 2 - w / 2 + o.x * (size / S), size / 2 - h / 2 + o.y * (size / S), w, h); };
+  const draw = (c: HTMLCanvasElement, size: number) => { const g = c.getContext('2d')!, im = img.current; if (!im) return; g.fillStyle = '#143A31'; g.fillRect(0, 0, size, size); const k = (size / S) * base() * z; const w = im.width * k, h = im.height * k; g.drawImage(im, size / 2 - w / 2 + o.x * (size / S), size / 2 - h / 2 + o.y * (size / S), w, h); };
   useEffect(() => { const i = new Image(); i.onload = () => { img.current = i; setZ(1); setO({ x: 0, y: 0 }); }; i.src = src; }, [src]);
   useEffect(() => { if (cv.current) draw(cv.current, S); });
   const pt = (e: React.PointerEvent) => ({ x: e.clientX, y: e.clientY });
@@ -45,17 +45,17 @@ export default function AvatarEditor() {
   const pick = (f?: File) => { if (!f) return; const r = new FileReader(); r.onload = () => setSrc(String(r.result)); r.readAsDataURL(f); };
   return (
     <Shell title="Nhân vật của tôi" back>
-      <div className="rounded-[28px] border border-[#D5E8C6] flex flex-col items-center py-5 gap-3" style={{ background: 'linear-gradient(180deg,#EEF6E4,#DCEBCB)' }}>
+      <div className="rounded-[28px] border border-[#235C4C] flex flex-col items-center py-5 gap-3" style={{ background: 'linear-gradient(180deg,#143A31,#143A31)' }}>
         {veh ? <Ride v={veh} size={86} go={act === 'walk'}><Hero cfg={a} photo={photo || undefined} meta={meta} act={act === 'cheer' ? 'cheer' : 'idle'} mood={pulse || mood} size={86} /></Ride> : <Hero cfg={a} photo={photo || undefined} meta={meta} act={act} mood={pulse || mood} size={150} />}
         <div className="flex gap-2 flex-wrap justify-center px-2">{([['walk', 'Đi bộ'], ['water', 'Tưới cây'], ['fert', 'Bón phân'], ['sun', 'Phơi nắng'], ['dig', 'Cuốc đất'], ['harvest', 'Thu hoạch'], ['cheer', 'Ăn mừng'], ['idle', 'Đứng']] as [Act, string][]).map(([k, n]) => <button key={k} onClick={() => setAct(k)} className={`pill !py-1.5 ${act === k ? 'bg-g text-white' : 'bg-white text-g-d'}`}>{n}</button>)}</div>
         <div className="flex gap-1.5 flex-wrap justify-center px-2"><button onClick={() => { setSound(!snd); setSnd(!snd); }} className="pill !py-1 !text-sm bg-white text-g-d">{snd ? '🔊 Âm thanh: Bật' : '🔇 Âm thanh: Tắt'}</button><button onClick={() => { setVoice(!vc); setVc(!vc); if (!vc) say(`Xin chào ${useStore.getState().name || 'bạn'}!`, true); }} className="pill !py-1 !text-sm bg-white text-g-d">{vc ? '🗣️ Giọng đọc tên: Bật' : '🤐 Giọng đọc tên: Tắt'}</button>{MOODS.map(([k, n]) => <button key={k} onClick={() => { setMood(k); setAct('idle'); playMood(k); }} className={`pill !py-1 !text-sm ${mood === k ? 'bg-amber text-white' : 'bg-white text-g-d'}`}>{n}</button>)}</div>
       </div>
-      <div className="flex gap-2 overflow-x-auto pb-1">{TABS.map((t, i) => <button key={t} onClick={() => { setTab(i); setMood(TAB_MOOD[i]); react('wow'); }} className={`pill shrink-0 ${tab === i ? 'bg-g text-white' : 'bg-white text-g-d border border-[#E7E3CF]'}`}>{t}</button>)}</div>
+      <div className="flex gap-2 overflow-x-auto pb-1">{TABS.map((t, i) => <button key={t} onClick={() => { setTab(i); setMood(TAB_MOOD[i]); react('wow'); }} className={`pill shrink-0 ${tab === i ? 'bg-g text-white' : 'bg-white text-g-d border border-[#235C4C]'}`}>{t}</button>)}</div>
       <div className="card space-y-4">
         {tab === 0 && <>
-          <Sec t="Tên nhân vật"><div className="flex gap-2"><input value={nm} maxLength={20} onChange={(e) => { setNm(e.target.value); setNmMsg(''); }} placeholder="Nhập tên bạn muốn" className="flex-1 min-w-0 rounded-2xl border-2 border-[#E7E3CF] px-4 py-2.5 font-bold text-g-d" /><button className="btn-p !py-2.5 !px-4" onClick={saveName}>Lưu tên</button></div>{nmMsg && <p className="text-sm font-bold mt-1 text-g-d">{nmMsg}</p>}<p className="text-xs text-gray-500 font-semibold mt-1">Tên này hiện trên bảng xếp hạng (tối đa 20 ký tự).</p></Sec>
+          <Sec t="Tên nhân vật"><div className="flex gap-2"><input value={nm} maxLength={20} onChange={(e) => { setNm(e.target.value); setNmMsg(''); }} placeholder="Nhập tên bạn muốn" className="flex-1 min-w-0 rounded-2xl border-2 border-[#235C4C] px-4 py-2.5 font-bold text-g-d" /><button className="btn-p !py-2.5 !px-4" onClick={saveName}>Lưu tên</button></div>{nmMsg && <p className="text-sm font-bold mt-1 text-g-d">{nmMsg}</p>}<p className="text-xs text-gray-500 font-semibold mt-1">Tên này hiện trên bảng xếp hạng (tối đa 20 ký tự).</p></Sec>
           <Sec t="Giới tính nhân vật"><Chips items={GENDERS} v={a[10]} set={(i) => up(10, i)} /></Sec>
-          <Sec t="Ảnh mặt của bạn"><div className="flex items-center gap-3">{photo ? <img src={photo} alt="" className="w-20 h-20 rounded-full object-contain bg-[#E8F3DE] border-4 border-white shadow" /> : <span className="w-20 h-20 rounded-full bg-[#E8F3DE] flex items-center justify-center text-3xl">🙂</span>}
+          <Sec t="Ảnh mặt của bạn"><div className="flex items-center gap-3">{photo ? <img src={photo} alt="" className="w-20 h-20 rounded-full object-contain bg-[#143A31] border-4 border-white shadow" /> : <span className="w-20 h-20 rounded-full bg-[#143A31] flex items-center justify-center text-3xl">🙂</span>}
             <div className="space-y-2"><label className="btn-p !py-2.5 !px-4 cursor-pointer inline-flex">📷 Chụp / chọn ảnh<input type="file" accept="image/*" capture="user" className="hidden" onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} /></label>
               {photo && <button className="btn-s !py-2 !px-4 block" onClick={() => setPhoto('')}>Dùng mặt hoạt hình</button>}</div></div>
             <p className="text-xs text-gray-500 font-semibold mt-2">Ảnh được thu nhỏ và lưu ngay trên máy bạn. Chỉ khi bạn bật ô bên dưới thì ảnh mới được gửi lên để đồng nghiệp thấy trên bảng xếp hạng.</p>

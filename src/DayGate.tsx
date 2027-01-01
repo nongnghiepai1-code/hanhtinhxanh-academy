@@ -12,7 +12,7 @@ export default function DayGate({ children }: { children: ReactNode }) {
   useEffect(() => { if (xp >= DAY_XP_MAX && Date.now() - t0 < 4000) setLocked(true); }, [xp, t0]);
   if (!locked) return <>{children}</>;
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 bg-[#F4FAEC]">
+    <div className="min-h-screen flex items-center justify-center p-6 bg-[#143A31]">
       <div className="card max-w-sm w-full text-center space-y-3">
         <div className="text-6xl">🏆</div>
         <h1 className="text-2xl font-black text-g-d">Hôm nay bạn đã hoàn thành 100%!</h1>

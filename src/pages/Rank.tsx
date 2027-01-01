@@ -6,7 +6,7 @@ import { useStore, restoreState } from '../store';
 import { Hero, MyHero, isAvatar } from '../hero';
 import { Arena, Climb } from './RankArena';
 import { downloadAttendance, curMonth } from '../attendance';
-const Face = ({ a, p, m }: { a?: number[]; p?: string; m?: string }) => <span className="inline-block rounded-full overflow-hidden border-2 border-g-l/60 shrink-0 bg-[#E8F3DE]">{isAvatar(a) ? <Hero cfg={a} photo={p} meta={m} face size={36} /> : <span className="block w-9 h-9" />}</span>;
+const Face = ({ a, p, m }: { a?: number[]; p?: string; m?: string }) => <span className="inline-block rounded-full overflow-hidden border-2 border-g-l/60 shrink-0 bg-[#143A31]">{isAvatar(a) ? <Hero cfg={a} photo={p} meta={m} face size={36} /> : <span className="block w-9 h-9" />}</span>;
 
 type Row = { name: string; team: string; score: number; okDays: number; missed: number; eligible: boolean; me: boolean; avatar?: number[]; photo?: string; meta?: string };
 const PRIZES = ['500.000đ', '300.000đ', '200.000đ'];
@@ -49,7 +49,7 @@ export default function Rank() {
   useEffect(() => { if (!s.token) return; const id = setTimeout(() => api('/api/leaderboard', s.token).then((r) => r.json()).then((d) => setRows(d.rows)).catch(() => setErr(true)), 800); return () => clearTimeout(id); }, [s.token, srv?.score, srv?.day?.xp]);
   if (!s.token) return (
     <Shell bare><div className="pt-4"><p className="eyebrow">Giải đấu tháng</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
-      <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}><span className="text-5xl">🏆</span><div><p className="text-sm font-extrabold text-[#8a6410]">Thưởng cuối tháng</p><p className="text-lg font-black text-[#7a5200] leading-snug">🥇 500.000đ · 🥈 300.000đ · 🥉 200.000đ</p></div></div>
+      <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#6B5528]" style={{ background: '#4A3B22' }}><span className="text-5xl">🏆</span><div><p className="text-sm font-extrabold text-[#F7C873]">Thưởng cuối tháng</p><p className="text-lg font-black text-[#F7C873] leading-snug">🥇 500.000đ · 🥈 300.000đ · 🥉 200.000đ</p></div></div>
       <Arena top={DEMO.slice(0, 3)} hide={false} />
       <Climb rows={DEMO} hide={false} offcut={false} />
       <p className="text-center text-xs font-bold text-gray-500">Hình minh họa với dữ liệu mẫu. Khi đăng nhập, đấu trường dùng nhân vật thật của đồng nghiệp.</p>
@@ -58,26 +58,26 @@ export default function Rank() {
   const d = srv?.day; const steps: [string, boolean][] = [['Điểm danh', !!d?.in], ['Quiz hằng ngày', !!d?.quiz], ['Học 1 module', !!d?.learn]]; const ok = !!(d?.in && d?.quiz && d?.learn);
   const eligible = (rows || []).filter((r) => r.eligible); const rest = (rows || []).filter((r) => !r.eligible); const myRank = eligible.findIndex((r) => r.me);
   const cal = srv?.cal || {}; const dim = srv ? new Date(Number(srv.month.slice(0, 4)), Number(srv.month.slice(5, 7)), 0).getDate() : 30;
-  const cellCls = (st?: string, n?: number) => st === 'ok' ? 'bg-g text-white' : st === 'miss' ? 'bg-[#F6E4DF] text-[#8A4B3F]' : st === 'off' ? 'bg-[#E7EEF5] text-[#5b7289]' : st === 'part' ? 'border-2 border-g text-g-d bg-[#FFEFC4]' : st === 'todo' ? 'border-2 border-g text-g-d' : 'bg-[#F4F1E4] text-gray-400';
+  const cellCls = (st?: string, n?: number) => st === 'ok' ? 'bg-g text-white' : st === 'miss' ? 'bg-[#4A2626] text-[#F2B5A8]' : st === 'off' ? 'bg-[#16404A] text-[#5b7289]' : st === 'part' ? 'border-2 border-g text-g-d bg-[#4A3B22]' : st === 'todo' ? 'border-2 border-g text-g-d' : 'bg-[#143A31] text-gray-400';
   return (
     <Shell bare>
       <div className="pt-4"><p className="eyebrow">Giải đấu tháng {srv?.month.slice(5)}/{srv?.month.slice(0, 4)}</p><h1 className="text-[34px] font-black text-g-d leading-tight">Xếp hạng</h1></div>
-      <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#F0DDA0]" style={{ background: '#FFF0CC' }}>
-        <MyHero act="idle" mood={ok ? 'proud' : 'cool'} size={52} /><div><p className="text-lg font-black text-[#7a5200] leading-snug">🥇 500K · 🥈 300K · 🥉 200K cuối tháng 🏆</p><p className="font-semibold text-[#8a6410] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn. Điểm danh mỗi ngày được +20 điểm.</p></div>
+      <div className="rounded-3xl p-4 flex items-center gap-3 border border-[#6B5528]" style={{ background: '#4A3B22' }}>
+        <MyHero act="idle" mood={ok ? 'proud' : 'cool'} size={52} /><div><p className="text-lg font-black text-[#F7C873] leading-snug">🥇 500K · 🥈 300K · 🥉 200K cuối tháng 🏆</p><p className="font-semibold text-[#F7C873] text-sm">Chỉ tính người học đủ mọi ngày làm việc trong tháng, theo ca của riêng bạn. Điểm danh mỗi ngày được +20 điểm.</p></div>
       </div>
       {rows && <Arena top={eligible.slice(0, 3)} hide={!!s.settings.hideRank} />}
       {rows && <Climb rows={eligible} hide={!!s.settings.hideRank} offcut={!!srv && srv.missed > 0} />}
       <div className="card space-y-3">
-        <div className="flex items-center justify-between"><b className="text-xl text-g-d">Ngày học hôm nay</b><span className={`pill ${srv?.offToday ? 'bg-[#E7EEF5] text-[#5b7289]' : ok ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#FDECEA] text-coral'}`}>{srv?.offToday ? 'Ngày nghỉ' : ok ? 'Đã tính điểm' : 'Chưa tính điểm'}</span></div>
+        <div className="flex items-center justify-between"><b className="text-xl text-g-d">Ngày học hôm nay</b><span className={`pill ${srv?.offToday ? 'bg-[#16404A] text-[#5b7289]' : ok ? 'bg-[#143A31] text-g-d' : 'bg-[#4A2626] text-coral'}`}>{srv?.offToday ? 'Ngày nghỉ' : ok ? 'Đã tính điểm' : 'Chưa tính điểm'}</span></div>
         {srv?.offToday ? <p className="font-semibold text-gray-600">Hôm nay là ngày nghỉ theo lịch ca của bạn nên không bắt buộc. Bạn vẫn có thể học để lấy XP.</p> : <>
-          <div className="grid grid-cols-3 gap-2">{steps.map(([n, v]) => <div key={n} className={`rounded-2xl p-3 text-center font-extrabold text-sm ${v ? 'bg-[#DDEFD3] text-g-d' : 'bg-[#F4F1E4] text-gray-500'}`}><Ic n={v ? 'check' : 'clock'} s={22} /><p className="mt-1">{n}</p></div>)}</div>
+          <div className="grid grid-cols-3 gap-2">{steps.map(([n, v]) => <div key={n} className={`rounded-2xl p-3 text-center font-extrabold text-sm ${v ? 'bg-[#143A31] text-g-d' : 'bg-[#143A31] text-gray-500'}`}><Ic n={v ? 'check' : 'clock'} s={22} /><p className="mt-1">{n}</p></div>)}</div>
           {!d?.in ? <button className="btn-p w-full" onClick={() => s.checkIn()}><Ic n="check" s={22} />Điểm danh ngay</button> : !d?.quiz ? <Link to="/quiz" className="btn-p w-full">Làm quiz hằng ngày</Link> : !d?.learn ? <Link to="/learn" className="btn-a w-full">Chọn 1 module để học</Link> : <p className="text-center font-bold text-g-d">Xong! Điểm hôm nay đã được tính vào giải.</p>}</>}
         <p className="text-xs text-gray-500">Ngày học tính 24 giờ từ giờ vào ca của bạn, nên ca tối hay ca đêm không bị cắt ở 0 giờ.</p>
       </div>
       <div className="card space-y-3">
         <div className="flex items-center justify-between"><b className="text-xl text-g-d">Lịch tháng này</b><span className="font-bold text-gray-500">{srv?.ok ?? 0} ngày đủ</span></div>
         <div className="grid grid-cols-7 gap-1.5">{Array.from({ length: dim }, (_, i) => <div key={i} className={`aspect-square rounded-xl flex items-center justify-center text-sm font-extrabold ${cellCls(cal[i + 1])}`}>{i + 1}</div>)}</div>
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold text-gray-500"><span><i className="inline-block w-3 h-3 rounded bg-g mr-1" />Đủ</span><span><i className="inline-block w-3 h-3 rounded bg-[#F6E4DF] mr-1" />Bỏ lỡ</span><span><i className="inline-block w-3 h-3 rounded bg-[#E7EEF5] mr-1" />Nghỉ / phép</span></div>
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-bold text-gray-500"><span><i className="inline-block w-3 h-3 rounded bg-g mr-1" />Đủ</span><span><i className="inline-block w-3 h-3 rounded bg-[#4A2626] mr-1" />Bỏ lỡ</span><span><i className="inline-block w-3 h-3 rounded bg-[#16404A] mr-1" />Nghỉ / phép</span></div>
         <p className="text-sm font-bold">{!srv ? '' : srv.missed === 0 ? <span className="text-g-d">Bạn đang đủ điều kiện nhận thưởng. Điểm tháng: {srv.score} XP{myRank >= 0 ? ` · hạng ${myRank + 1}${myRank < 3 ? ` · dự kiến nhận ${PRIZES[myRank]}` : ''}` : ''}</span> : <span className="text-coral">Bạn đã bỏ lỡ {srv.missed} ngày nên không còn điều kiện nhận thưởng tháng này. Nếu có lý do chính đáng, nhờ quản lý ghi nhận ngày nghỉ phép.</span>}</p>
       </div>
       <div className="card space-y-2">
@@ -87,7 +87,7 @@ export default function Rank() {
         {err && <p className="text-coral text-sm font-bold">Không tải được bảng xếp hạng.</p>}
         {!rows && !err && <p className="text-gray-500 font-semibold">Đang tải…</p>}
         {rows && eligible.length === 0 && <p className="text-gray-500 font-semibold">Chưa có ai đủ điều kiện.</p>}
-        {eligible.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? 'bg-[#EAF3DF] ring-2 ring-g' : i === 0 ? 'bg-[#FFF0CC]' : ''}`}><span className="w-8 text-center text-xl font-black">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span><Face a={r.avatar} p={r.photo} m={r.meta} /><div className="flex-1 min-w-0"><p className="font-extrabold text-g-d truncate">{s.settings.hideRank && r.me ? 'Ẩn danh (bạn)' : r.name}</p><p className="text-xs text-gray-500 font-semibold">{r.team} · {r.okDays} ngày đủ</p></div><b className="text-g-d">{r.score} XP</b></div>)}
+        {eligible.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${r.me ? 'bg-[#143A31] ring-2 ring-g' : i === 0 ? 'bg-[#4A3B22]' : ''}`}><span className="w-8 text-center text-xl font-black">{['🥇', '🥈', '🥉'][i] ?? i + 1}</span><Face a={r.avatar} p={r.photo} m={r.meta} /><div className="flex-1 min-w-0"><p className="font-extrabold text-g-d truncate">{s.settings.hideRank && r.me ? 'Ẩn danh (bạn)' : r.name}</p><p className="text-xs text-gray-500 font-semibold">{r.team} · {r.okDays} ngày đủ</p></div><b className="text-g-d">{r.score} XP</b></div>)}
         {rest.length > 0 && <><p className="eyebrow pt-2">Chưa đủ điều kiện nhận thưởng</p>{rest.map((r, i) => <div key={r.name + i} className={`flex items-center gap-3 px-3 py-2 opacity-70 ${r.me ? 'font-black' : ''}`}><span className="w-8 text-center">–</span><div className="flex-1"><p className="font-bold truncate">{r.name}{r.me ? ' (bạn)' : ''}</p><p className="text-xs">{r.team} · bỏ lỡ {r.missed} ngày</p></div><span className="font-bold">{r.score} XP</span></div>)}</>}
       </div>
     </Shell>
